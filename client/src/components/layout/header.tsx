@@ -37,63 +37,82 @@ export default function Header() {
   };
 
   return (
-    <header className="bg-gradient-to-r from-slate-800 via-slate-700 to-slate-800 shadow-2xl sticky top-0 z-50 border-b-4 border-orange-500 header-glow">
+    <header className="bg-gradient-to-br from-slate-900 via-slate-800 to-blue-900 shadow-2xl sticky top-0 z-50 border-b-4 border-gradient-to-r from-orange-500 to-amber-500 header-glow">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-24 py-4">
-          <div className="flex items-center space-x-6">
+        <div className="flex justify-between items-center h-28 py-4">
+          <div className="flex items-center space-x-8">
+            {/* Logo Section with Enhanced Background */}
             <div className="flex-shrink-0 relative">
-              <div className="absolute inset-0 bg-orange-500 rounded-full blur-sm opacity-30 scale-110 logo-pulse"></div>
-              <img 
-                src={logoImage} 
-                alt="TAT Logo" 
-                className="h-24 w-24 object-contain relative z-10 drop-shadow-lg logo-pulse"
-              />
+              <div className="absolute inset-0 bg-gradient-to-br from-orange-400 to-amber-500 rounded-xl blur-md opacity-40 scale-110 logo-pulse"></div>
+              <div className="relative bg-white/10 backdrop-blur-sm rounded-xl p-2 border border-white/20">
+                <img 
+                  src={logoImage} 
+                  alt="TAT Logo" 
+                  className="h-20 w-20 object-contain relative z-10 drop-shadow-2xl"
+                />
+              </div>
             </div>
-            <div className="flex-shrink-0 max-w-2xl">
-              <div className="leading-tight">
-                <h1 className="text-xl text-white font-extrabold bg-gradient-to-r from-white to-orange-200 bg-clip-text text-transparent">
-                  TAT INTEGRATED FACILITY MANAGEMENT
+            
+            {/* Company Information Section */}
+            <div className="flex-shrink-0 max-w-2xl ml-4">
+              <div className="leading-tight mb-3">
+                <h1 className="text-2xl font-black bg-gradient-to-r from-white via-orange-100 to-amber-200 bg-clip-text text-transparent tracking-tight leading-tight company-name-glow">
+                  TAT INTEGRATED FACILITY
                 </h1>
-                <h1 className="text-xl text-white font-extrabold bg-gradient-to-r from-white to-orange-200 bg-clip-text text-transparent -mt-1">
-                  SERVICES PRIVATE LIMITED
+                <h1 className="text-2xl font-black bg-gradient-to-r from-white via-orange-100 to-amber-200 bg-clip-text text-transparent tracking-tight -mt-1 company-name-glow">
+                  MANAGEMENT SERVICES
                 </h1>
+                <h2 className="text-lg font-bold text-orange-300 tracking-wider -mt-1 company-name-glow">
+                  PRIVATE LIMITED
+                </h2>
               </div>
-              <div className="flex items-center space-x-2 mt-2">
-                <div className="h-1 w-6 bg-gradient-to-r from-orange-500 to-amber-500 rounded-full"></div>
-                <p className="text-sm text-orange-300 font-semibold tracking-wide">Tested & Trusted</p>
-                <div className="h-1 w-6 bg-gradient-to-r from-amber-500 to-orange-500 rounded-full"></div>
+              
+              {/* Tagline with Better Visual Separation */}
+              <div className="flex items-center justify-center space-x-3 mb-2 bg-gradient-to-r from-transparent via-white/10 to-transparent rounded-full py-1 px-4 tagline-shimmer">
+                <div className="h-0.5 w-8 bg-gradient-to-r from-transparent to-orange-400 rounded-full"></div>
+                <p className="text-sm text-orange-200 font-bold tracking-widest uppercase">Tested & Trusted</p>
+                <div className="h-0.5 w-8 bg-gradient-to-l from-transparent to-orange-400 rounded-full"></div>
               </div>
-              <p className="text-sm text-slate-300 mt-1 font-medium">www.tatservices.in | tatifmservices@gmail.com</p>
+              
+              {/* Contact Information with Better Layout */}
+              <div className="flex flex-col space-y-1 text-center">
+                <div className="flex items-center justify-center space-x-4 text-sm">
+                  <span className="text-blue-200 font-medium">🌐 www.tatservices.in</span>
+                  <span className="text-blue-300">|</span>
+                  <span className="text-blue-200 font-medium">✉️ tatifmservices@gmail.com</span>
+                </div>
+                <p className="text-xs text-slate-400 font-medium">Bangalore | Karnataka | India</p>
+              </div>
             </div>
           </div>
           <div className="flex items-center space-x-4">
             <Button 
               onClick={handleExport}
-              className="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-semibold flex items-center text-sm px-5 py-2 rounded-lg shadow-lg transform transition hover:scale-105"
+              className="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-semibold flex items-center text-sm px-6 py-3 rounded-xl shadow-xl transform transition hover:scale-105 backdrop-blur-sm border border-orange-400/20"
               size="sm"
             >
               <Download className="h-4 w-4 mr-2" />
-              Export Data
+              Export
             </Button>
             <Button 
               onClick={handleImport}
-              className="bg-transparent border-2 border-orange-500 text-orange-300 hover:bg-orange-500 hover:text-white font-semibold flex items-center text-sm px-5 py-2 rounded-lg shadow-lg transform transition hover:scale-105"
+              className="bg-white/10 backdrop-blur-sm border-2 border-orange-400 text-orange-200 hover:bg-orange-500 hover:text-white font-semibold flex items-center text-sm px-6 py-3 rounded-xl shadow-xl transform transition hover:scale-105"
               size="sm"
             >
               <Upload className="h-4 w-4 mr-2" />
-              Import Data
+              Import
             </Button>
-            <div className="flex items-center px-4 py-2 bg-gradient-to-r from-green-500 to-emerald-500 rounded-full shadow-lg">
+            <div className="flex items-center px-5 py-3 bg-gradient-to-r from-emerald-500 to-green-500 rounded-xl shadow-xl backdrop-blur-sm border border-emerald-400/20">
               <Wifi className="h-4 w-4 text-white mr-2" />
-              <span className="text-sm text-white font-semibold">Online</span>
+              <span className="text-sm text-white font-bold">Live</span>
             </div>
             
             {user && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="relative h-12 w-12 rounded-full border-2 border-orange-500 hover:border-orange-400 transition-colors">
-                    <Avatar className="h-10 w-10">
-                      <AvatarFallback className="bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold">
+                  <Button variant="ghost" className="relative h-14 w-14 rounded-xl border-2 border-orange-400 hover:border-orange-300 transition-all duration-300 bg-white/10 backdrop-blur-sm shadow-xl hover:shadow-2xl">
+                    <Avatar className="h-12 w-12">
+                      <AvatarFallback className="bg-gradient-to-br from-orange-500 to-amber-500 text-white font-black text-lg">
                         {user.username.substring(0, 2).toUpperCase()}
                       </AvatarFallback>
                     </Avatar>
