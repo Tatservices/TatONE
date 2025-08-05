@@ -14,16 +14,8 @@ function Router() {
   return (
     <Switch>
       <Route path="/login" component={LoginPage} />
-      <Route path="/">
-        <ProtectedRoute>
-          <Dashboard />
-        </ProtectedRoute>
-      </Route>
-      <Route path="/gst-invoice">
-        <ProtectedRoute requirePermission="view_client_billing">
-          <GSTInvoicePage />
-        </ProtectedRoute>
-      </Route>
+      <Route path="/" component={Dashboard} />
+      <Route path="/gst-invoice" component={GSTInvoicePage} />
       <Route component={NotFound} />
     </Switch>
   );

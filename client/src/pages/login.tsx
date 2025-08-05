@@ -64,8 +64,8 @@ export default function LoginPage() {
         description: `Welcome back, ${data.user.username}!`,
       });
       
-      // Force page reload to ensure session is properly established
-      window.location.href = "/";
+      // Direct redirect without page reload
+      setLocation("/");
     },
     onError: (error: Error) => {
       setError(error.message);
