@@ -46,18 +46,21 @@ export default function RentalForm() {
     generateNewBookingId();
   }, []);
 
-  const generateNewBookingId = async () => {
+  const generateNewBookingId = async (bookingType = 'Hourly') => {
     try {
-      const response = await fetch("/api/car-rentals/generate-booking-id");
+      const response = await fetch(`/api/car-rentals/generate-booking-id?bookingType=${encodeURIComponent(bookingType)}`);
       const data = await response.json();
       const bookingId = data.bookingId;
       setCurrentBookingId(bookingId);
       form.setValue("bookingId", bookingId);
     } catch (error) {
       // Fallback to client-side generation
-      const prefix = 'CR-';
-      const randomNum = Math.floor(1000000 + Math.random() * 9000000);
-      const bookingId = prefix + randomNum;
+      const date = new Date();
+      const year = date.getFullYear().toString().slice(-2);
+      const month = (date.getMonth() + 1).toString().padStart(2, '0');
+      const day = date.getDate().toString().padStart(2, '0');
+      const serial = Math.floor(Math.random() * 999).toString().padStart(3, '0');
+      const bookingId = `${year}${month}${day}H${serial}`;
       setCurrentBookingId(bookingId);
       form.setValue("bookingId", bookingId);
     }
@@ -182,7 +185,7 @@ export default function RentalForm() {
               <span className="material-icons text-blue-600 mr-2">confirmation_number</span>
               <span className="text-sm font-medium text-blue-800">Booking ID: </span>
               <span className="text-sm font-bold text-blue-900 ml-2">{currentBookingId}</span>
-              <Button type="button" variant="ghost" size="sm" onClick={generateNewBookingId} className="ml-auto text-blue-600 hover:text-blue-800">
+              <Button type="button" variant="ghost" size="sm" onClick={() => generateNewBookingId()} className="ml-auto text-blue-600 hover:text-blue-800">
                 <span className="material-icons">refresh</span>
               </Button>
             </div>
@@ -237,7 +240,10 @@ export default function RentalForm() {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Booking Type</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={(value) => {
+                    field.onChange(value);
+                    generateNewBookingId(value);
+                  }} defaultValue={field.value}>
                     <FormControl>
                       <SelectTrigger className="tat-form-input">
                         <SelectValue placeholder="Select Type" />

@@ -101,10 +101,15 @@ export const VEHICLE_TYPES = [
 ] as const;
 
 export const BOOKING_TYPES = [
-  "one-way",
-  "round-trip",
-  "hourly",
-  "daily"
+  "Hourly 4hrs-40kms",
+  "Hourly 8hrs-80kms", 
+  "Hourly 12hrs-120kms",
+  "Airport Pickup",
+  "Airport Transfer",
+  "Round Trip",
+  "Package",
+  "Outstation",
+  "Custom"
 ] as const;
 
 export const TICKET_PRIORITIES = [

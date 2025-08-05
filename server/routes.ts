@@ -323,12 +323,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Generate auto booking ID
-  app.get("/api/car-rentals/generate-booking-id", (req, res) => {
-    const prefix = 'CR-';
-    const randomNum = Math.floor(1000000 + Math.random() * 9000000);
-    const bookingId = prefix + randomNum;
-    res.json({ bookingId });
+  // Generate auto booking ID with format: YY+MM+DD+BookingTypeLetter+Serial001+
+  app.get("/api/car-rentals/generate-booking-id", async (req, res) => {
+    try {
+      const { bookingType = 'Hourly' } = req.query;
+      const date = new Date();
+      const year = date.getFullYear().toString().slice(-2);
+      const month = (date.getMonth() + 1).toString().padStart(2, '0');
+      const day = date.getDate().toString().padStart(2, '0');
+      
+      // Get booking type letter
+      const typeLetters: { [key: string]: string } = {
+        'Hourly 4hrs-40kms': 'H',
+        'Hourly 8hrs-80kms': 'H',
+        'Hourly 12hrs-120kms': 'H',
+        'Airport Pickup': 'P',
+        'Airport Transfer': 'T', 
+        'Round Trip': 'R',
+        'Package': 'K',
+        'Outstation': 'O',
+        'Custom': 'C'
+      };
+      
+      const typeLetter = typeLetters[bookingType as string] || 'H';
+      
+      // Get next serial number for today
+      const datePrefix = `${year}${month}${day}`;
+      const existingBookings = await storage.getCarRentals();
+      const todayBookings = existingBookings.filter(booking => 
+        booking.bookingId?.startsWith(datePrefix)
+      );
+      
+      const nextSerial = (todayBookings.length + 1).toString().padStart(3, '0');
+      const bookingId = `${datePrefix}${typeLetter}${nextSerial}`;
+      
+      res.json({ bookingId });
+    } catch (error) {
+      console.error("Error generating booking ID:", error);
+      res.status(500).json({ message: "Failed to generate booking ID" });
+    }
   });
 
   // Object Storage for Excel Import
