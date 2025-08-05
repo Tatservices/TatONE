@@ -1,0 +1,52 @@
+C:\Users\Admin\Desktop\FacilityFlow>npm run build
+
+> rest-express@1.0.0 build
+> vite build && esbuild server/index.ts --platform=node --packages=external --bundle --format=esm --outdir=dist
+
+vite v5.4.19 building for production...
+transforming (7) src\lib\queryClient.tsBrowserslist: browsers data (caniuse-lite) is 10 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+
+/attached_assets/CrabsSlab-ExtraBold_1754366860225.ttf referenced in /attached_assets/CrabsSlab-ExtraBold_1754366860225.ttf didn't resolve at build time, it will remain unchanged to be resolved at runtime
+
+/attached_assets/Poppins-SemiBoldItalic_1754366860227.ttf referenced in /attached_assets/Poppins-SemiBoldItalic_1754366860227.ttf didn't resolve at build time, it will remain unchanged to be resolved at runtime
+
+/attached_assets/Montserrat-Bold_1754366860226.ttf referenced in /attached_assets/Montserrat-Bold_1754366860226.ttf didn't resolve at build time, it will remain unchanged to be resolved at runtime
+✓ 2056 modules transformed.
+../dist/public/index.html                                  0.63 kB │ gzip:   0.38 kB
+../dist/public/assets/jpg-01_1754366846628-CbcP_AzF.jpg  707.13 kB
+../dist/public/assets/index-5MyQOq6_.css                  74.15 kB │ gzip:  12.98 kB
+../dist/public/assets/index-2m5bw5v8.js                  561.92 kB │ gzip: 159.26 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 12.69s
+
+  dist\index.js  56.5kb
+
+Done in 26ms
+
+C:\Users\Admin\Desktop\FacilityFlow>npw run dev
+'npw' is not recognized as an internal or external command,
+operable program or batch file.
+
+C:\Users\Admin\Desktop\FacilityFlow>npm run dev
+
+> rest-express@1.0.0 dev
+> set NODE_ENV=development && tsx server/index.ts
+
+C:\Users\Admin\Desktop\FacilityFlow\server\vite.ts:74
+    throw new Error(
+          ^
+
+
+Error: Could not find the build directory: C:\Users\Admin\Desktop\FacilityFlow\server\public, make sure to build the client first
+    at serveStatic (C:\Users\Admin\Desktop\FacilityFlow\server\vite.ts:74:11)
+    at <anonymous> (C:\Users\Admin\Desktop\FacilityFlow\server\index.ts:56:5)
+
+Node.js v22.17.1
+
+C:\Users\Admin\Desktop\FacilityFlow>
