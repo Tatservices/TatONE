@@ -4,6 +4,7 @@ import { Search, FileText, Download, Eye, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
 
 interface VendorBilling {
   id: number;
@@ -19,6 +20,7 @@ interface VendorBilling {
 
 export default function VendorBilling() {
   const [searchQuery, setSearchQuery] = useState("");
+  const { toast } = useToast();
 
   // Mock data - in real app this would come from API
   const mockVendorBilling: VendorBilling[] = [
@@ -158,7 +160,15 @@ export default function VendorBilling() {
           />
         </div>
         <div className="flex space-x-2">
-          <Button className="tat-btn-success">
+          <Button 
+            className="tat-btn-success"
+            onClick={() => {
+              toast({
+                title: "Bulk Payment",
+                description: "Processing payments for all approved invoices",
+              });
+            }}
+          >
             <CreditCard className="h-4 w-4 mr-2" />
             Process Payment
           </Button>
@@ -232,20 +242,60 @@ export default function VendorBilling() {
                       </Badge>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                      <Button size="sm" variant="outline" title="View Invoice">
+                      <Button 
+                        size="sm" 
+                        variant="outline" 
+                        title="View Invoice"
+                        onClick={() => {
+                          toast({
+                            title: "Invoice Details",
+                            description: `Viewing invoice ${record.invoiceNumber} from ${record.vendorName}`,
+                          });
+                        }}
+                      >
                         <Eye className="h-4 w-4" />
                       </Button>
                       {record.status === 'pending' && (
-                        <Button size="sm" className="tat-btn-success" title="Approve">
+                        <Button 
+                          size="sm" 
+                          className="tat-btn-success" 
+                          title="Approve"
+                          onClick={() => {
+                            toast({
+                              title: "Invoice Approved",
+                              description: `Invoice ${record.invoiceNumber} has been approved for payment`,
+                            });
+                          }}
+                        >
                           <span className="text-xs">✓</span>
                         </Button>
                       )}
                       {record.status === 'approved' && (
-                        <Button size="sm" className="tat-btn-primary" title="Pay">
+                        <Button 
+                          size="sm" 
+                          className="tat-btn-primary" 
+                          title="Process Payment"
+                          onClick={() => {
+                            toast({
+                              title: "Payment Processed",
+                              description: `Payment of ${formatCurrency(record.amount)} has been processed for ${record.vendorName}`,
+                            });
+                          }}
+                        >
                           <CreditCard className="h-4 w-4" />
                         </Button>
                       )}
-                      <Button size="sm" variant="outline" title="Download">
+                      <Button 
+                        size="sm" 
+                        variant="outline" 
+                        title="Download"
+                        onClick={() => {
+                          toast({
+                            title: "Download Started",
+                            description: `Downloading invoice ${record.invoiceNumber}`,
+                          });
+                        }}
+                      >
                         <Download className="h-4 w-4" />
                       </Button>
                     </td>

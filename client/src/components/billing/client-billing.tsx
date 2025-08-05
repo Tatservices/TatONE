@@ -4,6 +4,7 @@ import { Search, FileText, Download, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
 
 interface BillingRecord {
   id: number;
@@ -18,6 +19,7 @@ interface BillingRecord {
 
 export default function ClientBilling() {
   const [searchQuery, setSearchQuery] = useState("");
+  const { toast } = useToast();
 
   // Mock data - in real app this would come from API
   const mockBillingData: BillingRecord[] = [
@@ -154,7 +156,15 @@ export default function ClientBilling() {
           />
         </div>
         <div className="flex space-x-2">
-          <Button className="tat-btn-success">
+          <Button 
+            className="tat-btn-success"
+            onClick={() => {
+              toast({
+                title: "Invoice Generated",
+                description: "New invoice has been generated successfully",
+              });
+            }}
+          >
             <FileText className="h-4 w-4 mr-2" />
             Generate Invoice
           </Button>
@@ -227,10 +237,30 @@ export default function ClientBilling() {
                       </Badge>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                      <Button size="sm" variant="outline" title="View">
+                      <Button 
+                        size="sm" 
+                        variant="outline" 
+                        title="View"
+                        onClick={() => {
+                          toast({
+                            title: "Invoice Details",
+                            description: `Viewing invoice ${record.invoiceNumber}`,
+                          });
+                        }}
+                      >
                         <Eye className="h-4 w-4" />
                       </Button>
-                      <Button size="sm" className="tat-btn-success" title="Download">
+                      <Button 
+                        size="sm" 
+                        className="tat-btn-success" 
+                        title="Download"
+                        onClick={() => {
+                          toast({
+                            title: "Download Started",
+                            description: `Downloading invoice ${record.invoiceNumber}`,
+                          });
+                        }}
+                      >
                         <Download className="h-4 w-4" />
                       </Button>
                     </td>

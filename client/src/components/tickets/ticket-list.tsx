@@ -15,6 +15,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { getStatusColor, formatDateTime } from "@/lib/utils";
 import { ServiceTicket, ActiveClient, ServicePartner } from "@shared/schema";
 import { TICKET_PRIORITIES, TICKET_STATUSES } from "@/types";
+import { Edit, Mail, Trash2, Plus, AlertCircle, Clock, CheckCircle } from "lucide-react";
 
 const ticketSchema = z.object({
   clientId: z.string().min(1, "Client is required"),
@@ -470,13 +471,19 @@ export default function TicketList() {
                       </Badge>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <Badge className={`tat-status-badge ${getStatusColor(ticket.status)}`}>
-                        {ticket.status.charAt(0).toUpperCase() + ticket.status.slice(1).replace('-', ' ')}
-                      </Badge>
+                      <div className="flex items-center space-x-2">
+                        {ticket.status === "open" && <AlertCircle className="h-4 w-4 text-red-500" />}
+                        {ticket.status === "in-progress" && <Clock className="h-4 w-4 text-yellow-500" />}
+                        {ticket.status === "resolved" && <CheckCircle className="h-4 w-4 text-green-500" />}
+                        {ticket.status === "closed" && <CheckCircle className="h-4 w-4 text-gray-500" />}
+                        <Badge className={`tat-status-badge ${getStatusColor(ticket.status)}`}>
+                          {ticket.status.charAt(0).toUpperCase() + ticket.status.slice(1).replace('-', ' ')}
+                        </Badge>
+                      </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
                       <Button size="sm" variant="outline" onClick={() => handleEdit(ticket)} title="Edit">
-                        <span className="material-icons">edit</span>
+                        <Edit className="h-4 w-4" />
                       </Button>
                       <Button
                         size="sm"
@@ -484,7 +491,7 @@ export default function TicketList() {
                         onClick={() => sendEmailNotification(ticket.id)}
                         title="Send Email"
                       >
-                        <span className="material-icons">email</span>
+                        <Mail className="h-4 w-4" />
                       </Button>
                       <Button
                         size="sm"
@@ -493,7 +500,7 @@ export default function TicketList() {
                         disabled={deleteTicketMutation.isPending}
                         title="Delete"
                       >
-                        <span className="material-icons">delete</span>
+                        <Trash2 className="h-4 w-4" />
                       </Button>
                     </td>
                   </tr>
