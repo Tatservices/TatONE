@@ -8,6 +8,12 @@ export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
+  role: text("role").notNull().default("user"), // admin, manager, user
+  permissions: jsonb("permissions"), // Array of permission strings
+  isActive: boolean("is_active").notNull().default(true),
+  lastLogin: timestamp("last_login"),
+  createdAt: timestamp("created_at").notNull().default(sql`now()`),
+  updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
 });
 
 export const enquiries = pgTable("enquiries", {
@@ -235,9 +241,92 @@ export const insertVendorBillingSchema = createInsertSchema(vendorBilling).omit(
   updatedAt: true,
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
+// Permission constants
+export const PERMISSIONS = {
+  // Dashboard access
+  VIEW_DASHBOARD: 'view_dashboard',
+  
+  // Enquiries management
+  VIEW_ENQUIRIES: 'view_enquiries',
+  CREATE_ENQUIRIES: 'create_enquiries',
+  EDIT_ENQUIRIES: 'edit_enquiries',
+  DELETE_ENQUIRIES: 'delete_enquiries',
+  
+  // Service Partners management
+  VIEW_SERVICE_PARTNERS: 'view_service_partners',
+  CREATE_SERVICE_PARTNERS: 'create_service_partners',
+  EDIT_SERVICE_PARTNERS: 'edit_service_partners',
+  DELETE_SERVICE_PARTNERS: 'delete_service_partners',
+  
+  // Active Clients management
+  VIEW_ACTIVE_CLIENTS: 'view_active_clients',
+  CREATE_ACTIVE_CLIENTS: 'create_active_clients',
+  EDIT_ACTIVE_CLIENTS: 'edit_active_clients',
+  DELETE_ACTIVE_CLIENTS: 'delete_active_clients',
+  
+  // Service Tickets management
+  VIEW_SERVICE_TICKETS: 'view_service_tickets',
+  CREATE_SERVICE_TICKETS: 'create_service_tickets',
+  EDIT_SERVICE_TICKETS: 'edit_service_tickets',
+  DELETE_SERVICE_TICKETS: 'delete_service_tickets',
+  
+  // Car Rentals management
+  VIEW_CAR_RENTALS: 'view_car_rentals',
+  CREATE_CAR_RENTALS: 'create_car_rentals',
+  EDIT_CAR_RENTALS: 'edit_car_rentals',
+  DELETE_CAR_RENTALS: 'delete_car_rentals',
+  
+  // Billing management
+  VIEW_CLIENT_BILLING: 'view_client_billing',
+  CREATE_CLIENT_BILLING: 'create_client_billing',
+  EDIT_CLIENT_BILLING: 'edit_client_billing',
+  VIEW_VENDOR_BILLING: 'view_vendor_billing',
+  CREATE_VENDOR_BILLING: 'create_vendor_billing',
+  EDIT_VENDOR_BILLING: 'edit_vendor_billing',
+  
+  // User management
+  VIEW_USERS: 'view_users',
+  CREATE_USERS: 'create_users',
+  EDIT_USERS: 'edit_users',
+  DELETE_USERS: 'delete_users',
+  
+  // System administration
+  SYSTEM_ADMIN: 'system_admin',
+} as const;
+
+// Role definitions with default permissions
+export const ROLE_PERMISSIONS: Record<string, string[]> = {
+  admin: Object.values(PERMISSIONS), // All permissions
+  manager: [
+    PERMISSIONS.VIEW_DASHBOARD,
+    PERMISSIONS.VIEW_ENQUIRIES, PERMISSIONS.CREATE_ENQUIRIES, PERMISSIONS.EDIT_ENQUIRIES,
+    PERMISSIONS.VIEW_SERVICE_PARTNERS, PERMISSIONS.CREATE_SERVICE_PARTNERS, PERMISSIONS.EDIT_SERVICE_PARTNERS,
+    PERMISSIONS.VIEW_ACTIVE_CLIENTS, PERMISSIONS.CREATE_ACTIVE_CLIENTS, PERMISSIONS.EDIT_ACTIVE_CLIENTS,
+    PERMISSIONS.VIEW_SERVICE_TICKETS, PERMISSIONS.CREATE_SERVICE_TICKETS, PERMISSIONS.EDIT_SERVICE_TICKETS,
+    PERMISSIONS.VIEW_CAR_RENTALS, PERMISSIONS.CREATE_CAR_RENTALS, PERMISSIONS.EDIT_CAR_RENTALS,
+    PERMISSIONS.VIEW_CLIENT_BILLING, PERMISSIONS.CREATE_CLIENT_BILLING,
+    PERMISSIONS.VIEW_VENDOR_BILLING, PERMISSIONS.CREATE_VENDOR_BILLING,
+  ],
+  user: [
+    PERMISSIONS.VIEW_DASHBOARD,
+    PERMISSIONS.VIEW_ENQUIRIES, PERMISSIONS.CREATE_ENQUIRIES,
+    PERMISSIONS.VIEW_SERVICE_PARTNERS,
+    PERMISSIONS.VIEW_ACTIVE_CLIENTS,
+    PERMISSIONS.VIEW_SERVICE_TICKETS, PERMISSIONS.CREATE_SERVICE_TICKETS,
+    PERMISSIONS.VIEW_CAR_RENTALS, PERMISSIONS.CREATE_CAR_RENTALS,
+  ],
+};
+
+export const insertUserSchema = createInsertSchema(users).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  lastLogin: true,
+});
+
+export const loginSchema = z.object({
+  username: z.string().min(1, "Username is required"),
+  password: z.string().min(1, "Password is required"),
 });
 
 // Types

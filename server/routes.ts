@@ -4,14 +4,171 @@ import { storage } from "./storage";
 import { 
   insertEnquirySchema, insertServicePartnerSchema, insertActiveClientSchema,
   insertServiceTicketSchema, insertCarRentalSchema, insertClientBillingSchema,
-  insertVendorBillingSchema
+  insertVendorBillingSchema, insertUserSchema, loginSchema, ROLE_PERMISSIONS
 } from "@shared/schema";
 import { z } from "zod";
 import multer from "multer";
 import { parseExcelFile, createExcelTemplate, validateExcelData } from "./excel-utils";
 import { ObjectStorageService } from "./objectStorage";
+import bcrypt from "bcryptjs";
+
+// Authentication middleware
+function requireAuth(req: any, res: any, next: any) {
+  if (!req.session?.user) {
+    return res.status(401).json({ message: "Authentication required" });
+  }
+  next();
+}
+
+function requirePermission(permission: string) {
+  return (req: any, res: any, next: any) => {
+    const user = req.session?.user;
+    if (!user) {
+      return res.status(401).json({ message: "Authentication required" });
+    }
+    
+    const userPermissions = user.permissions || ROLE_PERMISSIONS[user.role] || [];
+    if (!userPermissions.includes(permission) && !userPermissions.includes('system_admin')) {
+      return res.status(403).json({ message: "Insufficient permissions" });
+    }
+    
+    next();
+  };
+}
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Authentication Routes
+  app.post("/api/auth/login", async (req, res) => {
+    try {
+      const validatedData = loginSchema.parse(req.body);
+      const user = await storage.getUserByUsername(validatedData.username);
+      
+      if (!user || !user.isActive) {
+        return res.status(401).json({ message: "Invalid credentials" });
+      }
+      
+      const isValidPassword = await bcrypt.compare(validatedData.password, user.password);
+      if (!isValidPassword) {
+        return res.status(401).json({ message: "Invalid credentials" });
+      }
+      
+      // Update last login
+      await storage.updateUserLastLogin(user.id);
+      
+      // Set session
+      req.session.user = {
+        id: user.id,
+        username: user.username,
+        role: user.role,
+        permissions: user.permissions || ROLE_PERMISSIONS[user.role] || ROLE_PERMISSIONS.user
+      };
+      
+      res.json({ 
+        message: "Login successful",
+        user: {
+          id: user.id,
+          username: user.username,
+          role: user.role,
+          permissions: user.permissions || ROLE_PERMISSIONS[user.role] || ROLE_PERMISSIONS.user
+        }
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid input", errors: error.errors });
+      }
+      console.error("Login error:", error);
+      res.status(500).json({ message: "Login failed" });
+    }
+  });
+  
+  app.post("/api/auth/logout", (req, res) => {
+    req.session.destroy((err: any) => {
+      if (err) {
+        console.error("Logout error:", err);
+        return res.status(500).json({ message: "Logout failed" });
+      }
+      res.json({ message: "Logout successful" });
+    });
+  });
+  
+  app.get("/api/auth/me", requireAuth, (req, res) => {
+    res.json({ user: req.session.user });
+  });
+
+  // User Management Routes
+  app.get("/api/users", requireAuth, requirePermission('view_users'), async (req, res) => {
+    try {
+      const users = await storage.getAllUsers();
+      // Remove passwords from response
+      const safeUsers = users.map(({ password, ...user }) => user);
+      res.json(safeUsers);
+    } catch (error) {
+      console.error("Error fetching users:", error);
+      res.status(500).json({ message: "Failed to fetch users" });
+    }
+  });
+
+  app.post("/api/users", requireAuth, requirePermission('create_users'), async (req, res) => {
+    try {
+      const validatedData = insertUserSchema.parse(req.body);
+      
+      // Hash password
+      const hashedPassword = await bcrypt.hash(validatedData.password, 12);
+      
+      // Set default permissions based on role
+      const permissions = validatedData.permissions || ROLE_PERMISSIONS[validatedData.role || 'user'] || ROLE_PERMISSIONS.user;
+      
+      const user = await storage.createUser({
+        ...validatedData,
+        password: hashedPassword,
+        permissions
+      });
+      
+      // Remove password from response
+      const { password, ...safeUser } = user;
+      res.status(201).json(safeUser);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid input", errors: error.errors });
+      }
+      console.error("Error creating user:", error);
+      res.status(500).json({ message: "Failed to create user" });
+    }
+  });
+
+  app.put("/api/users/:id", requireAuth, requirePermission('edit_users'), async (req, res) => {
+    try {
+      const validatedData = insertUserSchema.partial().parse(req.body);
+      
+      // Hash password if provided
+      if (validatedData.password) {
+        validatedData.password = await bcrypt.hash(validatedData.password, 12);
+      }
+      
+      const user = await storage.updateUser(req.params.id, validatedData);
+      
+      // Remove password from response
+      const { password, ...safeUser } = user;
+      res.json(safeUser);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid input", errors: error.errors });
+      }
+      console.error("Error updating user:", error);
+      res.status(500).json({ message: "Failed to update user" });
+    }
+  });
+
+  app.delete("/api/users/:id", requireAuth, requirePermission('delete_users'), async (req, res) => {
+    try {
+      await storage.deactivateUser(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deactivating user:", error);
+      res.status(500).json({ message: "Failed to deactivate user" });
+    }
+  });
+
   // Dashboard Stats
   app.get("/api/dashboard/stats", async (req, res) => {
     try {

@@ -1,8 +1,13 @@
 import { Button } from "@/components/ui/button";
-import { Download, Upload, Wifi } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Download, Upload, Wifi, User, LogOut, Settings, Shield } from "lucide-react";
+import { useAuth } from "@/components/auth/AuthProvider";
 import logoImage from "@assets/jpg-01_1754366846628.jpg";
 
 export default function Header() {
+  const { user, logout } = useAuth();
+
   const handleExport = () => {
     // TODO: Implement Excel export functionality
     console.log("Export data");
@@ -11,6 +16,24 @@ export default function Header() {
   const handleImport = () => {
     // TODO: Implement Excel import functionality
     console.log("Import data");
+  };
+
+  const getRoleColor = (role: string) => {
+    switch (role) {
+      case 'admin': return 'text-red-500';
+      case 'manager': return 'text-blue-500';
+      case 'user': return 'text-green-500';
+      default: return 'text-gray-500';
+    }
+  };
+
+  const getRoleIcon = (role: string) => {
+    switch (role) {
+      case 'admin': return <Shield className="h-3 w-3" />;
+      case 'manager': return <Settings className="h-3 w-3" />;
+      case 'user': return <User className="h-3 w-3" />;
+      default: return <User className="h-3 w-3" />;
+    }
   };
 
   return (
@@ -64,6 +87,45 @@ export default function Header() {
               <Wifi className="h-4 w-4 text-white mr-2" />
               <span className="text-sm text-white font-semibold">Online</span>
             </div>
+            
+            {user && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="relative h-12 w-12 rounded-full border-2 border-orange-500 hover:border-orange-400 transition-colors">
+                    <Avatar className="h-10 w-10">
+                      <AvatarFallback className="bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold">
+                        {user.username.substring(0, 2).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56" align="end" forceMount>
+                  <DropdownMenuLabel className="font-normal">
+                    <div className="flex flex-col space-y-1">
+                      <p className="text-sm font-medium leading-none">{user.username}</p>
+                      <div className="flex items-center space-x-1">
+                        <span className={`text-xs ${getRoleColor(user.role)}`}>
+                          {getRoleIcon(user.role)}
+                        </span>
+                        <span className={`text-xs font-medium capitalize ${getRoleColor(user.role)}`}>
+                          {user.role}
+                        </span>
+                      </div>
+                    </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem disabled>
+                    <Settings className="mr-2 h-4 w-4" />
+                    <span>Settings</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={logout} className="text-red-600 dark:text-red-400">
+                    <LogOut className="mr-2 h-4 w-4" />
+                    <span>Sign Out</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </div>
         </div>
       </div>

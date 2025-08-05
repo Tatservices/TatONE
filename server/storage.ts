@@ -17,6 +17,10 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  updateUser(id: string, user: Partial<InsertUser>): Promise<User>;
+  updateUserLastLogin(id: string): Promise<void>;
+  getAllUsers(): Promise<User[]>;
+  deactivateUser(id: string): Promise<void>;
 
   // Enquiries
   getEnquiries(): Promise<Enquiry[]>;
@@ -97,6 +101,33 @@ export class DatabaseStorage implements IStorage {
       .values(insertUser)
       .returning();
     return user;
+  }
+
+  async updateUser(id: string, userData: Partial<InsertUser>): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({ ...userData, updatedAt: sql`now()` })
+      .where(eq(users.id, id))
+      .returning();
+    return user;
+  }
+
+  async updateUserLastLogin(id: string): Promise<void> {
+    await db
+      .update(users)
+      .set({ lastLogin: sql`now()` })
+      .where(eq(users.id, id));
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    return await db.select().from(users).orderBy(desc(users.createdAt));
+  }
+
+  async deactivateUser(id: string): Promise<void> {
+    await db
+      .update(users)
+      .set({ isActive: false, updatedAt: sql`now()` })
+      .where(eq(users.id, id));
   }
 
   // Enquiries
