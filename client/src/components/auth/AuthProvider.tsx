@@ -45,13 +45,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
       console.log('Checking authentication status...');
       const response = await fetch('/api/auth/me', {
         credentials: 'include',
+        headers: {
+          'Cache-Control': 'no-cache'
+        }
       });
       console.log('Auth response status:', response.status);
       if (!response.ok) {
+        console.log('Authentication failed:', response.statusText);
         throw new Error('Not authenticated');
       }
       const data = await response.json();
-      console.log('Auth data:', data);
+      console.log('Auth data received:', data);
       return data;
     },
     retry: false,

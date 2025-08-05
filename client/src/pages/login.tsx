@@ -53,6 +53,8 @@ export default function LoginPage() {
       return response.json();
     },
     onSuccess: (data) => {
+      console.log('Login successful, data:', data);
+      
       // Store user data and invalidate auth queries
       queryClient.setQueryData(['auth', 'me'], data);
       queryClient.invalidateQueries({ queryKey: ['auth'] });
@@ -62,10 +64,8 @@ export default function LoginPage() {
         description: `Welcome back, ${data.user.username}!`,
       });
       
-      // Small delay to ensure session is properly set, then redirect
-      setTimeout(() => {
-        setLocation("/");
-      }, 100);
+      // Force page reload to ensure session is properly established
+      window.location.href = "/";
     },
     onError: (error: Error) => {
       setError(error.message);

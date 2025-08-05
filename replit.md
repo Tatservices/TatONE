@@ -71,7 +71,15 @@ Key state management decisions:
 - **Zod**: Runtime type validation and schema definition
 
 ### Authentication & Authorization
-The system uses session-based authentication with PostgreSQL session storage. User management is simplified with username/password authentication.
+The system uses session-based authentication with PostgreSQL session storage. Features include:
+- **Role-based Access Control**: Admin, Manager, and User roles with specific permissions
+- **Session Management**: PostgreSQL-backed sessions with 30-day expiration
+- **Default Accounts**: Pre-configured admin/manager/user accounts with password "TATAdmin@2025!"
+- **Security**: bcrypt password hashing and HTTP-only cookies
+- **Frontend Integration**: React components for login, protected routes, and user management
+
+#### Current Issue (Aug 5, 2025)
+Authentication backend works correctly via API testing, but frontend session persistence has issues. Login succeeds but dashboard doesn't load properly after redirect. Session cookies may not be persisting correctly between frontend and backend.
 
 ## External Dependencies
 
