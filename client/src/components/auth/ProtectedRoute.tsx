@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { useAuth } from "@/components/auth/AuthProvider";
+import { useSimpleAuth } from "@/components/auth/SimpleAuthProvider";
 import { useLocation } from "wouter";
 import { useEffect } from "react";
 import { Loader2 } from "lucide-react";
@@ -11,15 +11,15 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ children, requirePermission, requireRole }: ProtectedRouteProps) {
-  const { isAuthenticated, isLoading, hasPermission, user } = useAuth();
+  const { user, isLoading } = useSimpleAuth();
   const [, setLocation] = useLocation();
 
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
+    if (!isLoading && !user) {
       console.log('Not authenticated, redirecting to login');
       setLocation('/login');
     }
-  }, [isAuthenticated, isLoading, setLocation]);
+  }, [user, isLoading, setLocation]);
 
   if (isLoading) {
     return (
@@ -32,12 +32,12 @@ export function ProtectedRoute({ children, requirePermission, requireRole }: Pro
     );
   }
 
-  if (!isAuthenticated) {
+  if (!user) {
     return null; // Will redirect to login
   }
 
   // Check permission requirement
-  if (requirePermission && !hasPermission(requirePermission)) {
+  if (requirePermission && !user.permissions.includes(requirePermission)) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">

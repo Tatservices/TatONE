@@ -2,11 +2,11 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Download, Upload, Wifi, User, LogOut, Settings, Shield } from "lucide-react";
-import { useAuth } from "@/components/auth/AuthProvider";
+import { useSimpleAuth } from "@/components/auth/SimpleAuthProvider";
 import logoImage from "@assets/jpg-01_1754366846628.jpg";
 
 export default function Header() {
-  const { user, logout } = useAuth();
+  const { user, logout } = useSimpleAuth();
 
   const handleExport = () => {
     // TODO: Implement Excel export functionality

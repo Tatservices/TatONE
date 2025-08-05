@@ -120,10 +120,10 @@ export default function LoginPage() {
       });
       
       console.log('Redirecting to dashboard...');
-      // Add a small delay to ensure localStorage is written
+      // Force a complete page reload to bypass React Query cache issues
       setTimeout(() => {
-        window.location.href = "/";
-      }, 100);
+        window.location.replace("/");
+      }, 200);
     },
     onError: (error: Error) => {
       setError(error.message);
