@@ -1,0 +1,64 @@
+updated after testing
+
+Client Enquiries Management
+Option to add mulitple service category with sub category
+ 
+Active Clients Management
+need a search box same as in Service Partners Management above the directory
+
+Service Partners Management
+Option to add mulitple service category with sub category
+
+Vendor Billing Management
+rename Vendor Billed Amount to Client Billed Amount and show the aum of the total amount selected as per the category & sub category as per actul client billed.
+The integration & calculation is reqgired to idenitfy the total billed as per actuals in the client billed vs vendor billing.
+
+Add vendor billing is not working. need to the details in the below directory.
+
+
+Service Tickets Management
+Edit record button function is not functioning. need to show the records and edit as per required.
+Show Vehicle reg No in directory
+Car Rental Bookings
+need a search box same as in Service Partners Management above the directory
+Edit record button function is not functioning. need to show the records and edit as per required.
+need a search box same as in Service Partners Management above the directory
+Create a  auto Booking ID which you find suitable - may be in numeric of max of 7 digits
+Add one more field for Vehicle Reg No after vehicle type
+Need addition Function
+Need to add to buttons. This is to generate text message format to send to Customer and Drivers. all data will be fetched from the form as per the headings
+
+
+Customer Message shall be
+Greeting from TAT Services
+Please note your Booking details
+Dear ( Customer Name ) 
+Booking Id:
+Booking Type
+Date & Time
+Cab Type
+Pickup Locaton
+Drop Location
+Vehicle Reg No
+Driver Name
+Mob No:
+
+Please feel free to reach us on 9886852952 for further assistance or issues ( You can rewrite the line  if required )
+
+Driver Message details shall be
+Greeting from TAT Services
+Please note your Trip Booking details
+Company Name:
+Customer Name:
+Customer Phone
+Booking Id:
+Booking Type
+Date & Time
+Cab Type
+Pickup Locaton
+Drop Location
+
+Call for any support or information on 9886852952
+
+
+

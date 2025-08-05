@@ -1,0 +1,2697 @@
+<!DOCTYPE html>
+<!-- saved from url=(0056)file:///C:/Users/Admin/Downloads/tat_updated_system.html -->
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TAT Integrated Facility Management Service Pvt Ltd - Customer Service</title>
+    <script src="./TAT Integrated Facility Management Service Pvt Ltd - Customer Service_files/chart.min.js.download"></script>
+    <script src="./TAT Integrated Facility Management Service Pvt Ltd - Customer Service_files/xlsx.full.min.js.download"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .main-content {
+            flex: 1;
+        }
+
+        .header {
+            background: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #e91e63;
+        }
+
+        .content-area {
+            flex: 1;
+            min-height: calc(100vh - 200px);
+        }
+
+        .nav-tabs {
+            background: white;
+            display: flex;
+            border-bottom: 1px solid #ddd;
+            overflow-x: auto;
+        }
+
+        .tab {
+            padding: 1rem 1.5rem;
+            cursor: pointer;
+            border: none;
+            background: none;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+
+        .tab.active {
+            background: #f8f9fa;
+            border-bottom-color: #e91e63;
+            color: #e91e63;
+        }
+
+        .tab:hover {
+            background: #f8f9fa;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .tab-content {
+            display: none;
+            background: white;
+            border-radius: 10px;
+            padding: 2rem;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            margin-top: 1rem;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .form-row-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .form-row-4 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .form-row-5 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
+            gap: 1rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #333;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 1rem;
+        }
+
+        textarea {
+            height: 100px;
+            resize: vertical;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s;
+            margin-right: 0.5rem;
+        }
+
+        .btn-primary {
+            background: #e91e63;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #c2185b;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-warning {
+            background: #ffc107;
+            color: #212529;
+        }
+
+        .btn-info {
+            background: #17a2b8;
+            color: white;
+        }
+
+        .btn-small {
+            padding: 0.4rem 0.8rem;
+            font-size: 0.8rem;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+        }
+
+        .data-table th, .data-table td {
+            padding: 0.5rem;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .data-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+        }
+
+        .data-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (max-width: 768px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 480px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .search-box {
+            padding: 0.5rem;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-bottom: 1rem;
+            width: 300px;
+        }
+
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .status-active { background: #d4edda; color: #155724; }
+        .status-pending { background: #fff3cd; color: #856404; }
+        .status-onhold { background: #f8d7da; color: #721c24; }
+        .status-suspended { background: #e2e3e5; color: #383d41; }
+        .status-followup { background: #d1ecf1; color: #0c5460; }
+        .status-converted { background: #d4edda; color: #155724; }
+
+        .profit-positive { color: #28a745; font-weight: bold; }
+        .profit-negative { color: #dc3545; font-weight: bold; }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 2rem;
+            border-radius: 10px;
+            width: 80%;
+            max-width: 800px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .close {
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .file-upload {
+            border: 2px dashed #ddd;
+            padding: 1rem;
+            text-align: center;
+            margin-top: 0.5rem;
+            border-radius: 5px;
+        }
+
+        .checkbox-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+        }
+
+        .checkbox-item input {
+            width: auto;
+            margin-right: 0.5rem;
+        }
+
+        .section-header {
+            background: #f8f9fa;
+            padding: 1rem;
+            margin: 1rem 0;
+            border-left: 4px solid #e91e63;
+            font-weight: bold;
+        }
+
+        .service-row {
+            display: grid;
+            grid-template-columns: 2fr 2fr 1fr 0.5fr;
+            gap: 1rem;
+            align-items: end;
+            margin-bottom: 1rem;
+            padding: 1rem;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            background: #f9f9f9;
+        }
+
+        .approval-card {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin: 1rem 0;
+        }
+
+        .approval-header {
+            font-weight: bold;
+            color: #856404;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">
+            <div style="font-size: 1.3rem; font-family: &#39;Arial Black&#39;, Arial, sans-serif; letter-spacing: -0.5px; font-weight: 900;">TAT Integrated Facility Management Services Pvt Ltd.</div>
+            <div style="font-size: 0.95rem; color: #666; font-weight: 600; letter-spacing: 0.5px;">Customer Service</div>
+        </div>
+        <div>
+            <button class="btn btn-secondary btn-small" onclick="exportToExcel()">Export to Excel</button>
+            <button class="btn btn-secondary btn-small" onclick="importFromExcel()">Import from Excel</button>
+        </div>
+    </div>
+
+    <div class="nav-tabs">
+        <button class="tab" onclick="showTab(&#39;dashboard&#39;)">Dashboard</button>
+        <button class="tab" onclick="showTab(&#39;enquiries&#39;)">Client Enquiries</button>
+        <button class="tab" onclick="showTab(&#39;vendors&#39;)">Service Partners</button>
+        <button class="tab" onclick="showTab(&#39;clients&#39;)">Active Clients</button>
+        <button class="tab" onclick="showTab(&#39;clientBilling&#39;)">Client Billing</button>
+        <button class="tab" onclick="showTab(&#39;vendorBilling&#39;)">Vendor Billing</button>
+        <button class="tab" onclick="showTab(&#39;tickets&#39;)">Service Tickets</button>
+        <button class="tab active" onclick="showTab(&#39;bookings&#39;)">Car Rentals</button>
+        <button class="tab" onclick="showTab(&#39;analytics&#39;)">Analytics</button>
+    </div>
+
+    <div class="container">
+        <!-- Dashboard Tab -->
+        <div id="dashboard" class="tab-content">
+            <h2>Business Dashboard</h2>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="totalEnquiries">0</div>
+                    <div class="stat-label">Total Enquiries</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="activeClients">0</div>
+                    <div class="stat-label">Active Clients</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="activeVendors">0</div>
+                    <div class="stat-label">Active Partners</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="openTickets">0</div>
+                    <div class="stat-label">Open Tickets</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="monthlyRevenue">₹0</div>
+                    <div class="stat-label">Monthly Revenue</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="profitMargin">0%</div>
+                    <div class="stat-label">Profit Margin</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="activeClientsRevenue">₹0</div>
+                    <div class="stat-label">Active Clients Total Revenue</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Client Enquiries Tab -->
+        <div id="enquiries" class="tab-content">
+            <h2>Client Enquiries Management</h2>
+            
+            <form id="enquiryForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Date</label>
+                        <input type="date" id="enquiryDate" required="">
+                    </div>
+                    <div class="form-group">
+                        <label>Company Name</label>
+                        <input type="text" id="companyName" required="">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Contact Person</label>
+                        <input type="text" id="contactPerson" required="">
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="clientEmail" required="">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Phone</label>
+                        <input type="tel" id="clientPhone" required="">
+                    </div>
+                    <div class="form-group">
+                        <label>Enquiry Mode</label>
+                        <select id="enquiryMode" required="">
+                            <option value="">Select Mode</option>
+                            <option value="Referral">Referral</option>
+                            <option value="Email">Email</option>
+                            <option value="Lead Followup">Lead Followup</option>
+                            <option value="Call">Call</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="section-header">Company Address</div>
+                <div class="form-group">
+                    <label>Address</label>
+                    <textarea id="companyAddress" placeholder="Complete address..."></textarea>
+                </div>
+                <div class="form-row-4">
+                    <div class="form-group">
+                        <label>State</label>
+                        <input type="text" id="state" required="">
+                    </div>
+                    <div class="form-group">
+                        <label>City</label>
+                        <input type="text" id="city" required="">
+                    </div>
+                    <div class="form-group">
+                        <label>PIN Code</label>
+                        <input type="text" id="pinCode" pattern="[0-9]{6}" required="">
+                    </div>
+                    <div class="form-group">
+                        <label>Expected Budget</label>
+                        <input type="number" id="expectedBudget">
+                    </div>
+                </div>
+
+                <div class="section-header">Service Requirements</div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Service Type</label>
+                        <select id="serviceType" onchange="updateSubServices()" required="">
+                            <option value="">Select Service</option>
+                            <option value="Technical Services">Technical Services</option>
+                            <option value="Soft &amp; Support Services">Soft &amp; Support Services</option>
+                            <option value="Safety &amp; Security">Safety &amp; Security</option>
+                            <option value="Specialized Services">Specialized Services</option>
+                            <option value="Corporate Transport">Corporate Transport</option>
+                            <option value="Corporate Gifting">Corporate Gifting</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Sub Service</label>
+                        <select id="subService" required="">
+                            <option value="">Select Sub Service</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Requirements Description</label>
+                    <textarea id="requirements" placeholder="Detailed service requirements..."></textarea>
+                </div>
+                <div class="actions">
+                    <button type="submit" class="btn btn-primary">Add Enquiry</button>
+                    <button type="button" class="btn btn-secondary" onclick="clearForm(&#39;enquiryForm&#39;)">Clear</button>
+                </div>
+            </form>
+
+            <input type="text" class="search-box" placeholder="Search enquiries..." onkeyup="searchTable(&#39;enquiriesTable&#39;, this.value)">
+            <table class="data-table" id="enquiriesTable">
+                <thead>
+                    <tr>
+                        <th>Client ID</th>
+                        <th>Date</th>
+                        <th>Company</th>
+                        <th>Contact</th>
+                        <th>Mode</th>
+                        <th>Service</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="enquiriesBody"><tr>
+                    <td><strong>undefined</strong></td>
+                    <td>8/4/2025</td>
+                    <td>undefined<br><small>undefined</small></td>
+                    <td>Mr Veeru<br><small>9620909040</small></td>
+                    <td>undefined</td>
+                    <td>Corporate Transport<br><small>undefined</small></td>
+                    <td><span class="status-badge status-pending">Pending</span></td>
+                    <td>
+                        <button class="btn btn-warning btn-small" onclick="editItem(&#39;enquiries&#39;, 1754283895978)">Edit</button>
+                        <button class="btn btn-success btn-small" onclick="convertToClient(1754283895978)">Convert</button>
+                        <button class="btn btn-secondary btn-small" onclick="deleteItem(&#39;enquiries&#39;, 1754283895978)">Delete</button>
+                    </td>
+                </tr><tr>
+                    <td><strong>LAN258066</strong></td>
+                    <td>8/4/2025</td>
+                    <td>LANCESOFT INC<br><small>Bangalore</small></td>
+                    <td>Mr Abhishek<br><small>9738279480</small></td>
+                    <td>Email</td>
+                    <td>Specialized Services<br><small>Event Management</small></td>
+                    <td><span class="status-badge status-followup">Follow Up</span></td>
+                    <td>
+                        <button class="btn btn-warning btn-small" onclick="editItem(&#39;enquiries&#39;, 1754290024615)">Edit</button>
+                        <button class="btn btn-success btn-small" onclick="convertToClient(1754290024615)">Convert</button>
+                        <button class="btn btn-secondary btn-small" onclick="deleteItem(&#39;enquiries&#39;, 1754290024615)">Delete</button>
+                    </td>
+                </tr><tr>
+                    <td><strong>SXX258066</strong></td>
+                    <td>8/4/2025</td>
+                    <td>Symplr<br><small>Bangalore</small></td>
+                    <td>Mr Veeru<br><small>9620909040</small></td>
+                    <td>Lead Followup</td>
+                    <td>Corporate Transport<br><small>Corporate Employee Transport</small></td>
+                    <td><span class="status-badge status-converted">Converted</span></td>
+                    <td>
+                        <button class="btn btn-warning btn-small" onclick="editItem(&#39;enquiries&#39;, 1754290508085)">Edit</button>
+                        <button class="btn btn-success btn-small" onclick="convertToClient(1754290508085)">Convert</button>
+                        <button class="btn btn-secondary btn-small" onclick="deleteItem(&#39;enquiries&#39;, 1754290508085)">Delete</button>
+                    </td>
+                </tr></tbody>
+            </table>
+        </div>
+
+        <!-- Service Partners Tab -->
+        <div id="vendors" class="tab-content">
+            <h2>Service Partners Management</h2>
+            
+            <form id="vendorForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Partner Company Name</label>
+                        <input type="text" id="vendorCompany" required="">
+                    </div>
+                    <div class="form-group">
+                        <label>Contact Person</label>
+                        <input type="text" id="vendorContact" required="">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Phone</label>
+                        <input type="tel" id="vendorPhone" required="">
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="vendorEmail">
+                    </div>
+                </div>
+                <div class="form-row-3">
+                    <div class="form-group">
+                        <label>State</label>
+                        <input type="text" id="vendorState" required="">
+                    </div>
+                    <div class="form-group">
+                        <label>City</label>
+                        <input type="text" id="vendorCity" required="">
+                    </div>
+                    <div class="form-group">
+                        <label>PIN Code</label>
+                        <input type="text" id="vendorPinCode" pattern="[0-9]{6}" required="">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Service Category</label>
+                        <select id="vendorCategory" onchange="updateVendorSubCategory()" required="">
+                            <option value="">Select Category</option>
+                            <option value="Technical Services">Technical Services</option>
+                            <option value="Soft &amp; Support Services">Soft &amp; Support Services</option>
+                            <option value="Safety &amp; Security">Safety &amp; Security</option>
+                            <option value="Specialized Services">Specialized Services</option>
+                            <option value="Corporate Transport">Corporate Transport</option>
+                            <option value="Corporate Gifting">Corporate Gifting</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Sub Category</label>
+                        <select id="vendorSubCategory" required="">
+                            <option value="">Select Sub Category</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row-3">
+                    <div class="form-group">
+                        <label>Rate Card Received</label>
+                        <button type="button" class="btn btn-success btn-small" onclick="confirmRateCard()">Confirm Rate Card</button>
+                    </div>
+                    <div class="form-group">
+                        <label>Rating (1-5)</label>
+                        <input type="number" id="vendorRating" min="1" max="5" step="0.1">
+                    </div>
+                    <div class="form-group">
+                        <label>Status</label>
+                        <select id="vendorStatus">
+                            <option value="Active">Active</option>
+                            <option value="Pending">Pending</option>
+                            <option value="On Hold">On Hold</option>
+                            <option value="Suspended">Suspended</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Upload Rate Card/Document</label>
+                    <div class="file-upload">
+                        <input type="file" id="vendorDocument" accept="image/*,.pdf,.doc,.docx">
+                        <p>Drop files here or click to upload</p>
+                    </div>
+                </div>
+                <div class="actions">
+                    <button type="submit" class="btn btn-primary">Add Partner</button>
+                    <button type="button" class="btn btn-secondary" onclick="clearForm(&#39;vendorForm&#39;)">Clear</button>
+                </div>
+            </form>
+
+            <input type="text" class="search-box" placeholder="Search partners..." onkeyup="searchTable(&#39;vendorsTable&#39;, this.value)">
+            <table class="data-table" id="vendorsTable">
+                <thead>
+                    <tr>
+                        <th>Vendor ID</th>
+                        <th>Company</th>
+                        <th>Category</th>
+                        <th>Contact</th>
+                        <th>Rating</th>
+                        <th>Rate Card</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="vendorsBody"><tr>
+                    <td><strong>SMX258064</strong></td>
+                    <td>Shwetha Malik<br><small>Bangalore</small></td>
+                    <td>Transport<br><small>Logistics Services</small></td>
+                    <td>Shwetha Malik<br><small>9845767890</small></td>
+                    <td>⭐ 4</td>
+                    <td>✅ Confirmed</td>
+                    <td><span class="status-badge status-active">Active</span></td>
+                    <td>
+                        <button class="btn btn-warning btn-small" onclick="editItem(&#39;vendors&#39;, 1754290415827)">Edit</button>
+                        <button class="btn btn-secondary btn-small" onclick="deleteItem(&#39;vendors&#39;, 1754290415827)">Delete</button>
+                    </td>
+                </tr></tbody>
+            </table>
+        </div>
+
+        <!-- Active Clients Tab -->
+        <div id="clients" class="tab-content">
+            <h2>Active Clients Management</h2>
+            
+            <!-- Conversion Approvals Section -->
+            <div id="conversionApprovals"></div>
+            
+            <form id="clientForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Client ID</label>
+                        <input type="text" id="clientId" placeholder="Enter Client ID" onchange="autofillFromEnquiry()">
+                    </div>
+                    <div class="form-group">
+                        <label>Company Name</label>
+                        <input type="text" id="activeCompanyName" required="">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>GST Number</label>
+                        <input type="text" id="gstNumber" pattern="[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}">
+                    </div>
+                    <div class="form-group">
+                        <label>Contact Person</label>
+                        <input type="text" id="activeContactPerson">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="activeEmail">
+                    </div>
+                    <div class="form-group">
+                        <label>Phone</label>
+                        <input type="tel" id="activePhone">
+                    </div>
+                </div>
+                <div class="form-row-3">
+                    <div class="form-group">
+                        <label>Billing Cycle</label>
+                        <select id="billingCycle" required="">
+                            <option value="Immediate">Immediate</option>
+                            <option value="Per Service">Per Service</option>
+                            <option value="Weekly">Weekly</option>
+                            <option value="15 Days">15 Days</option>
+                            <option value="Monthly (1-30)">Monthly (1-30)</option>
+                            <option value="Monthly (26-25)">Monthly (26-25)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Billing Type</label>
+                        <select id="billingType" required="">
+                            <option value="Contract">Contract</option>
+                            <option value="Fixed">Fixed</option>
+                            <option value="Per Service">Per Service</option>
+                            <option value="On time">On time</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Assigned TAT SPOC</label>
+                        <input type="text" id="tatSpoc" required="">
+                    </div>
+                </div>
+                
+                <div class="section-header">Agreement &amp; Compliance Checklist</div>
+                <div class="checkbox-group">
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="agreementSigned">
+                        <label for="agreementSigned">Agreement Signed</label>
+                    </div>
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="pocAssigned">
+                        <label for="pocAssigned">POC Assigned</label>
+                    </div>
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="gstVerified">
+                        <label for="gstVerified">GST Verified</label>
+                    </div>
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="bankDetailsReceived">
+                        <label for="bankDetailsReceived">Bank Details Received</label>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Additional Descriptions</label>
+                    <textarea id="clientDescription" placeholder="Additional notes, special requirements, etc..."></textarea>
+                </div>
+                <div class="actions">
+                    <button type="submit" class="btn btn-primary">Add Active Client</button>
+                    <button type="button" class="btn btn-secondary" onclick="clearForm(&#39;clientForm&#39;)">Clear</button>
+                </div>
+            </form>
+
+            <table class="data-table" id="clientsTable">
+                <thead>
+                    <tr>
+                        <th>Client ID</th>
+                        <th>Company</th>
+                        <th>GST Number</th>
+                        <th>Billing Cycle</th>
+                        <th>TAT SPOC</th>
+                        <th>Agreement</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="clientsBody"><tr>
+                    <td><strong>SXX258066</strong></td>
+                    <td>Symplr</td>
+                    <td></td>
+                    <td>Monthly</td>
+                    <td></td>
+                    <td>❌</td>
+                    <td>
+                        <button class="btn btn-warning btn-small" onclick="editItem(&#39;clients&#39;, 1754290550974)">Edit</button>
+                        <button class="btn btn-secondary btn-small" onclick="deleteItem(&#39;clients&#39;, 1754290550974)">Delete</button>
+                    </td>
+                </tr><tr>
+                    <td><strong>N/A</strong></td>
+                    <td>Symplr</td>
+                    <td>29AARFV3714D1ZX</td>
+                    <td>Monthly</td>
+                    <td>Mahesh</td>
+                    <td>✅</td>
+                    <td>
+                        <button class="btn btn-warning btn-small" onclick="editItem(&#39;clients&#39;, 1754290888043)">Edit</button>
+                        <button class="btn btn-secondary btn-small" onclick="deleteItem(&#39;clients&#39;, 1754290888043)">Delete</button>
+                    </td>
+                </tr></tbody>
+            </table>
+        </div>
+
+        <!-- Client Billing Tab -->
+        <div id="clientBilling" class="tab-content">
+            <h2>Client Billing Management</h2>
+            
+            <form id="clientBillingForm">
+                <div class="form-row-4">
+                    <div class="form-group">
+                        <label>Invoice No</label>
+                        <input type="text" id="invoiceNo" required="">
+                    </div>
+                    <div class="form-group">
+                        <label>Invoice Date</label>
+                        <input type="date" id="invoiceDate" required="">
+                    </div>
+                    <div class="form-group">
+                        <label>Client</label>
+                        <select id="billingClient" required=""><option value="">Select Client/Customer</option></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Billed Month</label>
+                        <input type="month" id="billedMonth" required="">
+                    </div>
+                </div>
+
+                <div class="section-header">Services &amp; Billing</div>
+                <div id="servicesContainer">
+                    <div class="service-row">
+                        <div class="form-group">
+                            <label>Service Category</label>
+                            <select class="serviceCategory" onchange="updateServiceSubCategories(this)" required="">
+                                <option value="">Select Service</option>
+                                <option value="Technical Services">Technical Services</option>
+                                <option value="Soft &amp; Support Services">Soft &amp; Support Services</option>
+                                <option value="Safety &amp; Security">Safety &amp; Security</option>
+                                <option value="Specialized Services">Specialized Services</option>
+                                <option value="Corporate Transport">Corporate Transport</option>
+                                <option value="Corporate Gifting">Corporate Gifting</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Sub Category</label>
+                            <select class="subCategory" required="">
+                                <option value="">Select Sub Service</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Amount (₹)</label>
+                            <input type="number" class="serviceAmount" onchange="calculateClientTotal()" required="">
+                        </div>
+                        <div class="form-group">
+                            <button type="button" class="btn btn-secondary btn-small" onclick="removeServiceRow(this)">Remove</button>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-info btn-small" onclick="addServiceRow()">Add Another Service</button>
+
+                <div class="form-row-4" style="margin-top: 1rem;">
+                    <div class="form-group">
+                        <label>Total Bill (Before GST)</label>
+                        <input type="number" id="billBeforeGst" readonly="">
+                    </div>
+                    <div class="form-group">
+                        <label>GST Rate (%)</label>
+                        <select id="gstRate" onchange="calculateGst()">
+                            <option value="0">0% (Exempt)</option>
+                            <option value="5">5%</option>
+                            <option value="12">12%</option>
+                            <option value="18">18%</option>
+                            <option value="28">28%</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>GST Amount</label>
+                        <input type="number" id="gstAmount" readonly="">
+                    </div>
+                    <div class="form-group">
+                        <label>Total Amount</label>
+                        <input type="number" id="totalAmount" readonly="">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>GST Type</label>
+                    <select id="gstType" required="">
+                        <option value="RCM">RCM (Reverse Charge Mechanism)</option>
+                        <option value="SEZ">SEZ (Special Economic Zone)</option>
+                        <option value="Exempted">Exempted</option>
+                        <option value="Billed">Billed</option>
+                    </select>
+                </div>
+                <div class="actions">
+                    <button type="submit" class="btn btn-primary">Add Client Billing</button>
+                    <button type="button" class="btn btn-secondary" onclick="clearForm(&#39;clientBillingForm&#39;)">Clear</button>
+                </div>
+            </form>
+
+            <table class="data-table" id="clientBillingTable">
+                <thead>
+                    <tr>
+                        <th>Invoice No</th>
+                        <th>Date</th>
+                        <th>Client</th>
+                        <th>Services</th>
+                        <th>Amount (Pre GST)</th>
+                        <th>GST</th>
+                        <th>Total Amount</th>
+                        <th>GST Type</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="clientBillingBody"><tr>
+                    <td>1002</td>
+                    <td>2025-08-06</td>
+                    <td>Symplr</td>
+                    <td>N/A</td>
+                    <td>₹450,000</td>
+                    <td>₹22,500</td>
+                    <td>₹472,500</td>
+                    <td>RCM</td>
+                    <td>
+                        <button class="btn btn-secondary btn-small" onclick="deleteItem(&#39;clientBilling&#39;, 1754291335604)">Delete</button>
+                    </td>
+                </tr></tbody>
+            </table>
+        </div>
+
+        <!-- Vendor Billing Tab -->
+        <div id="vendorBilling" class="tab-content">
+            <h2>Vendor Billing Management</h2>
+            
+            <form id="vendorBillingForm">
+                <div class="form-row-4">
+                    <div class="form-group">
+                        <label>Client Invoice Reference</label>
+                        <select id="clientInvoiceRef" onchange="populateClientServices()" required="">
+                            <option value="">Select Client Invoice</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Date</label>
+                        <input type="date" id="vendorBillDate" required="">
+                    </div>
+                    <div class="form-group">
+                        <label>Service Provided To</label>
+                        <select id="serviceProvidedTo" required=""><option value="">Select Client/Customer</option></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Vendor</label>
+                        <select id="billingVendor" required=""><option value="">Select Vendor</option></select>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Billed Month</label>
+                    <input type="month" id="vendorBilledMonth" required="">
+                </div>
+
+                <div class="section-header">Services &amp; Billing</div>
+                <div id="vendorServicesContainer">
+                    <div class="service-row">
+                        <div class="form-group">
+                            <label>Service Category</label>
+                            <select class="vendorServiceCategory" onchange="updateVendorServiceSubCategories(this)" required="">
+                                <option value="">Select Service</option>
+                                <option value="Technical Services">Technical Services</option>
+                                <option value="Soft &amp; Support Services">Soft &amp; Support Services</option>
+                                <option value="Safety &amp; Security">Safety &amp; Security</option>
+                                <option value="Specialized Services">Specialized Services</option>
+                                <option value="Corporate Transport">Corporate Transport</option>
+                                <option value="Corporate Gifting">Corporate Gifting</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Sub Category</label>
+                            <select class="vendorSubCategory" required="">
+                                <option value="">Select Sub Service</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Amount (₹)</label>
+                            <input type="number" class="vendorServiceAmount" onchange="calculateVendorTotal()" required="">
+                        </div>
+                        <div class="form-group">
+                            <button type="button" class="btn btn-secondary btn-small" onclick="removeVendorServiceRow(this)">Remove</button>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-info btn-small" onclick="addVendorServiceRow()">Add Another Service</button>
+
+                <div class="form-row-4" style="margin-top: 1rem;">
+                    <div class="form-group">
+                        <label>Total Bill (Before GST)</label>
+                        <input type="number" id="vendorBillBeforeGst" readonly="">
+                    </div>
+                    <div class="form-group">
+                        <label>Vendor Billed Amount</label>
+                        <input type="number" id="vendorManualAmount" placeholder="Amount vendor actually billed">
+                    </div>
+                    <div class="form-group">
+                        <label>GST Rate (%)</label>
+                        <select id="vendorGstRate" onchange="calculateVendorGst()">
+                            <option value="0">0% (Exempt)</option>
+                            <option value="5">5%</option>
+                            <option value="12">12%</option>
+                            <option value="18">18%</option>
+                            <option value="28">28%</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>GST Amount</label>
+                        <input type="number" id="vendorGstAmount" readonly="">
+                    </div>
+                </div>
+                <div class="actions">
+                    <button type="submit" class="btn btn-primary">Add Vendor Billing</button>
+                    <button type="button" class="btn btn-secondary" onclick="clearForm(&#39;vendorBillingForm&#39;)">Clear</button>
+                </div>
+            </form>
+
+            <table class="data-table" id="vendorBillingTable">
+                <thead>
+                    <tr>
+                        <th>Invoice Ref</th>
+                        <th>Date</th>
+                        <th>Vendor</th>
+                        <th>Service To</th>
+                        <th>Services</th>
+                        <th>Amount (Pre GST)</th>
+                        <th>Vendor Billed</th>
+                        <th>GST</th>
+                        <th>Total</th>
+                        <th>Profit Margin</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="vendorBillingBody"><tr></tr></tbody>
+            </table>
+        </div>
+
+        <!-- Service Tickets Tab -->
+        <div id="tickets" class="tab-content">
+            <h2>Service Tickets Management</h2>
+            
+            <form id="ticketForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Service Category</label>
+                        <select id="ticketServiceType" onchange="updateTicketSubServices()" required="">
+                            <option value="">Select Service</option>
+                            <option value="Technical Services">Technical Services</option>
+                            <option value="Soft &amp; Support Services">Soft &amp; Support Services</option>
+                            <option value="Safety &amp; Security">Safety &amp; Security</option>
+                            <option value="Specialized Services">Specialized Services</option>
+                            <option value="Corporate Transport">Corporate Transport</option>
+                            <option value="Corporate Gifting">Corporate Gifting</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Sub Category</label>
+                        <select id="ticketSubService" required="">
+                            <option value="">Select Sub Service</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Actual Service Type (Manual Entry)</label>
+                    <input type="text" id="ticketActualServiceType" placeholder="Specific service description..." required="">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Client/Customer Name</label>
+                        <select id="ticketClient" required=""><option value="">Select Client/Customer</option></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Service Type</label>
+                        <select id="ticketType" required="">
+                            <option value="On Call">On Call</option>
+                            <option value="Monthly">Monthly</option>
+                            <option value="One Time">One Time</option>
+                            <option value="Others">Others</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row-3">
+                    <div class="form-group">
+                        <label>Billing Cycle</label>
+                        <select id="ticketBillingCycle" required="">
+                            <option value="Immediate">Immediate</option>
+                            <option value="Per Service">Per Service</option>
+                            <option value="Weekly">Weekly</option>
+                            <option value="15 Days">15 Days</option>
+                            <option value="Monthly (1-30)">Monthly (1-30)</option>
+                            <option value="Monthly (26-25)">Monthly (26-25)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Task Assigned To</label>
+                        <select id="taskAssignedTo" required=""><option value="">Select Vendor</option></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Task Status</label>
+                        <select id="taskStatus" required="">
+                            <option value="Active">Active</option>
+                            <option value="Pending">Pending</option>
+                            <option value="Waiting for Approval">Waiting for Approval</option>
+                            <option value="Cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="actions">
+                    <button type="submit" class="btn btn-primary">Create Ticket</button>
+                    <button type="button" class="btn btn-secondary" onclick="clearForm(&#39;ticketForm&#39;)">Clear</button>
+                </div>
+            </form>
+
+            <input type="text" class="search-box" placeholder="Search tickets..." onkeyup="searchTable(&#39;ticketsTable&#39;, this.value)">
+            <table class="data-table" id="ticketsTable">
+                <thead>
+                    <tr>
+                        <th>Ticket ID</th>
+                        <th>Date</th>
+                        <th>Client</th>
+                        <th>Service</th>
+                        <th>Assigned To</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="ticketsBody"></tbody>
+            </table>
+        </div>
+
+        <!-- Car Rentals Tab -->
+        <div id="bookings" class="tab-content active">
+            <h2>Car Rental Bookings</h2>
+            
+            <form id="bookingForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Client Name</label>
+                        <select id="bookingClientName" required="">
+                            <option value="">Select Active Client</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Customer Name</label>
+                        <input type="text" id="customerName" required="">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Booking Type</label>
+                        <select id="bookingType" required="">
+                            <option value="">Select Type</option>
+                            <option value="4Hrs-40Kms">4Hrs-40Kms</option>
+                            <option value="8Hrs-80Kms">8Hrs-80Kms</option>
+                            <option value="12Hrs-120Kms">12Hrs-120Kms</option>
+                            <option value="Outstation">Outstation</option>
+                            <option value="Local trip">Local trip</option>
+                            <option value="Package">Package</option>
+                            <option value="Custom">Custom</option>
+                            <option value="Only Pickup">Only Pickup</option>
+                            <option value="Only Drop">Only Drop</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Customer Phone</label>
+                        <input type="tel" id="customerPhone" required="">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Pickup Date</label>
+                        <input type="datetime-local" id="pickupDate" required="">
+                    </div>
+                    <div class="form-group">
+                        <label>AC/Non-AC</label>
+                        <select id="acType" required="">
+                            <option value="AC">AC</option>
+                            <option value="Non-AC">Non-AC</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Pickup Location</label>
+                        <input type="text" id="pickupLocation" required="">
+                    </div>
+                    <div class="form-group">
+                        <label>Drop Location</label>
+                        <input type="text" id="dropLocation" required="">
+                    </div>
+                </div>
+                <div class="form-row-3">
+                    <div class="form-group">
+                        <label>Vehicle Type</label>
+                        <select id="vehicleType" required="">
+                            <option value="Hatchback">Hatchback</option>
+                            <option value="Sedan">Sedan</option>
+                            <option value="Crysta">Crysta</option>
+                            <option value="Innova">Innova</option>
+                            <option value="SUV">SUV</option>
+                            <option value="Premium">Premium</option>
+                            <option value="Tempo Traveller">Tempo Traveller</option>
+                            <option value="18 Seater">18 Seater</option>
+                            <option value="21 Seater">21 Seater</option>
+                            <option value="24 Seater">24 Seater</option>
+                            <option value="28 Seater">28 Seater</option>
+                            <option value="32 Seater">32 Seater</option>
+                            <option value="36 Seater">36 Seater</option>
+                            <option value="42 Seater">42 Seater</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Driver Name</label>
+                        <input type="text" id="driverName">
+                    </div>
+                    <div class="form-group">
+                        <label>Driver Phone</label>
+                        <input type="tel" id="driverPhone">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Client Bill Amount (₹)</label>
+                        <input type="number" id="clientBill" required="">
+                    </div>
+                    <div class="form-group">
+                        <label>Vendor Cost (₹)</label>
+                        <input type="number" id="vendorCost" required="">
+                    </div>
+                </div>
+                <div class="actions">
+                    <button type="submit" class="btn btn-primary">Add Booking</button>
+                    <button type="button" class="btn btn-secondary" onclick="clearForm(&#39;bookingForm&#39;)">Clear</button>
+                </div>
+            </form>
+
+            <table class="data-table" id="bookingsTable">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Client</th>
+                        <th>Type</th>
+                        <th>Customer</th>
+                        <th>Route</th>
+                        <th>Vehicle</th>
+                        <th>AC Type</th>
+                        <th>Client Bill</th>
+                        <th>Vendor Cost</th>
+                        <th>Profit</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="bookingsBody"></tbody>
+            </table>
+        </div>
+
+        <!-- Analytics Tab -->
+        <div id="analytics" class="tab-content">
+            <h2>Business Analytics</h2>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="totalRevenue">₹0</div>
+                    <div class="stat-label">Total Revenue</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="totalCosts">₹0</div>
+                    <div class="stat-label">Total Costs</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="totalProfit">₹0</div>
+                    <div class="stat-label">Total Profit</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="conversionRate">0.0%</div>
+                    <div class="stat-label">Enquiry Conversion</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="activeClientsRevenue">₹0</div>
+                    <div class="stat-label">Active Clients Revenue</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="averageTicketSize">₹0</div>
+                    <div class="stat-label">Average Ticket Size</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Footer -->
+    <div style="background: white; text-align: center; padding: 1rem; border-top: 2px solid #e91e63; margin-top: auto;">
+        <div style="color: #333; font-size: 0.9rem; font-family: &#39;Arial Black&#39;, Arial, sans-serif; font-weight: 600;">
+            © 2025 All Rights Reserved by TAT Integrated Facility Management Services Pvt Ltd.
+        </div>
+        <div style="color: #666; font-size: 0.75rem; margin-top: 0.3rem;">
+            Tested &amp; Trusted | Where Excellence Meets Reliability
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">×</span>
+            <h3 id="modalTitle">Edit Record</h3>
+            <div id="modalBody"></div>
+            <div class="actions">
+                <button class="btn btn-primary" onclick="saveEdit()">Save Changes</button>
+                <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data Storage Objects
+        let enquiries = JSON.parse(localStorage.getItem('tatEnquiries') || '[]');
+        let vendors = JSON.parse(localStorage.getItem('tatVendors') || '[]');
+        let clients = JSON.parse(localStorage.getItem('tatClients') || '[]');
+        let clientBilling = JSON.parse(localStorage.getItem('tatClientBilling') || '[]');
+        let vendorBilling = JSON.parse(localStorage.getItem('tatVendorBilling') || '[]');
+        let tickets = JSON.parse(localStorage.getItem('tatTickets') || '[]');
+        let bookings = JSON.parse(localStorage.getItem('tatBookings') || '[]');
+
+        // Service Categories and Sub-services
+        const serviceCategories = {
+            "Technical Services": [
+                "Electrical System", 
+                "Diesel Generator Sets", 
+                "Air Compressors", 
+                "Boiler Operations", 
+                "HVAC (High side & Low side)", 
+                "Fire Protection Systems", 
+                "Building Intelligence Systems", 
+                "Repairs & Maintenance", 
+                "PHE Management", 
+                "ETP/STP/WTP/Solar"
+            ],
+            "Soft & Support Services": [
+                "Janitorial Services", 
+                "Façade Cleaning", 
+                "Pest Control", 
+                "Water Bodies", 
+                "Landscaping", 
+                "Waste Management", 
+                "Water Quality Testing", 
+                "Air Quality Monitoring"
+            ],
+            "Safety & Security": [
+                "Physical Security", 
+                "Electronic Security", 
+                "Loss Prevention", 
+                "Parking Management", 
+                "Visitor Management", 
+                "Employee Health & Safety", 
+                "Crisis Management", 
+                "Emergency Medical Services"
+            ],
+            "Specialized Services": [
+                "Common Area Maintenance", 
+                "Transportation Services", 
+                "Spares & Consumables", 
+                "Annual Shutdowns", 
+                "Customer Relations", 
+                "Event Management", 
+                "Audit & Risk Analysis"
+            ],
+            "Corporate Transport": [
+                "Corporate Employee Transport", 
+                "Shuttle Services", 
+                "Rent A Car Services", 
+                "Airport Transfers", 
+                "One-Way Taxi Services", 
+                "Industry Conferences", 
+                "Custom Itineraries", 
+                "Package Tours"
+            ],
+            "Corporate Gifting": [
+                "Employee Welcome Kits", 
+                "Corporate Gifts", 
+                "Eco-Friendly Gifts", 
+                "Employee & Client Gifts", 
+                "Accessories & Apparels", 
+                "Drinkware", 
+                "Promotional Gifts", 
+                "Unique Gifts"
+            ]
+        };
+
+        let currentEditItem = null;
+        let currentEditType = null;
+
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', function() {
+            loadAllData();
+            updateDashboard();
+            populateDropdowns();
+            showConversionApprovals();
+        });
+
+        // ID Generation Function
+        function generateUniqueId(companyName, pinCode) {
+            const now = new Date();
+            const year = now.getFullYear().toString().slice(-2);
+            const month = (now.getMonth() + 1).toString().slice(-1);
+            const companyPrefix = companyName.replace(/[^A-Z]/g, '').slice(0, 3).padEnd(3, 'X');
+            const pinSuffix = pinCode.slice(-3).padStart(3, '0');
+            return `${companyPrefix}${year}${month}${pinSuffix}`;
+        }
+
+        // Tab Management
+        function showTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // Service Sub-category Updates
+        function updateSubServices() {
+            const serviceType = document.getElementById('serviceType').value;
+            const subServiceSelect = document.getElementById('subService');
+            subServiceSelect.innerHTML = '<option value="">Select Sub Service</option>';
+            
+            if (serviceCategories[serviceType]) {
+                serviceCategories[serviceType].forEach(subService => {
+                    const option = document.createElement('option');
+                    option.value = subService;
+                    option.textContent = subService;
+                    subServiceSelect.appendChild(option);
+                });
+            }
+        }
+
+        function updateVendorSubCategory() {
+            const category = document.getElementById('vendorCategory').value;
+            const subCategorySelect = document.getElementById('vendorSubCategory');
+            subCategorySelect.innerHTML = '<option value="">Select Sub Category</option>';
+            
+            if (serviceCategories[category]) {
+                serviceCategories[category].forEach(subCategory => {
+                    const option = document.createElement('option');
+                    option.value = subCategory;
+                    option.textContent = subCategory;
+                    subCategorySelect.appendChild(option);
+                });
+            }
+        }
+
+        function updateServiceSubCategories(selectElement) {
+            const serviceType = selectElement.value;
+            const subServiceSelect = selectElement.parentElement.parentElement.querySelector('.subCategory');
+            subServiceSelect.innerHTML = '<option value="">Select Sub Service</option>';
+            
+            if (serviceCategories[serviceType]) {
+                serviceCategories[serviceType].forEach(subService => {
+                    const option = document.createElement('option');
+                    option.value = subService;
+                    option.textContent = subService;
+                    subServiceSelect.appendChild(option);
+                });
+            }
+        }
+
+        function updateVendorServiceSubCategories(selectElement) {
+            const serviceType = selectElement.value;
+            const subServiceSelect = selectElement.parentElement.parentElement.querySelector('.vendorSubCategory');
+            subServiceSelect.innerHTML = '<option value="">Select Sub Service</option>';
+            
+            if (serviceCategories[serviceType]) {
+                serviceCategories[serviceType].forEach(subService => {
+                    const option = document.createElement('option');
+                    option.value = subService;
+                    option.textContent = subService;
+                    subServiceSelect.appendChild(option);
+                });
+            }
+        }
+
+        function updateTicketSubServices() {
+            const serviceType = document.getElementById('ticketServiceType').value;
+            const subServiceSelect = document.getElementById('ticketSubService');
+            subServiceSelect.innerHTML = '<option value="">Select Sub Service</option>';
+            
+            if (serviceCategories[serviceType]) {
+                serviceCategories[serviceType].forEach(subService => {
+                    const option = document.createElement('option');
+                    option.value = subService;
+                    option.textContent = subService;
+                    subServiceSelect.appendChild(option);
+                });
+            }
+        }
+
+        // Service Row Management for Client Billing
+        function addServiceRow() {
+            const container = document.getElementById('servicesContainer');
+            const newRow = document.createElement('div');
+            newRow.className = 'service-row';
+            newRow.innerHTML = `
+                <div class="form-group">
+                    <label>Service Category</label>
+                    <select class="serviceCategory" onchange="updateServiceSubCategories(this)" required>
+                        <option value="">Select Service</option>
+                        <option value="Technical Services">Technical Services</option>
+                        <option value="Soft & Support Services">Soft & Support Services</option>
+                        <option value="Safety & Security">Safety & Security</option>
+                        <option value="Specialized Services">Specialized Services</option>
+                        <option value="Corporate Transport">Corporate Transport</option>
+                        <option value="Corporate Gifting">Corporate Gifting</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Sub Category</label>
+                    <select class="subCategory" required>
+                        <option value="">Select Sub Service</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Amount (₹)</label>
+                    <input type="number" class="serviceAmount" onchange="calculateClientTotal()" required>
+                </div>
+                <div class="form-group">
+                    <button type="button" class="btn btn-secondary btn-small" onclick="removeServiceRow(this)">Remove</button>
+                </div>
+            `;
+            container.appendChild(newRow);
+        }
+
+        function removeServiceRow(button) {
+            const container = document.getElementById('servicesContainer');
+            if (container.children.length > 1) {
+                button.parentElement.parentElement.remove();
+                calculateClientTotal();
+            }
+        }
+
+        // Service Row Management for Vendor Billing
+        function addVendorServiceRow() {
+            const container = document.getElementById('vendorServicesContainer');
+            const newRow = document.createElement('div');
+            newRow.className = 'service-row';
+            newRow.innerHTML = `
+                <div class="form-group">
+                    <label>Service Category</label>
+                    <select class="vendorServiceCategory" onchange="updateVendorServiceSubCategories(this)" required>
+                        <option value="">Select Service</option>
+                        <option value="Technical Services">Technical Services</option>
+                        <option value="Soft & Support Services">Soft & Support Services</option>
+                        <option value="Safety & Security">Safety & Security</option>
+                        <option value="Specialized Services">Specialized Services</option>
+                        <option value="Corporate Transport">Corporate Transport</option>
+                        <option value="Corporate Gifting">Corporate Gifting</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Sub Category</label>
+                    <select class="vendorSubCategory" required>
+                        <option value="">Select Sub Service</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Amount (₹)</label>
+                    <input type="number" class="vendorServiceAmount" onchange="calculateVendorTotal()" required>
+                </div>
+                <div class="form-group">
+                    <button type="button" class="btn btn-secondary btn-small" onclick="removeVendorServiceRow(this)">Remove</button>
+                </div>
+            `;
+            container.appendChild(newRow);
+        }
+
+        function removeVendorServiceRow(button) {
+            const container = document.getElementById('vendorServicesContainer');
+            if (container.children.length > 1) {
+                button.parentElement.parentElement.remove();
+                calculateVendorTotal();
+            }
+        }
+
+        // Auto-fill from enquiry
+        function autofillFromEnquiry() {
+            const clientId = document.getElementById('clientId').value;
+            const enquiry = enquiries.find(e => e.clientId === clientId);
+            
+            if (enquiry) {
+                document.getElementById('activeCompanyName').value = enquiry.companyName || '';
+                document.getElementById('activeContactPerson').value = enquiry.contactPerson || '';
+                document.getElementById('activeEmail').value = enquiry.email || '';
+                document.getElementById('activePhone').value = enquiry.phone || '';
+                document.getElementById('clientDescription').value = `Address: ${enquiry.address || ''}, ${enquiry.city || ''}, ${enquiry.state || ''} - ${enquiry.pinCode || ''}. Requirements: ${enquiry.requirements || ''}`;
+            }
+        }
+
+        // Populate Client Invoice References
+        function populateClientInvoiceReferences() {
+            const select = document.getElementById('clientInvoiceRef');
+            select.innerHTML = '<option value="">Select Client Invoice</option>';
+            clientBilling.forEach(billing => {
+                const client = clients.find(c => c.id == billing.clientId);
+                const option = document.createElement('option');
+                option.value = billing.invoiceNo;
+                option.textContent = `${billing.invoiceNo} - ${client ? client.companyName : 'Unknown'}`;
+                select.appendChild(option);
+            });
+        }
+
+        // Populate client services based on invoice
+        function populateClientServices() {
+            const invoiceNo = document.getElementById('clientInvoiceRef').value;
+            const billing = clientBilling.find(b => b.invoiceNo === invoiceNo);
+            
+            if (billing) {
+                document.getElementById('serviceProvidedTo').value = billing.clientId;
+                document.getElementById('vendorBilledMonth').value = billing.billedMonth;
+                
+                // Clear existing services
+                const container = document.getElementById('vendorServicesContainer');
+                container.innerHTML = '';
+                
+                // Add services from client billing
+                billing.services.forEach(service => {
+                    const newRow = document.createElement('div');
+                    newRow.className = 'service-row';
+                    newRow.innerHTML = `
+                        <div class="form-group">
+                            <label>Service Category</label>
+                            <select class="vendorServiceCategory" onchange="updateVendorServiceSubCategories(this)" required>
+                                <option value="${service.category}" selected>${service.category}</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Sub Category</label>
+                            <select class="vendorSubCategory" required>
+                                <option value="${service.subCategory}" selected>${service.subCategory}</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Amount (₹)</label>
+                            <input type="number" class="vendorServiceAmount" onchange="calculateVendorTotal()" required>
+                        </div>
+                        <div class="form-group">
+                            <button type="button" class="btn btn-secondary btn-small" onclick="removeVendorServiceRow(this)">Remove</button>
+                        </div>
+                    `;
+                    container.appendChild(newRow);
+                });
+            }
+        }
+
+        // Populate Dropdowns
+        function populateDropdowns() {
+            // Populate client dropdowns
+            const clientSelects = ['billingClient', 'serviceProvidedTo', 'ticketClient', 'bookingClientName'];
+            clientSelects.forEach(selectId => {
+                const select = document.getElementById(selectId);
+                if (select) {
+                    const isBookingClient = selectId === 'bookingClientName';
+                    select.innerHTML = isBookingClient ? '<option value="">Select Active Client</option>' : '<option value="">Select Client/Customer</option>';
+                    clients.forEach(client => {
+                        const option = document.createElement('option');
+                        option.value = client.id;
+                        option.textContent = `${client.companyName} (${client.clientId || 'N/A'})`;
+                        select.appendChild(option);
+                    });
+                }
+            });
+
+            // Populate vendor dropdowns
+            const vendorSelects = ['billingVendor', 'taskAssignedTo'];
+            vendorSelects.forEach(selectId => {
+                const select = document.getElementById(selectId);
+                if (select) {
+                    select.innerHTML = '<option value="">Select Vendor</option>';
+                    vendors.filter(v => v.status === 'Active').forEach(vendor => {
+                        const option = document.createElement('option');
+                        option.value = vendor.id;
+                        option.textContent = `${vendor.companyName} (${vendor.vendorId})`;
+                        select.appendChild(option);
+                    });
+                }
+            });
+
+            // Populate client invoice references
+            populateClientInvoiceReferences();
+        }
+
+        // Calculation Functions
+        function calculateClientTotal() {
+            const amounts = document.querySelectorAll('.serviceAmount');
+            let total = 0;
+            amounts.forEach(amount => {
+                total += parseFloat(amount.value) || 0;
+            });
+            document.getElementById('billBeforeGst').value = total.toFixed(2);
+            calculateGst();
+        }
+
+        function calculateVendorTotal() {
+            const amounts = document.querySelectorAll('.vendorServiceAmount');
+            let total = 0;
+            amounts.forEach(amount => {
+                total += parseFloat(amount.value) || 0;
+            });
+            document.getElementById('vendorBillBeforeGst').value = total.toFixed(2);
+            calculateVendorGst();
+        }
+
+        function calculateGst() {
+            const billAmount = parseFloat(document.getElementById('billBeforeGst').value) || 0;
+            const gstRate = parseFloat(document.getElementById('gstRate').value) || 0;
+            const gstAmount = (billAmount * gstRate) / 100;
+            const totalAmount = billAmount + gstAmount;
+            
+            document.getElementById('gstAmount').value = gstAmount.toFixed(2);
+            document.getElementById('totalAmount').value = totalAmount.toFixed(2);
+        }
+
+        function calculateVendorGst() {
+            const billAmount = parseFloat(document.getElementById('vendorBillBeforeGst').value) || 0;
+            const gstRate = parseFloat(document.getElementById('vendorGstRate').value) || 0;
+            const gstAmount = (billAmount * gstRate) / 100;
+            
+            document.getElementById('vendorGstAmount').value = gstAmount.toFixed(2);
+        }
+
+        // Rate Card Confirmation
+        function confirmRateCard() {
+            alert('Rate Card Received and Confirmed!');
+            document.getElementById('vendorForm').dataset.rateCardConfirmed = 'true';
+        }
+
+        // Generate Ticket ID
+        function generateTicketId() {
+            const now = new Date();
+            const year = now.getFullYear().toString().slice(-2);
+            const month = (now.getMonth() + 1).toString().padStart(2, '0');
+            const day = now.getDate().toString().padStart(2, '0');
+            const sequence = (tickets.length + 1).toString().padStart(3, '0');
+            return `TAT${year}${month}${day}${sequence}`;
+        }
+
+        // Show Conversion Approvals
+        function showConversionApprovals() {
+            const approvalContainer = document.getElementById('conversionApprovals');
+            const convertedEnquiries = enquiries.filter(e => e.status === 'Converted' && !clients.find(c => c.clientId === e.clientId));
+            
+            if (convertedEnquiries.length > 0) {
+                let approvalHTML = '';
+                convertedEnquiries.forEach(enquiry => {
+                    approvalHTML += `
+                        <div class="approval-card" id="approval-${enquiry.id}">
+                            <div class="approval-header">Converted Enquiry Pending Client Creation</div>
+                            <p><strong>Company:</strong> ${enquiry.companyName}</p>
+                            <p><strong>Contact:</strong> ${enquiry.contactPerson} (${enquiry.phone})</p>
+                            <p><strong>Service Required:</strong> ${enquiry.serviceType} - ${enquiry.subService}</p>
+                            <div style="margin-top: 1rem;">
+                                <button class="btn btn-success btn-small" onclick="approveClientCreation('${enquiry.clientId}')">Create Client</button>
+                                <button class="btn btn-secondary btn-small" onclick="dismissApproval(${enquiry.id})">Dismiss</button>
+                            </div>
+                        </div>
+                    `;
+                });
+                approvalContainer.innerHTML = approvalHTML;
+            } else {
+                approvalContainer.innerHTML = '';
+            }
+        }
+
+        function approveClientCreation(clientId) {
+            const enquiry = enquiries.find(e => e.clientId === clientId);
+            if (enquiry) {
+                // Pre-fill client form
+                document.getElementById('clientId').value = enquiry.clientId;
+                autofillFromEnquiry();
+                // Remove approval card
+                document.getElementById(`approval-${enquiry.id}`).remove();
+                alert('Client form pre-filled. Please complete the remaining details and save.');
+            }
+        }
+
+        function dismissApproval(enquiryId) {
+            document.getElementById(`approval-${enquiryId}`).remove();
+        }
+
+        // Form Submission Handlers
+        document.getElementById('enquiryForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const companyName = document.getElementById('companyName').value;
+            const pinCode = document.getElementById('pinCode').value;
+            const clientId = generateUniqueId(companyName, pinCode);
+            
+            const enquiry = {
+                id: Date.now(),
+                clientId: clientId,
+                date: document.getElementById('enquiryDate').value,
+                companyName: companyName,
+                contactPerson: document.getElementById('contactPerson').value,
+                email: document.getElementById('clientEmail').value,
+                phone: document.getElementById('clientPhone').value,
+                enquiryMode: document.getElementById('enquiryMode').value,
+                address: document.getElementById('companyAddress').value,
+                state: document.getElementById('state').value,
+                city: document.getElementById('city').value,
+                pinCode: pinCode,
+                serviceType: document.getElementById('serviceType').value,
+                subService: document.getElementById('subService').value,
+                budget: parseFloat(document.getElementById('expectedBudget').value) || 0,
+                requirements: document.getElementById('requirements').value,
+                status: 'Pending',
+                followupRequired: true
+            };
+            
+            enquiries.push(enquiry);
+            saveData('tatEnquiries', enquiries);
+            loadEnquiries();
+            updateDashboard();
+            clearForm('enquiryForm');
+            alert(`Enquiry added successfully! Client ID: ${clientId}`);
+        });
+
+        document.getElementById('vendorForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const companyName = document.getElementById('vendorCompany').value;
+            const pinCode = document.getElementById('vendorPinCode').value;
+            const vendorId = generateUniqueId(companyName, pinCode);
+            
+            const vendor = {
+                id: Date.now(),
+                vendorId: vendorId,
+                companyName: companyName,
+                contact: document.getElementById('vendorContact').value,
+                phone: document.getElementById('vendorPhone').value,
+                email: document.getElementById('vendorEmail').value,
+                state: document.getElementById('vendorState').value,
+                city: document.getElementById('vendorCity').value,
+                pinCode: pinCode,
+                category: document.getElementById('vendorCategory').value,
+                subCategory: document.getElementById('vendorSubCategory').value,
+                rating: parseFloat(document.getElementById('vendorRating').value) || 0,
+                status: document.getElementById('vendorStatus').value,
+                rateCardConfirmed: document.getElementById('vendorForm').dataset.rateCardConfirmed === 'true'
+            };
+            
+            vendors.push(vendor);
+            saveData('tatVendors', vendors);
+            loadVendors();
+            populateDropdowns();
+            updateDashboard();
+            clearForm('vendorForm');
+            alert(`Service Partner added successfully! Vendor ID: ${vendorId}`);
+        });
+
+        document.getElementById('clientForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const client = {
+                id: Date.now(),
+                clientId: document.getElementById('clientId').value,
+                companyName: document.getElementById('activeCompanyName').value,
+                contactPerson: document.getElementById('activeContactPerson').value,
+                email: document.getElementById('activeEmail').value,
+                phone: document.getElementById('activePhone').value,
+                gstNumber: document.getElementById('gstNumber').value,
+                billingCycle: document.getElementById('billingCycle').value,
+                billingType: document.getElementById('billingType').value,
+                tatSpoc: document.getElementById('tatSpoc').value,
+                agreementSigned: document.getElementById('agreementSigned').checked,
+                pocAssigned: document.getElementById('pocAssigned').checked,
+                gstVerified: document.getElementById('gstVerified').checked,
+                bankDetailsReceived: document.getElementById('bankDetailsReceived').checked,
+                description: document.getElementById('clientDescription').value,
+                dateAdded: new Date().toLocaleDateString()
+            };
+            
+            clients.push(client);
+            saveData('tatClients', clients);
+            loadClients();
+            populateDropdowns();
+            updateDashboard();
+            showConversionApprovals();
+            clearForm('clientForm');
+            alert('Active Client added successfully!');
+        });
+
+        document.getElementById('clientBillingForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Collect all services
+            const serviceRows = document.querySelectorAll('#servicesContainer .service-row');
+            const services = [];
+            serviceRows.forEach(row => {
+                const category = row.querySelector('.serviceCategory').value;
+                const subCategory = row.querySelector('.subCategory').value;
+                const amount = parseFloat(row.querySelector('.serviceAmount').value) || 0;
+                services.push({ category, subCategory, amount });
+            });
+            
+            const billing = {
+                id: Date.now(),
+                invoiceNo: document.getElementById('invoiceNo').value,
+                invoiceDate: document.getElementById('invoiceDate').value,
+                clientId: document.getElementById('billingClient').value,
+                billedMonth: document.getElementById('billedMonth').value,
+                services: services,
+                billBeforeGst: parseFloat(document.getElementById('billBeforeGst').value),
+                gstRate: parseFloat(document.getElementById('gstRate').value),
+                gstAmount: parseFloat(document.getElementById('gstAmount').value),
+                totalAmount: parseFloat(document.getElementById('totalAmount').value),
+                gstType: document.getElementById('gstType').value
+            };
+            
+            clientBilling.push(billing);
+            saveData('tatClientBilling', clientBilling);
+            loadClientBilling();
+            populateClientInvoiceReferences();
+            updateDashboard();
+            clearForm('clientBillingForm');
+            alert('Client billing record added successfully!');
+        });
+
+        document.getElementById('vendorBillingForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Collect all vendor services
+            const serviceRows = document.querySelectorAll('#vendorServicesContainer .service-row');
+            const services = [];
+            serviceRows.forEach(row => {
+                const category = row.querySelector('.vendorServiceCategory').value;
+                const subCategory = row.querySelector('.vendorSubCategory').value;
+                const amount = parseFloat(row.querySelector('.vendorServiceAmount').value) || 0;
+                services.push({ category, subCategory, amount });
+            });
+            
+            const billing = {
+                id: Date.now(),
+                clientInvoiceRef: document.getElementById('clientInvoiceRef').value,
+                date: document.getElementById('vendorBillDate').value,
+                serviceProvidedTo: document.getElementById('serviceProvidedTo').value,
+                vendorId: document.getElementById('billingVendor').value,
+                services: services,
+                billedMonth: document.getElementById('vendorBilledMonth').value,
+                billBeforeGst: parseFloat(document.getElementById('vendorBillBeforeGst').value),
+                vendorManualAmount: parseFloat(document.getElementById('vendorManualAmount').value) || 0,
+                gstRate: parseFloat(document.getElementById('vendorGstRate').value),
+                gstAmount: parseFloat(document.getElementById('vendorGstAmount').value)
+            };
+            
+            vendorBilling.push(billing);
+            saveData('tatVendorBilling', vendorBilling);
+            loadVendorBilling();
+            updateDashboard();
+            clearForm('vendorBillingForm');
+            alert('Vendor billing record added successfully!');
+        });
+
+        document.getElementById('ticketForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const ticket = {
+                id: Date.now(),
+                ticketId: generateTicketId(),
+                date: new Date().toLocaleDateString(),
+                serviceCategory: document.getElementById('ticketServiceType').value,
+                subCategory: document.getElementById('ticketSubService').value,
+                actualServiceType: document.getElementById('ticketActualServiceType').value,
+                clientId: document.getElementById('ticketClient').value,
+                serviceType: document.getElementById('ticketType').value,
+                billingCycle: document.getElementById('ticketBillingCycle').value,
+                assignedTo: document.getElementById('taskAssignedTo').value,
+                status: document.getElementById('taskStatus').value
+            };
+            
+            tickets.push(ticket);
+            saveData('tatTickets', tickets);
+            loadTickets();
+            updateDashboard();
+            clearForm('ticketForm');
+            alert(`Service ticket created successfully! Ticket ID: ${ticket.ticketId}`);
+        });
+
+        document.getElementById('bookingForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const clientBill = parseFloat(document.getElementById('clientBill').value);
+            const vendorCost = parseFloat(document.getElementById('vendorCost').value);
+            const profit = clientBill - vendorCost;
+            const profitMargin = ((profit / clientBill) * 100).toFixed(2);
+            
+            const booking = {
+                id: Date.now(),
+                date: new Date().toLocaleDateString(),
+                clientId: document.getElementById('bookingClientName').value,
+                type: document.getElementById('bookingType').value,
+                customerName: document.getElementById('customerName').value,
+                phone: document.getElementById('customerPhone').value,
+                pickupDate: document.getElementById('pickupDate').value,
+                pickupLocation: document.getElementById('pickupLocation').value,
+                dropLocation: document.getElementById('dropLocation').value,
+                vehicleType: document.getElementById('vehicleType').value,
+                acType: document.getElementById('acType').value,
+                clientBill: clientBill,
+                vendorCost: vendorCost,
+                profit: profit,
+                profitMargin: profitMargin,
+                driverName: document.getElementById('driverName').value,
+                driverPhone: document.getElementById('driverPhone').value,
+                status: 'Confirmed'
+            };
+            
+            bookings.push(booking);
+            saveData('tatBookings', bookings);
+            loadBookings();
+            updateDashboard();
+            clearForm('bookingForm');
+            alert('Booking added successfully!');
+        });
+
+        // Data Loading Functions
+        function loadAllData() {
+            loadEnquiries();
+            loadVendors();
+            loadClients();
+            loadClientBilling();
+            loadVendorBilling();
+            loadTickets();
+            loadBookings();
+        }
+
+        function loadEnquiries() {
+            const tbody = document.getElementById('enquiriesBody');
+            tbody.innerHTML = '';
+            
+            enquiries.forEach(enquiry => {
+                const row = tbody.insertRow();
+                const statusClass = enquiry.status === 'Converted' ? 'status-converted' : 
+                                  enquiry.status === 'Follow Up' ? 'status-followup' : 'status-pending';
+                row.innerHTML = `
+                    <td><strong>${enquiry.clientId}</strong></td>
+                    <td>${enquiry.date}</td>
+                    <td>${enquiry.companyName}<br><small>${enquiry.city}</small></td>
+                    <td>${enquiry.contactPerson}<br><small>${enquiry.phone}</small></td>
+                    <td>${enquiry.enquiryMode}</td>
+                    <td>${enquiry.serviceType}<br><small>${enquiry.subService}</small></td>
+                    <td><span class="status-badge ${statusClass}">${enquiry.status}</span></td>
+                    <td>
+                        <button class="btn btn-warning btn-small" onclick="editItem('enquiries', ${enquiry.id})">Edit</button>
+                        <button class="btn btn-success btn-small" onclick="convertToClient(${enquiry.id})">Convert</button>
+                        <button class="btn btn-secondary btn-small" onclick="deleteItem('enquiries', ${enquiry.id})">Delete</button>
+                    </td>
+                `;
+            });
+        }
+
+        function loadVendors() {
+            const tbody = document.getElementById('vendorsBody');
+            tbody.innerHTML = '';
+            
+            vendors.forEach(vendor => {
+                const row = tbody.insertRow();
+                const statusClass = vendor.status === 'Active' ? 'status-active' : 
+                                  vendor.status === 'Pending' ? 'status-pending' : 
+                                  vendor.status === 'On Hold' ? 'status-onhold' : 'status-suspended';
+                row.innerHTML = `
+                    <td><strong>${vendor.vendorId}</strong></td>
+                    <td>${vendor.companyName}<br><small>${vendor.city}</small></td>
+                    <td>${vendor.category}<br><small>${vendor.subCategory}</small></td>
+                    <td>${vendor.contact}<br><small>${vendor.phone}</small></td>
+                    <td>⭐ ${vendor.rating}</td>
+                    <td>${vendor.rateCardConfirmed ? '✅ Confirmed' : '❌ Pending'}</td>
+                    <td><span class="status-badge ${statusClass}">${vendor.status}</span></td>
+                    <td>
+                        <button class="btn btn-warning btn-small" onclick="editItem('vendors', ${vendor.id})">Edit</button>
+                        <button class="btn btn-secondary btn-small" onclick="deleteItem('vendors', ${vendor.id})">Delete</button>
+                    </td>
+                `;
+            });
+        }
+
+        function loadClients() {
+            const tbody = document.getElementById('clientsBody');
+            tbody.innerHTML = '';
+            
+            clients.forEach(client => {
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td><strong>${client.clientId || 'N/A'}</strong></td>
+                    <td>${client.companyName}</td>
+                    <td>${client.gstNumber}</td>
+                    <td>${client.billingCycle}</td>
+                    <td>${client.tatSpoc}</td>
+                    <td>${client.agreementSigned ? '✅' : '❌'}</td>
+                    <td>
+                        <button class="btn btn-warning btn-small" onclick="editItem('clients', ${client.id})">Edit</button>
+                        <button class="btn btn-secondary btn-small" onclick="deleteItem('clients', ${client.id})">Delete</button>
+                    </td>
+                `;
+            });
+        }
+
+        function loadClientBilling() {
+            const tbody = document.getElementById('clientBillingBody');
+            tbody.innerHTML = '';
+            
+            clientBilling.forEach(billing => {
+                const client = clients.find(c => c.id == billing.clientId);
+                const servicesText = billing.services ? billing.services.map(s => `${s.category} - ${s.subCategory}`).join(', ') : 'N/A';
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>${billing.invoiceNo}</td>
+                    <td>${billing.invoiceDate}</td>
+                    <td>${client ? client.companyName : 'Unknown'}</td>
+                    <td>${servicesText}</td>
+                    <td>₹${billing.billBeforeGst.toLocaleString()}</td>
+                    <td>₹${billing.gstAmount.toLocaleString()}</td>
+                    <td>₹${billing.totalAmount.toLocaleString()}</td>
+                    <td>${billing.gstType}</td>
+                    <td>
+                        <button class="btn btn-secondary btn-small" onclick="deleteItem('clientBilling', ${billing.id})">Delete</button>
+                    </td>
+                `;
+            });
+        }
+
+        function loadVendorBilling() {
+            const tbody = document.getElementById('vendorBillingBody');
+            tbody.innerHTML = '';
+            
+            vendorBilling.forEach(billing => {
+                const vendor = vendors.find(v => v.id == billing.vendorId);
+                const client = clients.find(c => c.id == billing.serviceProvidedTo);
+                const clientBill = clientBilling.find(cb => cb.invoiceNo === billing.clientInvoiceRef);
+                
+                const servicesText = billing.services ? billing.services.map(s => `${s.category} - ${s.subCategory}`).join(', ') : 'N/A';
+                const vendorTotal = billing.billBeforeGst + billing.gstAmount;
+                const clientTotal = clientBill ? clientBill.totalAmount : 0;
+                const profitMargin = clientTotal > 0 ? (((clientTotal - vendorTotal) / clientTotal) * 100).toFixed(2) : 0;
+                
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>${billing.clientInvoiceRef}</td>
+                    <td>${billing.date}</td>
+                    <td>${vendor ? vendor.companyName : 'Unknown'}</td>
+                    <td>${client ? client.companyName : 'Unknown'}</td>
+                    <td>${servicesText}</td>
+                    <td>₹${billing.billBeforeGst.toLocaleString()}</td>
+                    <td>₹${billing.vendorManualAmount.toLocaleString()}</td>
+                    <td>₹${billing.gstAmount.toLocaleString()}</td>
+                    <td>₹${vendorTotal.toLocaleString()}</td>
+                    <td class="${profitMargin >= 0 ? 'profit-positive' : 'profit-negative'}">${profitMargin}%</td>
+                    <td>
+                        <button class="btn btn-secondary btn-small" onclick="deleteItem('vendorBilling', ${billing.id})">Delete</button>
+                    </td>
+                `;
+            });
+        }
+
+        function loadTickets() {
+            const tbody = document.getElementById('ticketsBody');
+            tbody.innerHTML = '';
+            
+            tickets.forEach(ticket => {
+                const client = clients.find(c => c.id == ticket.clientId);
+                const vendor = vendors.find(v => v.id == ticket.assignedTo);
+                const row = tbody.insertRow();
+                const statusClass = ticket.status === 'Active' ? 'status-active' : 
+                                  ticket.status === 'Pending' ? 'status-pending' : 'status-onhold';
+                row.innerHTML = `
+                    <td><strong>${ticket.ticketId}</strong></td>
+                    <td>${ticket.date}</td>
+                    <td>${client ? client.companyName : 'Unknown'}</td>
+                    <td>${ticket.serviceCategory}<br><small>${ticket.actualServiceType}</small></td>
+                    <td>${vendor ? vendor.companyName : 'Unassigned'}</td>
+                    <td><span class="status-badge ${statusClass}">${ticket.status}</span></td>
+                    <td>
+                        <button class="btn btn-warning btn-small" onclick="editItem('tickets', ${ticket.id})">Edit</button>
+                        <button class="btn btn-secondary btn-small" onclick="deleteItem('tickets', ${ticket.id})">Delete</button>
+                    </td>
+                `;
+            });
+        }
+
+        function loadBookings() {
+            const tbody = document.getElementById('bookingsBody');
+            tbody.innerHTML = '';
+            
+            bookings.forEach(booking => {
+                const client = clients.find(c => c.id == booking.clientId);
+                const row = tbody.insertRow();
+                const profitClass = booking.profit >= 0 ? 'profit-positive' : 'profit-negative';
+                row.innerHTML = `
+                    <td>${booking.date}</td>
+                    <td>${client ? client.companyName : 'Unknown'}</td>
+                    <td>${booking.type}</td>
+                    <td>${booking.customerName}<br><small>${booking.phone}</small></td>
+                    <td>${booking.pickupLocation} → ${booking.dropLocation}</td>
+                    <td>${booking.vehicleType}</td>
+                    <td>${booking.acType}</td>
+                    <td>₹${booking.clientBill.toLocaleString()}</td>
+                    <td>₹${booking.vendorCost.toLocaleString()}</td>
+                    <td class="${profitClass}">₹${booking.profit.toLocaleString()} (${booking.profitMargin}%)</td>
+                    <td>
+                        <button class="btn btn-warning btn-small" onclick="editItem('bookings', ${booking.id})">Edit</button>
+                        <button class="btn btn-secondary btn-small" onclick="deleteItem('bookings', ${booking.id})">Delete</button>
+                    </td>
+                `;
+            });
+        }
+
+        // Convert Enquiry to Client
+        function convertToClient(enquiryId) {
+            const enquiry = enquiries.find(e => e.id === enquiryId);
+            if (enquiry && confirm('Convert this enquiry to an active client?')) {
+                enquiry.status = 'Converted';
+                saveData('tatEnquiries', enquiries);
+                loadEnquiries();
+                showConversionApprovals();
+                updateDashboard();
+                alert('Enquiry converted! Please check Active Clients tab for approval.');
+            }
+        }
+
+        // Edit Functionality
+        function editItem(type, id) {
+            let item;
+            if (type === 'enquiries') item = enquiries.find(e => e.id === id);
+            else if (type === 'vendors') item = vendors.find(v => v.id === id);
+            else if (type === 'clients') item = clients.find(c => c.id === id);
+            else if (type === 'tickets') item = tickets.find(t => t.id === id);
+            else if (type === 'bookings') item = bookings.find(b => b.id === id);
+            
+            if (!item) return;
+            
+            currentEditItem = item;
+            currentEditType = type;
+            
+            const modalBody = document.getElementById('modalBody');
+            modalBody.innerHTML = generateEditForm(type, item);
+            document.getElementById('editModal').style.display = 'block';
+        }
+
+        function generateEditForm(type, item) {
+            let formHTML = '<form id="editForm">';
+            
+            if (type === 'enquiries') {
+                formHTML += `
+                    <div class="form-group">
+                        <label>Status</label>
+                        <select id="editStatus" required>
+                            <option value="Pending" ${item.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                            <option value="Follow Up" ${item.status === 'Follow Up' ? 'selected' : ''}>Follow Up</option>
+                            <option value="Converted" ${item.status === 'Converted' ? 'selected' : ''}>Converted</option>
+                            <option value="Closed" ${item.status === 'Closed' ? 'selected' : ''}>Closed</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Company Name</label>
+                        <input type="text" id="editCompanyName" value="${item.companyName}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Contact Person</label>
+                        <input type="text" id="editContactPerson" value="${item.contactPerson}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Phone</label>
+                        <input type="tel" id="editPhone" value="${item.phone}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="editEmail" value="${item.email}" required>
+                    </div>
+                `;
+            } else if (type === 'clients') {
+                formHTML += `
+                    <div class="form-group">
+                        <label>Company Name</label>
+                        <input type="text" id="editCompanyName" value="${item.companyName}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Contact Person</label>
+                        <input type="text" id="editContactPerson" value="${item.contactPerson || ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Phone</label>
+                        <input type="tel" id="editPhone" value="${item.phone || ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="editEmail" value="${item.email || ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>GST Number</label>
+                        <input type="text" id="editGstNumber" value="${item.gstNumber || ''}">
+                    </div>
+                    <div class="form-group">
+                        <label>Billing Cycle</label>
+                        <select id="editBillingCycle" required>
+                            <option value="Immediate" ${item.billingCycle === 'Immediate' ? 'selected' : ''}>Immediate</option>
+                            <option value="Per Service" ${item.billingCycle === 'Per Service' ? 'selected' : ''}>Per Service</option>
+                            <option value="Weekly" ${item.billingCycle === 'Weekly' ? 'selected' : ''}>Weekly</option>
+                            <option value="15 Days" ${item.billingCycle === '15 Days' ? 'selected' : ''}>15 Days</option>
+                            <option value="Monthly (1-30)" ${item.billingCycle === 'Monthly (1-30)' ? 'selected' : ''}>Monthly (1-30)</option>
+                            <option value="Monthly (26-25)" ${item.billingCycle === 'Monthly (26-25)' ? 'selected' : ''}>Monthly (26-25)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Billing Type</label>
+                        <select id="editBillingType" required>
+                            <option value="Contract" ${item.billingType === 'Contract' ? 'selected' : ''}>Contract</option>
+                            <option value="Fixed" ${item.billingType === 'Fixed' ? 'selected' : ''}>Fixed</option>
+                            <option value="Per Service" ${item.billingType === 'Per Service' ? 'selected' : ''}>Per Service</option>
+                            <option value="On time" ${item.billingType === 'On time' ? 'selected' : ''}>On time</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>TAT SPOC</label>
+                        <input type="text" id="editTatSpoc" value="${item.tatSpoc || ''}" required>
+                    </div>
+                    <div class="checkbox-group">
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="editAgreementSigned" ${item.agreementSigned ? 'checked' : ''}>
+                            <label for="editAgreementSigned">Agreement Signed</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="editPocAssigned" ${item.pocAssigned ? 'checked' : ''}>
+                            <label for="editPocAssigned">POC Assigned</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="editGstVerified" ${item.gstVerified ? 'checked' : ''}>
+                            <label for="editGstVerified">GST Verified</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="editBankDetailsReceived" ${item.bankDetailsReceived ? 'checked' : ''}>
+                            <label for="editBankDetailsReceived">Bank Details Received</label>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            formHTML += '</form>';
+            return formHTML;
+        }
+
+        function saveEdit() {
+            if (currentEditType === 'enquiries') {
+                currentEditItem.status = document.getElementById('editStatus').value;
+                currentEditItem.companyName = document.getElementById('editCompanyName').value;
+                currentEditItem.contactPerson = document.getElementById('editContactPerson').value;
+                currentEditItem.phone = document.getElementById('editPhone').value;
+                currentEditItem.email = document.getElementById('editEmail').value;
+                saveData('tatEnquiries', enquiries);
+                loadEnquiries();
+            } else if (currentEditType === 'clients') {
+                currentEditItem.companyName = document.getElementById('editCompanyName').value;
+                currentEditItem.contactPerson = document.getElementById('editContactPerson').value;
+                currentEditItem.phone = document.getElementById('editPhone').value;
+                currentEditItem.email = document.getElementById('editEmail').value;
+                currentEditItem.gstNumber = document.getElementById('editGstNumber').value;
+                currentEditItem.billingCycle = document.getElementById('editBillingCycle').value;
+                currentEditItem.billingType = document.getElementById('editBillingType').value;
+                currentEditItem.tatSpoc = document.getElementById('editTatSpoc').value;
+                currentEditItem.agreementSigned = document.getElementById('editAgreementSigned').checked;
+                currentEditItem.pocAssigned = document.getElementById('editPocAssigned').checked;
+                currentEditItem.gstVerified = document.getElementById('editGstVerified').checked;
+                currentEditItem.bankDetailsReceived = document.getElementById('editBankDetailsReceived').checked;
+                
+                if (confirm('Are you sure you want to save these changes?')) {
+                    saveData('tatClients', clients);
+                    loadClients();
+                    populateDropdowns();
+                }
+            }
+            
+            closeModal();
+            updateDashboard();
+            alert('Changes saved successfully!');
+        }
+
+        function closeModal() {
+            document.getElementById('editModal').style.display = 'none';
+            currentEditItem = null;
+            currentEditType = null;
+        }
+
+        // Dashboard Updates
+        function updateDashboard() {
+            document.getElementById('totalEnquiries').textContent = enquiries.length;
+            document.getElementById('activeClients').textContent = clients.length;
+            document.getElementById('activeVendors').textContent = vendors.filter(v => v.status === 'Active').length;
+            document.getElementById('openTickets').textContent = tickets.filter(t => t.status === 'Active' || t.status === 'Pending').length;
+            
+            const totalRevenue = clientBilling.reduce((sum, bill) => sum + bill.totalAmount, 0);
+            const totalCosts = vendorBilling.reduce((sum, bill) => sum + (bill.billBeforeGst + bill.gstAmount), 0);
+            const profit = totalRevenue - totalCosts;
+            const margin = totalRevenue > 0 ? ((profit / totalRevenue) * 100).toFixed(1) : 0;
+            
+            // Active Clients Revenue (revenue from clients that are in the active clients list)
+            const activeClientIds = clients.map(c => c.id);
+            const activeClientsRevenue = clientBilling
+                .filter(bill => activeClientIds.includes(bill.clientId))
+                .reduce((sum, bill) => sum + bill.totalAmount, 0);
+            
+            // Average ticket size
+            const avgTicketSize = clientBilling.length > 0 ? (totalRevenue / clientBilling.length) : 0;
+            
+            document.getElementById('monthlyRevenue').textContent = `₹${totalRevenue.toLocaleString()}`;
+            document.getElementById('profitMargin').textContent = `${margin}%`;
+            document.getElementById('activeClientsRevenue').textContent = `₹${activeClientsRevenue.toLocaleString()}`;
+            document.getElementById('averageTicketSize').textContent = `₹${avgTicketSize.toLocaleString()}`;
+            
+            // Update analytics tab
+            document.getElementById('totalRevenue').textContent = `₹${totalRevenue.toLocaleString()}`;
+            document.getElementById('totalCosts').textContent = `₹${totalCosts.toLocaleString()}`;
+            document.getElementById('totalProfit').textContent = `₹${profit.toLocaleString()}`;
+            
+            const convertedEnquiries = enquiries.filter(e => e.status === 'Converted').length;
+            const conversionRate = enquiries.length > 0 ? ((convertedEnquiries / enquiries.length) * 100).toFixed(1) : 0;
+            document.getElementById('conversionRate').textContent = `${conversionRate}%`;
+        }
+
+        // Utility Functions
+        function saveData(key, data) {
+            localStorage.setItem(key, JSON.stringify(data));
+        }
+
+        function clearForm(formId) {
+            document.getElementById(formId).reset();
+            if (formId === 'vendorForm') {
+                document.getElementById('vendorForm').dataset.rateCardConfirmed = 'false';
+            }
+            if (formId === 'clientBillingForm') {
+                // Reset services container to have only one row
+                const container = document.getElementById('servicesContainer');
+                container.innerHTML = `
+                    <div class="service-row">
+                        <div class="form-group">
+                            <label>Service Category</label>
+                            <select class="serviceCategory" onchange="updateServiceSubCategories(this)" required>
+                                <option value="">Select Service</option>
+                                <option value="Technical Services">Technical Services</option>
+                                <option value="Soft & Support Services">Soft & Support Services</option>
+                                <option value="Safety & Security">Safety & Security</option>
+                                <option value="Specialized Services">Specialized Services</option>
+                                <option value="Corporate Transport">Corporate Transport</option>
+                                <option value="Corporate Gifting">Corporate Gifting</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Sub Category</label>
+                            <select class="subCategory" required>
+                                <option value="">Select Sub Service</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Amount (₹)</label>
+                            <input type="number" class="serviceAmount" onchange="calculateClientTotal()" required>
+                        </div>
+                        <div class="form-group">
+                            <button type="button" class="btn btn-secondary btn-small" onclick="removeServiceRow(this)">Remove</button>
+                        </div>
+                    </div>
+                `;
+            }
+            if (formId === 'vendorBillingForm') {
+                // Reset vendor services container to have only one row
+                const container = document.getElementById('vendorServicesContainer');
+                container.innerHTML = `
+                    <div class="service-row">
+                        <div class="form-group">
+                            <label>Service Category</label>
+                            <select class="vendorServiceCategory" onchange="updateVendorServiceSubCategories(this)" required>
+                                <option value="">Select Service</option>
+                                <option value="Technical Services">Technical Services</option>
+                                <option value="Soft & Support Services">Soft & Support Services</option>
+                                <option value="Safety & Security">Safety & Security</option>
+                                <option value="Specialized Services">Specialized Services</option>
+                                <option value="Corporate Transport">Corporate Transport</option>
+                                <option value="Corporate Gifting">Corporate Gifting</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Sub Category</label>
+                            <select class="vendorSubCategory" required>
+                                <option value="">Select Sub Service</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Amount (₹)</label>
+                            <input type="number" class="vendorServiceAmount" onchange="calculateVendorTotal()" required>
+                        </div>
+                        <div class="form-group">
+                            <button type="button" class="btn btn-secondary btn-small" onclick="removeVendorServiceRow(this)">Remove</button>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function deleteItem(type, id) {
+            if (confirm('Are you sure you want to delete this item?')) {
+                if (type === 'enquiries') {
+                    enquiries = enquiries.filter(item => item.id !== id);
+                    saveData('tatEnquiries', enquiries);
+                    loadEnquiries();
+                } else if (type === 'vendors') {
+                    vendors = vendors.filter(item => item.id !== id);
+                    saveData('tatVendors', vendors);
+                    loadVendors();
+                } else if (type === 'clients') {
+                    clients = clients.filter(item => item.id !== id);
+                    saveData('tatClients', clients);
+                    loadClients();
+                } else if (type === 'clientBilling') {
+                    clientBilling = clientBilling.filter(item => item.id !== id);
+                    saveData('tatClientBilling', clientBilling);
+                    loadClientBilling();
+                } else if (type === 'vendorBilling') {
+                    vendorBilling = vendorBilling.filter(item => item.id !== id);
+                    saveData('tatVendorBilling', vendorBilling);
+                    loadVendorBilling();
+                } else if (type === 'tickets') {
+                    tickets = tickets.filter(item => item.id !== id);
+                    saveData('tatTickets', tickets);
+                    loadTickets();
+                } else if (type === 'bookings') {
+                    bookings = bookings.filter(item => item.id !== id);
+                    saveData('tatBookings', bookings);
+                    loadBookings();
+                }
+                updateDashboard();
+                populateDropdowns();
+                showConversionApprovals();
+            }
+        }
+
+        function searchTable(tableId, searchTerm) {
+            const table = document.getElementById(tableId);
+            const rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+            
+            for (let i = 0; i < rows.length; i++) {
+                const row = rows[i];
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(searchTerm.toLowerCase()) ? '' : 'none';
+            }
+        }
+
+        // Export/Import Functions
+        function exportToExcel() {
+            const wb = XLSX.utils.book_new();
+            
+            if (enquiries.length > 0) {
+                const enquiriesWS = XLSX.utils.json_to_sheet(enquiries);
+                XLSX.utils.book_append_sheet(wb, enquiriesWS, "Client Enquiries");
+            }
+            
+            if (vendors.length > 0) {
+                const vendorsWS = XLSX.utils.json_to_sheet(vendors);
+                XLSX.utils.book_append_sheet(wb, vendorsWS, "Service Partners");
+            }
+            
+            if (clients.length > 0) {
+                const clientsWS = XLSX.utils.json_to_sheet(clients);
+                XLSX.utils.book_append_sheet(wb, clientsWS, "Active Clients");
+            }
+            
+            if (clientBilling.length > 0) {
+                const clientBillingWS = XLSX.utils.json_to_sheet(clientBilling);
+                XLSX.utils.book_append_sheet(wb, clientBillingWS, "Client Billing");
+            }
+            
+            if (vendorBilling.length > 0) {
+                const vendorBillingWS = XLSX.utils.json_to_sheet(vendorBilling);
+                XLSX.utils.book_append_sheet(wb, vendorBillingWS, "Vendor Billing");
+            }
+            
+            if (tickets.length > 0) {
+                const ticketsWS = XLSX.utils.json_to_sheet(tickets);
+                XLSX.utils.book_append_sheet(wb, ticketsWS, "Service Tickets");
+            }
+            
+            if (bookings.length > 0) {
+                const bookingsWS = XLSX.utils.json_to_sheet(bookings);
+                XLSX.utils.book_append_sheet(wb, bookingsWS, "Car Rentals");
+            }
+            
+            const fileName = `TAT_Business_Data_${new Date().toISOString().split('T')[0]}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+            alert('Data exported to Excel successfully!');
+        }
+
+        function importFromExcel() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.xlsx,.xls';
+            input.onchange = function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        try {
+                            const data = new Uint8Array(e.target.result);
+                            const workbook = XLSX.read(data, {type: 'array'});
+                            
+                            if (confirm('This will replace existing data. Continue?')) {
+                                if (workbook.SheetNames.includes('Client Enquiries')) {
+                                    enquiries = XLSX.utils.sheet_to_json(workbook.Sheets['Client Enquiries']);
+                                    saveData('tatEnquiries', enquiries);
+                                }
+                                
+                                if (workbook.SheetNames.includes('Service Partners')) {
+                                    vendors = XLSX.utils.sheet_to_json(workbook.Sheets['Service Partners']);
+                                    saveData('tatVendors', vendors);
+                                }
+                                
+                                if (workbook.SheetNames.includes('Active Clients')) {
+                                    clients = XLSX.utils.sheet_to_json(workbook.Sheets['Active Clients']);
+                                    saveData('tatClients', clients);
+                                }
+                                
+                                if (workbook.SheetNames.includes('Client Billing')) {
+                                    clientBilling = XLSX.utils.sheet_to_json(workbook.Sheets['Client Billing']);
+                                    saveData('tatClientBilling', clientBilling);
+                                }
+                                
+                                if (workbook.SheetNames.includes('Vendor Billing')) {
+                                    vendorBilling = XLSX.utils.sheet_to_json(workbook.Sheets['Vendor Billing']);
+                                    saveData('tatVendorBilling', vendorBilling);
+                                }
+                                
+                                if (workbook.SheetNames.includes('Service Tickets')) {
+                                    tickets = XLSX.utils.sheet_to_json(workbook.Sheets['Service Tickets']);
+                                    saveData('tatTickets', tickets);
+                                }
+                                
+                                if (workbook.SheetNames.includes('Car Rentals')) {
+                                    bookings = XLSX.utils.sheet_to_json(workbook.Sheets['Car Rentals']);
+                                    saveData('tatBookings', bookings);
+                                }
+                                
+                                loadAllData();
+                                populateDropdowns();
+                                updateDashboard();
+                                showConversionApprovals();
+                                alert('Data imported from Excel successfully!');
+                            }
+                        } catch (error) {
+                            alert('Error importing Excel file: ' + error.message);
+                        }
+                    };
+                    reader.readAsArrayBuffer(file);
+                }
+            };
+            input.click();
+        }
+
+        // Set default date to today for enquiry form
+        document.addEventListener('DOMContentLoaded', function() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('enquiryDate').value = today;
+            document.getElementById('invoiceDate').value = today;
+            document.getElementById('vendorBillDate').value = today;
+        });
+    </script>
+
+</body></html>
