@@ -38,6 +38,13 @@ function requirePermission(permission: string) {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Force serve the working login page (must be before other routes)
+  const fs = await import('fs');
+  const path = await import('path');
+  app.get('/login', (req, res) => {
+    res.sendFile(path.resolve(__dirname, 'force-login.html'));
+  });
+
   // Authentication Routes
   app.post("/api/auth/login", async (req, res) => {
     try {
