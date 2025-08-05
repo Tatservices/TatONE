@@ -243,21 +243,19 @@ export default function RentalList({ onEdit }: RentalListProps) {
                     </Button>
                     <Button
                       size="sm"
-                      className="tat-btn-success text-xs"
+                      className="tat-btn-success text-xs px-2"
                       onClick={() => handleGenerateMessage(rental, 'customer')}
                       title="Customer Message"
                     >
-                      <span className="material-icons text-sm">message</span>
-                      <span className="ml-1">Msg_Cust</span>
+                      Msg_Cust
                     </Button>
                     <Button
                       size="sm"
-                      className="bg-blue-500 hover:bg-blue-600 text-white text-xs"
+                      className="bg-blue-500 hover:bg-blue-600 text-white text-xs px-2"
                       onClick={() => handleGenerateMessage(rental, 'driver')}
                       title="Driver Message"
                     >
-                      <span className="material-icons text-sm">local_shipping</span>
-                      <span className="ml-1">Msg_Driver</span>
+                      Msg_Driver
                     </Button>
                     <Button
                       size="sm"
