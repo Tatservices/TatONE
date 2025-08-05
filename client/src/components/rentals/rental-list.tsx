@@ -237,7 +237,7 @@ export default function RentalList({ onEdit }: RentalListProps) {
                     <StatusSelect rental={rental} />
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                    <Button size="sm" variant="outline" title="Edit" onClick={() => onEdit?.(rental)} className="text-xs">
+                    <Button size="sm" variant="outline" title="Edit" onClick={() => onEdit?.(rental)} className="text-xs px-2">
                       <span className="material-icons text-sm">edit</span>
                       <span className="ml-1">Edit</span>
                     </Button>

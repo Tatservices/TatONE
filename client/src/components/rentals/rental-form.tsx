@@ -248,9 +248,11 @@ export default function RentalForm({ editingRental, onCancel }: RentalFormProps)
               <span className="material-icons text-blue-600 mr-2">confirmation_number</span>
               <span className="text-sm font-medium text-blue-800">Booking ID: </span>
               <span className="text-sm font-bold text-blue-900 ml-2">{currentBookingId}</span>
-              <Button type="button" variant="ghost" size="sm" onClick={() => generateNewBookingId()} className="ml-auto text-blue-600 hover:text-blue-800">
-                <span className="material-icons">refresh</span>
-              </Button>
+              {!isEditing && (
+                <Button type="button" variant="ghost" size="sm" onClick={() => generateNewBookingId()} className="ml-auto text-blue-600 hover:text-blue-800" title="Generate New Booking ID">
+                  <span className="material-icons text-sm">refresh</span>
+                </Button>
+              )}
             </div>
           </div>
 
@@ -305,7 +307,9 @@ export default function RentalForm({ editingRental, onCancel }: RentalFormProps)
                   <FormLabel>Booking Type</FormLabel>
                   <Select onValueChange={(value) => {
                     field.onChange(value);
-                    generateNewBookingId(value);
+                    if (!isEditing) {
+                      generateNewBookingId(value);
+                    }
                   }} defaultValue={field.value}>
                     <FormControl>
                       <SelectTrigger className="tat-form-input">

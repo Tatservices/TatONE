@@ -52,7 +52,7 @@ Call for any support or information on 9886852952`;
 
   return (
     <div className="text-center py-8">
-      <p className="text-gray-500">Message preview boxes have been removed. Use the Generate Message buttons in the booking form to copy messages with actual data.</p>
+      <p className="text-gray-500">Use the Generate Message buttons in the booking form to copy messages with actual data.</p>
     </div>
   );
 }
