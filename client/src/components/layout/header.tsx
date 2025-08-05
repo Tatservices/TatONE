@@ -56,14 +56,11 @@ export default function Header() {
             {/* Company Information Section */}
             <div className="flex-shrink-0 max-w-2xl ml-4">
               <div className="leading-tight mb-3">
-                <h1 className="text-2xl font-black bg-gradient-to-r from-white via-orange-100 to-amber-200 bg-clip-text text-transparent tracking-tight leading-tight company-name-glow">
-                  TAT INTEGRATED FACILITY
+                <h1 className="text-3xl font-black bg-gradient-to-r from-white via-orange-100 to-amber-200 bg-clip-text text-transparent tracking-tight leading-tight company-name-glow">
+                  TAT IFM Services
                 </h1>
-                <h1 className="text-2xl font-black bg-gradient-to-r from-white via-orange-100 to-amber-200 bg-clip-text text-transparent tracking-tight -mt-1 company-name-glow">
-                  MANAGEMENT SERVICES
-                </h1>
-                <h2 className="text-lg font-bold text-orange-300 tracking-wider -mt-1 company-name-glow">
-                  PRIVATE LIMITED
+                <h2 className="text-xl font-bold text-orange-300 tracking-wider company-name-glow">
+                  Pvt Ltd
                 </h2>
               </div>
               
@@ -75,13 +72,16 @@ export default function Header() {
               </div>
               
               {/* Contact Information with Better Layout */}
-              <div className="flex flex-col space-y-1 text-center">
-                <div className="flex items-center justify-center space-x-4 text-sm">
-                  <span className="text-blue-200 font-medium">🌐 www.tatservices.in</span>
-                  <span className="text-blue-300">|</span>
-                  <span className="text-blue-200 font-medium">✉️ tatifmservices@gmail.com</span>
+              <div className="flex flex-col space-y-2">
+                <div className="flex items-center space-x-1 text-sm">
+                  <span className="text-blue-200 font-semibold">Website:</span>
+                  <span className="text-orange-200 font-medium">www.tatservices.in</span>
                 </div>
-                <p className="text-xs text-slate-400 font-medium">Bangalore | Karnataka | India</p>
+                <div className="flex items-center space-x-1 text-sm">
+                  <span className="text-blue-200 font-semibold">Email:</span>
+                  <span className="text-orange-200 font-medium">tatifmservices@gmail.com</span>
+                </div>
+                <p className="text-xs text-slate-300 font-medium">Bangalore, Karnataka, India</p>
               </div>
             </div>
           </div>
