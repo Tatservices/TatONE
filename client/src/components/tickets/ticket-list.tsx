@@ -145,6 +145,14 @@ export default function TicketList() {
     setIsDialogOpen(true);
   };
 
+  const onSubmit = (data: TicketFormData) => {
+    if (editingTicket) {
+      updateTicketMutation.mutate({ id: editingTicket.id, data });
+    } else {
+      createTicketMutation.mutate(data);
+    }
+  };
+
   const handleNewTicket = () => {
     setEditingTicket(null);
     form.reset({
@@ -152,14 +160,6 @@ export default function TicketList() {
       status: "open",
     });
     setIsDialogOpen(true);
-  };
-
-  const onSubmit = (data: TicketFormData) => {
-    if (editingTicket) {
-      updateTicketMutation.mutate({ id: editingTicket.id, data });
-    } else {
-      createTicketMutation.mutate(data);
-    }
   };
 
   const sendEmailNotification = (ticketId: string) => {
@@ -258,14 +258,14 @@ export default function TicketList() {
                     New Ticket
                   </Button>
                 </DialogTrigger>
-                <DialogContent className="max-w-2xl">
+                <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                   <DialogHeader>
                     <DialogTitle>
                       {editingTicket ? "Edit Service Ticket" : "Create New Service Ticket"}
                     </DialogTitle>
                   </DialogHeader>
                   <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 mt-4">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <FormField
                           control={form.control}
@@ -473,7 +473,7 @@ export default function TicketList() {
                         )}
                       />
 
-                      <div className="flex justify-end space-x-3">
+                      <div className="flex justify-end space-x-3 pt-4 border-t border-gray-200">
                         <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
                           Cancel
                         </Button>
