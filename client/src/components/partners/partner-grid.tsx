@@ -105,18 +105,18 @@ export default function PartnerGrid() {
                 {Array.isArray(partner.serviceCategories) &&
                   partner.serviceCategories.map((service: any) => service.category).join(", ")}
               </p>
-              <div className="space-y-2 text-sm">
+              <div className="space-y-2 text-xs">
                 <div className="flex items-center">
-                  <span className="material-icons text-gray-400 mr-2">person</span>
-                  <span>{partner.contactPerson}</span>
+                  <span className="material-icons text-gray-400 mr-2 text-sm">person</span>
+                  <span className="text-xs">{partner.contactPerson}</span>
                 </div>
                 <div className="flex items-center">
-                  <span className="material-icons text-gray-400 mr-2">phone</span>
-                  <span>{partner.phone}</span>
+                  <span className="material-icons text-gray-400 mr-2 text-sm">phone</span>
+                  <span className="text-xs">{partner.phone}</span>
                 </div>
                 <div className="flex items-center">
-                  <span className="material-icons text-gray-400 mr-2">location_on</span>
-                  <span>{partner.city}, {partner.state}</span>
+                  <span className="material-icons text-gray-400 mr-2 text-sm">location_on</span>
+                  <span className="text-xs">{partner.city}, {partner.state}</span>
                 </div>
                 {partner.rating && (
                   <div className="flex items-center">
