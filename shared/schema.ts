@@ -116,7 +116,9 @@ export const serviceTickets = pgTable("service_tickets", {
   serviceType: text("service_type").notNull(),
   serviceCategory: text("service_category"),
   serviceSubCategory: text("service_sub_category"),
-  subCategoryDescription: text("sub_category_description"),
+  clientCustomerStatement: text("client_customer_statement"),
+  slaDays: integer("sla_days"),
+  slaHours: integer("sla_hours"),
   assignedPartnerId: varchar("assigned_partner_id"),
   partnerSpocName: text("partner_spoc_name"), // For unassigned partners
   priority: text("priority").notNull().default("medium"),

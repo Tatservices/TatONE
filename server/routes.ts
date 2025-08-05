@@ -233,7 +233,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/service-tickets", async (req, res) => {
     try {
       const validatedData = insertServiceTicketSchema.parse(req.body);
-      const ticket = await storage.createServiceTicket(validatedData);
+      
+      // Generate auto ticket ID: ST + YY + MM + DD + ClientFirst3Letters + Serial001
+      const date = new Date();
+      const year = date.getFullYear().toString().slice(-2);
+      const month = (date.getMonth() + 1).toString().padStart(2, '0');
+      const day = date.getDate().toString().padStart(2, '0');
+      
+      // Get client first 3 letters
+      const client = await storage.getActiveClient(validatedData.clientId);
+      const clientPrefix = client?.companyName?.substring(0, 3).toUpperCase() || 'CLI';
+      
+      // Get next serial number for this date and client
+      const datePrefix = `ST${year}${month}${day}${clientPrefix}`;
+      const existingTickets = await storage.getServiceTickets();
+      const todayTickets = existingTickets.filter(ticket => 
+        ticket.ticketId?.startsWith(datePrefix)
+      );
+      
+      const nextSerial = (todayTickets.length + 1).toString().padStart(3, '0');
+      const ticketId = `${datePrefix}${nextSerial}`;
+      
+      const ticketData = { ...validatedData, ticketId };
+      const ticket = await storage.createServiceTicket(ticketData);
       res.status(201).json(ticket);
     } catch (error) {
       if (error instanceof z.ZodError) {

@@ -14,7 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { getStatusColor, formatDateTime } from "@/lib/utils";
 import { ServiceTicket, ActiveClient, ServicePartner } from "@shared/schema";
-import { TICKET_PRIORITIES, TICKET_STATUSES } from "@/types";
+import { TICKET_PRIORITIES, TICKET_STATUSES, SERVICE_CATEGORIES } from "@/types";
 import { Edit, Mail, Trash2, Plus, AlertCircle, Clock, CheckCircle } from "lucide-react";
 
 const ticketSchema = z.object({
@@ -22,7 +22,9 @@ const ticketSchema = z.object({
   serviceType: z.string().min(1, "Service type is required"),
   serviceCategory: z.string().optional(),
   serviceSubCategory: z.string().optional(),
-  subCategoryDescription: z.string().optional(),
+  clientCustomerStatement: z.string().optional(),
+  slaDays: z.number().optional(),
+  slaHours: z.number().optional(),
   assignedPartnerId: z.string().optional(),
   partnerSpocName: z.string().optional(),
   priority: z.enum(TICKET_PRIORITIES).default("medium"),
@@ -135,7 +137,9 @@ export default function TicketList() {
       serviceType: ticket.serviceType,
       serviceCategory: ticket.serviceCategory || "",
       serviceSubCategory: ticket.serviceSubCategory || "",
-      subCategoryDescription: ticket.subCategoryDescription || "",
+      clientCustomerStatement: ticket.clientCustomerStatement || "",
+      slaDays: ticket.slaDays || undefined,
+      slaHours: ticket.slaHours || undefined,
       assignedPartnerId: ticket.assignedPartnerId || "",
       partnerSpocName: ticket.partnerSpocName || "",
       priority: ticket.priority as any,
@@ -179,6 +183,51 @@ export default function TicketList() {
     if (!partnerId) return "Unassigned";
     const partner = partners?.find(p => p.id === partnerId);
     return partner?.companyName || "Unknown Partner";
+  };
+
+  const calculateSLAStatus = (ticket: ServiceTicket) => {
+    if (!ticket.slaDays && !ticket.slaHours) return null;
+    
+    const createdAt = new Date(ticket.createdAt);
+    const now = new Date();
+    const hoursElapsed = (now.getTime() - createdAt.getTime()) / (1000 * 60 * 60);
+    
+    const slaHours = (ticket.slaDays || 0) * 24 + (ticket.slaHours || 0);
+    const remainingHours = slaHours - hoursElapsed;
+    
+    if (ticket.status === "resolved" || ticket.status === "closed") {
+      return {
+        status: "completed",
+        label: "Completed",
+        color: "text-green-600",
+        remaining: null
+      };
+    }
+    
+    if (remainingHours <= 0) {
+      return {
+        status: "overdue",
+        label: "Overdue",
+        color: "text-red-600",
+        remaining: Math.abs(remainingHours)
+      };
+    }
+    
+    if (remainingHours <= 24) {
+      return {
+        status: "critical",
+        label: "Critical",
+        color: "text-orange-600",
+        remaining: remainingHours
+      };
+    }
+    
+    return {
+      status: "on-track",
+      label: "On Track",
+      color: "text-green-600",
+      remaining: remainingHours
+    };
   };
 
   if (isLoading) {
@@ -320,50 +369,97 @@ export default function TicketList() {
                                   </SelectTrigger>
                                 </FormControl>
                                 <SelectContent>
-                                  <SelectItem value="facility-management">Facility Management</SelectItem>
-                                  <SelectItem value="housekeeping">Housekeeping</SelectItem>
-                                  <SelectItem value="security">Security</SelectItem>
-                                  <SelectItem value="technical-maintenance">Technical Maintenance</SelectItem>
-                                  <SelectItem value="pest-control">Pest Control</SelectItem>
-                                  <SelectItem value="landscaping">Landscaping</SelectItem>
-                                  <SelectItem value="waste-management">Waste Management</SelectItem>
-                                  <SelectItem value="electrical">Electrical</SelectItem>
-                                  <SelectItem value="plumbing">Plumbing</SelectItem>
-                                  <SelectItem value="hvac">HVAC</SelectItem>
+                                  {Object.keys(SERVICE_CATEGORIES).map((category) => (
+                                    <SelectItem key={category} value={category}>
+                                      {category}
+                                    </SelectItem>
+                                  ))}
                                 </SelectContent>
                               </Select>
                               <FormMessage />
                             </FormItem>
                           )}
                         />
+                        {form.watch("serviceCategory") && (
+                          <FormField
+                            control={form.control}
+                            name="serviceSubCategory"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Sub Category</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                  <FormControl>
+                                    <SelectTrigger>
+                                      <SelectValue placeholder="Select Sub Category" />
+                                    </SelectTrigger>
+                                  </FormControl>
+                                  <SelectContent>
+                                    {SERVICE_CATEGORIES[form.watch("serviceCategory") as keyof typeof SERVICE_CATEGORIES]?.map((subCategory) => (
+                                      <SelectItem key={subCategory} value={subCategory}>
+                                        {subCategory}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        )}
+                      </div>
+
+                      <FormField
+                        control={form.control}
+                        name="clientCustomerStatement"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Client / Customer Statement</FormLabel>
+                            <FormControl>
+                              <Textarea rows={2} placeholder="Enter client or customer statement" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <FormField
                           control={form.control}
-                          name="serviceSubCategory"
+                          name="slaDays"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>Sub Category</FormLabel>
+                              <FormLabel>SLA Days</FormLabel>
                               <FormControl>
-                                <Input placeholder="Enter sub category" {...field} />
+                                <Input 
+                                  type="number" 
+                                  placeholder="Enter days" 
+                                  {...field} 
+                                  onChange={(e) => field.onChange(e.target.value ? parseInt(e.target.value) : undefined)}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="slaHours"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>SLA Hours</FormLabel>
+                              <FormControl>
+                                <Input 
+                                  type="number" 
+                                  placeholder="Enter hours" 
+                                  {...field} 
+                                  onChange={(e) => field.onChange(e.target.value ? parseInt(e.target.value) : undefined)}
+                                />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
                           )}
                         />
                       </div>
-
-                      <FormField
-                        control={form.control}
-                        name="subCategoryDescription"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Sub Category Description</FormLabel>
-                            <FormControl>
-                              <Textarea rows={2} placeholder="Enter sub category description" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <FormField
@@ -504,6 +600,7 @@ export default function TicketList() {
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Service Category</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Sub Category</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Assigned Partner</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">SLA Status</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Priority</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
@@ -512,7 +609,7 @@ export default function TicketList() {
             <tbody className="bg-white divide-y divide-gray-200">
               {tickets?.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-6 py-8 text-center text-gray-500">
+                  <td colSpan={9} className="px-6 py-8 text-center text-gray-500">
                     No service tickets found. Create your first ticket to get started.
                   </td>
                 </tr>
@@ -529,9 +626,9 @@ export default function TicketList() {
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{ticket.serviceCategory || ticket.serviceType}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       <div className="text-sm text-gray-900">{ticket.serviceSubCategory || "-"}</div>
-                      {ticket.subCategoryDescription && (
-                        <div className="text-xs text-gray-500 truncate max-w-32" title={ticket.subCategoryDescription}>
-                          {ticket.subCategoryDescription}
+                      {ticket.clientCustomerStatement && (
+                        <div className="text-xs text-gray-500 truncate max-w-32" title={ticket.clientCustomerStatement}>
+                          {ticket.clientCustomerStatement}
                         </div>
                       )}
                     </td>
@@ -540,6 +637,24 @@ export default function TicketList() {
                         ? getPartnerName(ticket.assignedPartnerId)
                         : ticket.partnerSpocName || "Unassigned"
                       }
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm">
+                      {(() => {
+                        const slaStatus = calculateSLAStatus(ticket);
+                        if (!slaStatus) return <span className="text-gray-500">No SLA</span>;
+                        
+                        return (
+                          <div className={slaStatus.color}>
+                            <div className="font-medium">{slaStatus.label}</div>
+                            {slaStatus.remaining && (
+                              <div className="text-xs">
+                                {slaStatus.status === "overdue" ? "+" : ""}
+                                {Math.floor(slaStatus.remaining)}h {Math.floor((slaStatus.remaining % 1) * 60)}m
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <Badge className={`tat-status-badge ${
