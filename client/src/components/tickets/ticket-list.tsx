@@ -43,8 +43,18 @@ export default function TicketList() {
   const form = useForm<TicketFormData>({
     resolver: zodResolver(ticketSchema),
     defaultValues: {
+      clientId: "",
+      serviceType: "",
+      serviceCategory: "",
+      serviceSubCategory: "",
+      clientCustomerStatement: "",
+      slaDays: undefined,
+      slaHours: undefined,
+      assignedPartnerId: "",
+      partnerSpocName: "",
       priority: "medium",
       status: "open",
+      description: "",
     },
   });
 
