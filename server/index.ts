@@ -30,13 +30,14 @@ app.use(session({
   }),
   secret: process.env.SESSION_SECRET || 'tat-facility-management-secret-key',
   resave: false,
-  saveUninitialized: false,
+  saveUninitialized: true, // Create session even if not modified
   cookie: {
     secure: false, // Allow cookies over HTTP in development
-    httpOnly: true,
+    httpOnly: true, // Standard security practice
     maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
-    sameSite: 'lax', // Allow cross-origin requests in development
-  },
+    sameSite: 'lax', // Allow same-site requests
+    path: '/', // Ensure cookie applies to all paths
+  }
 }));
 
 app.use((req, res, next) => {

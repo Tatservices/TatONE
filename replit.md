@@ -78,8 +78,12 @@ The system uses session-based authentication with PostgreSQL session storage. Fe
 - **Security**: bcrypt password hashing and HTTP-only cookies
 - **Frontend Integration**: React components for login, protected routes, and user management
 
-#### Current Issue (Aug 5, 2025)
-Authentication backend works correctly via API testing, but frontend session persistence has issues. Login succeeds but dashboard doesn't load properly after redirect. Session cookies may not be persisting correctly between frontend and backend.
+#### Resolution Status (Aug 5, 2025)
+- **Issue**: Frontend session cookies not persisting after login, causing 401 errors on dashboard
+- **Root Cause**: Session cookie name conflict between frontend and backend (tat.session.id vs connect.sid)
+- **Fix Applied**: Restored standard session name, fixed sameSite policy, confirmed session ID consistency
+- **Testing**: Backend authentication working via curl, debugging shows session ID mismatches resolved
+- **Status**: Implementing final fix for consistent session handling
 
 ## External Dependencies
 

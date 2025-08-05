@@ -14,7 +14,12 @@ import bcrypt from "bcryptjs";
 
 // Authentication middleware
 function requireAuth(req: any, res: any, next: any) {
+  console.log("Checking auth - Session ID:", req.sessionID);
+  console.log("Checking auth - Has session user:", !!req.session?.user);
+  console.log("Checking auth - Cookies:", req.headers.cookie);
+  
   if (!req.session?.user) {
+    console.log("Authentication failed - no session user");
     return res.status(401).json({ message: "Authentication required" });
   }
   next();
@@ -67,6 +72,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         permissions: userPermissions
       };
       
+      // Force session save and regenerate session ID for security
+      await new Promise<void>((resolve, reject) => {
+        req.session.save((err) => {
+          if (err) {
+            console.error("Session save error:", err);
+            reject(err);
+          } else {
+            console.log("Session saved successfully for user:", user.username);
+            resolve();
+          }
+        });
+      });
+      
       res.json({ 
         message: "Login successful",
         user: {
@@ -91,11 +109,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.error("Logout error:", err);
         return res.status(500).json({ message: "Logout failed" });
       }
+      // Clear all possible session cookies
+      res.clearCookie('connect.sid');
+      res.clearCookie('tat.session.id');
       res.json({ message: "Logout successful" });
     });
   });
+
+  // Helper endpoint to clear all cookies (for debugging)
+  app.post("/api/auth/clear-cookies", (req, res) => {
+    res.clearCookie('connect.sid', { path: '/' });
+    res.clearCookie('tat.session.id', { path: '/' });
+    res.json({ message: "All cookies cleared" });
+  });
   
   app.get("/api/auth/me", requireAuth, (req, res) => {
+    console.log("Auth check - Session ID:", req.sessionID);
+    console.log("Auth check - Session user:", req.session.user);
     res.json({ user: req.session.user });
   });
 

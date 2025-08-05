@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -25,6 +25,18 @@ export default function LoginPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [error, setError] = useState<string>("");
+
+  // Clear any existing cookies when component mounts
+  useEffect(() => {
+    // Clear cookies immediately on login page load
+    document.cookie = 'connect.sid=; Max-Age=0; path=/';
+    document.cookie = 'tat.session.id=; Max-Age=0; path=/';
+    
+    fetch('/api/auth/clear-cookies', { 
+      method: 'POST',
+      credentials: 'include' 
+    }).catch(() => {}); // Ignore errors
+  }, []);
 
   const {
     register,
@@ -64,8 +76,8 @@ export default function LoginPage() {
         description: `Welcome back, ${data.user.username}!`,
       });
       
-      // Direct redirect without page reload
-      setLocation("/");
+      // Force a complete page reload to ensure clean session state
+      window.location.href = "/";
     },
     onError: (error: Error) => {
       setError(error.message);
