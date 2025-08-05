@@ -73,6 +73,41 @@
   font-style: italic;
 }
 
+/* Custom header animations and effects */
+.header-glow {
+  position: relative;
+  overflow: hidden;
+}
+
+.header-glow::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+  animation: shimmer 3s infinite;
+}
+
+@keyframes shimmer {
+  0% { left: -100%; }
+  100% { left: 100%; }
+}
+
+.logo-pulse {
+  animation: pulse-glow 2s ease-in-out infinite alternate;
+}
+
+@keyframes pulse-glow {
+  from {
+    filter: drop-shadow(0 0 5px rgba(251, 146, 60, 0.5));
+  }
+  to {
+    filter: drop-shadow(0 0 20px rgba(251, 146, 60, 0.8));
+  }
+}
+
 @font-face {
   font-family: 'Montserrat-Bold';
   src: url('/attached_assets/Montserrat-Bold_1754366860226.ttf') format('truetype');

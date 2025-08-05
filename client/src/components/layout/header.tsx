@@ -14,31 +14,34 @@ export default function Header() {
   };
 
   return (
-    <header className="bg-blue-900 shadow-lg sticky top-0 z-50 border-b-2 border-blue-800">
+    <header className="bg-gradient-to-r from-slate-800 via-slate-700 to-slate-800 shadow-2xl sticky top-0 z-50 border-b-4 border-orange-500 header-glow">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-20 py-3">
-          <div className="flex items-center space-x-4">
-            <div className="flex-shrink-0">
+        <div className="flex justify-between items-center h-24 py-4">
+          <div className="flex items-center space-x-6">
+            <div className="flex-shrink-0 relative">
+              <div className="absolute inset-0 bg-orange-500 rounded-full blur-sm opacity-30 scale-110 logo-pulse"></div>
               <img 
                 src={logoImage} 
                 alt="TAT Logo" 
-                className="h-20 w-20 object-contain"
+                className="h-24 w-24 object-contain relative z-10 drop-shadow-lg logo-pulse"
               />
             </div>
             <div className="flex-shrink-0">
-              <h1 className="text-xl text-white font-bold leading-tight">
+              <h1 className="text-2xl text-white font-extrabold leading-tight bg-gradient-to-r from-white to-orange-200 bg-clip-text text-transparent">
                 TAT INTEGRATED FACILITY MANAGEMENT SERVICES PRIVATE LIMITED
               </h1>
-              <div className="flex items-center space-x-2">
-                <p className="text-sm text-blue-200">Tested & Trusted</p>
+              <div className="flex items-center space-x-2 mt-1">
+                <div className="h-1 w-8 bg-gradient-to-r from-orange-500 to-amber-500 rounded-full"></div>
+                <p className="text-sm text-orange-300 font-semibold tracking-wide">Tested & Trusted</p>
+                <div className="h-1 w-8 bg-gradient-to-r from-amber-500 to-orange-500 rounded-full"></div>
               </div>
-              <p className="text-xs text-blue-300">www.tatservices.in | tatifmservices@gmail.com</p>
+              <p className="text-sm text-slate-300 mt-1 font-medium">www.tatservices.in | tatifmservices@gmail.com</p>
             </div>
           </div>
-          <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-4">
             <Button 
               onClick={handleExport}
-              className="bg-white text-blue-900 hover:bg-blue-50 flex items-center text-sm px-4 py-2"
+              className="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-semibold flex items-center text-sm px-5 py-2 rounded-lg shadow-lg transform transition hover:scale-105"
               size="sm"
             >
               <Download className="h-4 w-4 mr-2" />
@@ -46,16 +49,15 @@ export default function Header() {
             </Button>
             <Button 
               onClick={handleImport}
-              variant="outline"
-              className="flex items-center text-sm px-4 py-2 border-white text-white hover:bg-white hover:text-blue-900"
+              className="bg-transparent border-2 border-orange-500 text-orange-300 hover:bg-orange-500 hover:text-white font-semibold flex items-center text-sm px-5 py-2 rounded-lg shadow-lg transform transition hover:scale-105"
               size="sm"
             >
               <Upload className="h-4 w-4 mr-2" />
               Import Data
             </Button>
-            <div className="flex items-center px-3 py-1 bg-green-100 rounded-full">
-              <Wifi className="h-4 w-4 text-green-600 mr-2" />
-              <span className="text-sm text-green-700 font-medium">Online</span>
+            <div className="flex items-center px-4 py-2 bg-gradient-to-r from-green-500 to-emerald-500 rounded-full shadow-lg">
+              <Wifi className="h-4 w-4 text-white mr-2" />
+              <span className="text-sm text-white font-semibold">Online</span>
             </div>
           </div>
         </div>
