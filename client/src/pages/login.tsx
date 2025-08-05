@@ -62,8 +62,10 @@ export default function LoginPage() {
         description: `Welcome back, ${data.user.username}!`,
       });
       
-      // Redirect to dashboard
-      setLocation("/");
+      // Small delay to ensure session is properly set, then redirect
+      setTimeout(() => {
+        setLocation("/");
+      }, 100);
     },
     onError: (error: Error) => {
       setError(error.message);
