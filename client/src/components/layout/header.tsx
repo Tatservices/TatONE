@@ -26,14 +26,19 @@ export default function Header() {
                 className="h-24 w-24 object-contain relative z-10 drop-shadow-lg logo-pulse"
               />
             </div>
-            <div className="flex-shrink-0">
-              <h1 className="text-2xl text-white font-extrabold leading-tight bg-gradient-to-r from-white to-orange-200 bg-clip-text text-transparent">
-                TAT INTEGRATED FACILITY MANAGEMENT SERVICES PRIVATE LIMITED
-              </h1>
-              <div className="flex items-center space-x-2 mt-1">
-                <div className="h-1 w-8 bg-gradient-to-r from-orange-500 to-amber-500 rounded-full"></div>
+            <div className="flex-shrink-0 max-w-2xl">
+              <div className="leading-tight">
+                <h1 className="text-xl text-white font-extrabold bg-gradient-to-r from-white to-orange-200 bg-clip-text text-transparent">
+                  TAT INTEGRATED FACILITY MANAGEMENT
+                </h1>
+                <h1 className="text-xl text-white font-extrabold bg-gradient-to-r from-white to-orange-200 bg-clip-text text-transparent -mt-1">
+                  SERVICES PRIVATE LIMITED
+                </h1>
+              </div>
+              <div className="flex items-center space-x-2 mt-2">
+                <div className="h-1 w-6 bg-gradient-to-r from-orange-500 to-amber-500 rounded-full"></div>
                 <p className="text-sm text-orange-300 font-semibold tracking-wide">Tested & Trusted</p>
-                <div className="h-1 w-8 bg-gradient-to-r from-amber-500 to-orange-500 rounded-full"></div>
+                <div className="h-1 w-6 bg-gradient-to-r from-amber-500 to-orange-500 rounded-full"></div>
               </div>
               <p className="text-sm text-slate-300 mt-1 font-medium">www.tatservices.in | tatifmservices@gmail.com</p>
             </div>
