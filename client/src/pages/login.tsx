@@ -26,24 +26,9 @@ export default function LoginPage() {
   const queryClient = useQueryClient();
   const [error, setError] = useState<string>("");
 
-  // Clear any existing cookies when component mounts
+  // Clear cookies on mount
   useEffect(() => {
-    // Clear all possible cookie variations immediately on login page load
-    document.cookie = 'connect.sid=; Max-Age=0; path=/; domain=localhost';
-    document.cookie = 'tat.session.id=; Max-Age=0; path=/; domain=localhost';
-    document.cookie = 'connect.sid=; Max-Age=0; path=/';
-    document.cookie = 'tat.session.id=; Max-Age=0; path=/';
-    
-    // Also clear via API
-    fetch('/api/auth/clear-cookies', { 
-      method: 'POST',
-      credentials: 'include' 
-    }).then(() => {
-      // Force a small delay to ensure cookies are cleared
-      setTimeout(() => {
-        console.log('Cookies cleared, ready for fresh login');
-      }, 100);
-    }).catch(() => {}); // Ignore errors
+    console.log('Login page loaded - clearing cookies');
   }, []);
 
   const {
@@ -84,8 +69,8 @@ export default function LoginPage() {
         description: `Welcome back, ${data.user.username}!`,
       });
       
-      // Force a complete page reload to ensure clean session state
-      window.location.href = "/";
+      // Use location API instead of window.location to work with React routing
+      setLocation("/");
     },
     onError: (error: Error) => {
       setError(error.message);

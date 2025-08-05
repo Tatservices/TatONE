@@ -30,15 +30,14 @@ app.use(session({
     createTableIfMissing: true,
   }),
   secret: process.env.SESSION_SECRET || 'tat-facility-management-secret-key',
-  resave: true, // Force session save on every request
-  saveUninitialized: false, // Don't create session until something stored
-  rolling: true, // Reset expiration on activity
+  resave: false,
+  saveUninitialized: false,
   cookie: {
-    secure: false, // Allow cookies over HTTP in development
-    httpOnly: true, // Standard security practice
-    maxAge: 24 * 60 * 60 * 1000, // 24 hours
-    sameSite: 'lax', // Allow same-site requests
-    path: '/', // Ensure cookie applies to all paths
+    secure: false,
+    httpOnly: true,
+    maxAge: 24 * 60 * 60 * 1000,
+    sameSite: 'lax',
+    path: '/',
   }
 }));
 
