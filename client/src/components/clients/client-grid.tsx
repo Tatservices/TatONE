@@ -139,22 +139,28 @@ export default function ClientGrid() {
                 </div>
               </div>
               <div className="mt-4 flex justify-between">
-                <Button size="sm" variant="outline">
-                  <span className="material-icons">edit</span>
+                <Button size="sm" variant="outline" className="text-xs px-2" title="Edit">
+                  <span className="material-icons text-sm">edit</span>
+                  <span className="ml-1">Edit</span>
                 </Button>
-                <Button size="sm" className="tat-btn-success">
-                  <span className="material-icons">receipt</span>
+                <Button size="sm" className="tat-btn-success text-xs px-2" title="Billing">
+                  <span className="material-icons text-sm">receipt</span>
+                  <span className="ml-1">Billing</span>
                 </Button>
-                <Button size="sm" className="text-purple-600">
-                  <span className="material-icons">assignment</span>
+                <Button size="sm" className="text-purple-600 text-xs px-2" title="Assignment">
+                  <span className="material-icons text-sm">assignment</span>
+                  <span className="ml-1">Assign</span>
                 </Button>
                 <Button
                   size="sm"
                   variant="destructive"
                   onClick={() => deleteClientMutation.mutate(client.id)}
                   disabled={deleteClientMutation.isPending}
+                  className="text-xs px-2"
+                  title="Delete"
                 >
-                  <span className="material-icons">delete</span>
+                  <span className="material-icons text-sm">delete</span>
+                  <span className="ml-1">Delete</span>
                 </Button>
               </div>
             </div>

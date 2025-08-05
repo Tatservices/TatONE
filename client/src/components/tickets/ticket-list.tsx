@@ -247,8 +247,8 @@ export default function TicketList() {
             <div className="mt-4 sm:mt-0 flex space-x-3">
               <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                 <DialogTrigger asChild>
-                  <Button onClick={handleNewTicket} className="flex items-center tat-btn-primary">
-                    <span className="material-icons mr-2">add</span>
+                  <Button onClick={handleNewTicket} className="flex items-center tat-btn-primary text-sm px-4">
+                    <span className="material-icons text-sm mr-2">add</span>
                     New Ticket
                   </Button>
                 </DialogTrigger>
@@ -482,16 +482,18 @@ export default function TicketList() {
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                      <Button size="sm" variant="outline" onClick={() => handleEdit(ticket)} title="Edit">
-                        <Edit className="h-4 w-4" />
+                      <Button size="sm" variant="outline" onClick={() => handleEdit(ticket)} title="Edit" className="text-xs px-2">
+                        <span className="material-icons text-sm">edit</span>
+                        <span className="ml-1">Edit</span>
                       </Button>
                       <Button
                         size="sm"
-                        className="tat-btn-success"
+                        className="tat-btn-success text-xs px-2"
                         onClick={() => sendEmailNotification(ticket.id)}
                         title="Send Email"
                       >
-                        <Mail className="h-4 w-4" />
+                        <span className="material-icons text-sm">email</span>
+                        <span className="ml-1">Email</span>
                       </Button>
                       <Button
                         size="sm"
@@ -499,8 +501,10 @@ export default function TicketList() {
                         onClick={() => deleteTicketMutation.mutate(ticket.id)}
                         disabled={deleteTicketMutation.isPending}
                         title="Delete"
+                        className="text-xs px-2"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <span className="material-icons text-sm">delete</span>
+                        <span className="ml-1">Delete</span>
                       </Button>
                     </td>
                   </tr>

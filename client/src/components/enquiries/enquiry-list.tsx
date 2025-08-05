@@ -162,24 +162,30 @@ export default function EnquiryList() {
                     </Badge>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                    <Button size="sm" variant="outline">
-                      <span className="material-icons">edit</span>
+                    <Button size="sm" variant="outline" className="text-xs px-2" title="Edit">
+                      <span className="material-icons text-sm">edit</span>
+                      <span className="ml-1">Edit</span>
                     </Button>
                     <Button
                       size="sm"
-                      className="tat-btn-success"
+                      className="tat-btn-success text-xs px-2"
                       onClick={() => convertToClientMutation.mutate(enquiry)}
                       disabled={convertToClientMutation.isPending || enquiry.status === "converted"}
+                      title="Convert to Client"
                     >
-                      <span className="material-icons">person_add</span>
+                      <span className="material-icons text-sm">person_add</span>
+                      <span className="ml-1">Convert</span>
                     </Button>
                     <Button
                       size="sm"
                       variant="destructive"
                       onClick={() => deleteEnquiryMutation.mutate(enquiry.id)}
                       disabled={deleteEnquiryMutation.isPending}
+                      className="text-xs px-2"
+                      title="Delete"
                     >
-                      <span className="material-icons">delete</span>
+                      <span className="material-icons text-sm">delete</span>
+                      <span className="ml-1">Delete</span>
                     </Button>
                   </td>
                 </tr>

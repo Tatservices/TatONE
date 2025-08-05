@@ -143,12 +143,14 @@ export default function PartnerGrid() {
                     });
                   }}
                   title="Edit Partner"
+                  className="text-xs px-2"
                 >
-                  <span className="material-icons">edit</span>
+                  <span className="material-icons text-sm">edit</span>
+                  <span className="ml-1">Edit</span>
                 </Button>
                 <Button 
                   size="sm" 
-                  className="tat-btn-success"
+                  className="tat-btn-success text-xs px-2"
                   onClick={() => {
                     toast({
                       title: "Message Sent",
@@ -157,7 +159,8 @@ export default function PartnerGrid() {
                   }}
                   title="Send Message"
                 >
-                  <span className="material-icons">message</span>
+                  <span className="material-icons text-sm">message</span>
+                  <span className="ml-1">Message</span>
                 </Button>
                 <Button
                   size="sm"
@@ -165,8 +168,10 @@ export default function PartnerGrid() {
                   onClick={() => deletePartnerMutation.mutate(partner.id)}
                   disabled={deletePartnerMutation.isPending}
                   title="Delete Partner"
+                  className="text-xs px-2"
                 >
-                  <span className="material-icons">delete</span>
+                  <span className="material-icons text-sm">delete</span>
+                  <span className="ml-1">Delete</span>
                 </Button>
               </div>
             </div>
