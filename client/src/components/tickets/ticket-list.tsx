@@ -20,8 +20,11 @@ import { Edit, Mail, Trash2, Plus, AlertCircle, Clock, CheckCircle } from "lucid
 const ticketSchema = z.object({
   clientId: z.string().min(1, "Client is required"),
   serviceType: z.string().min(1, "Service type is required"),
+  serviceCategory: z.string().optional(),
+  serviceSubCategory: z.string().optional(),
+  subCategoryDescription: z.string().optional(),
   assignedPartnerId: z.string().optional(),
-  vehicleRegNo: z.string().optional(),
+  partnerSpocName: z.string().optional(),
   priority: z.enum(TICKET_PRIORITIES).default("medium"),
   status: z.enum(TICKET_STATUSES).default("open"),
   description: z.string().optional(),
@@ -130,8 +133,11 @@ export default function TicketList() {
     form.reset({
       clientId: ticket.clientId,
       serviceType: ticket.serviceType,
+      serviceCategory: ticket.serviceCategory || "",
+      serviceSubCategory: ticket.serviceSubCategory || "",
+      subCategoryDescription: ticket.subCategoryDescription || "",
       assignedPartnerId: ticket.assignedPartnerId || "",
-      vehicleRegNo: ticket.vehicleRegNo || "",
+      partnerSpocName: ticket.partnerSpocName || "",
       priority: ticket.priority as any,
       status: ticket.status as any,
       description: ticket.description || "",
@@ -303,6 +309,65 @@ export default function TicketList() {
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <FormField
                           control={form.control}
+                          name="serviceCategory"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Service Category</FormLabel>
+                              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select Category" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  <SelectItem value="facility-management">Facility Management</SelectItem>
+                                  <SelectItem value="housekeeping">Housekeeping</SelectItem>
+                                  <SelectItem value="security">Security</SelectItem>
+                                  <SelectItem value="technical-maintenance">Technical Maintenance</SelectItem>
+                                  <SelectItem value="pest-control">Pest Control</SelectItem>
+                                  <SelectItem value="landscaping">Landscaping</SelectItem>
+                                  <SelectItem value="waste-management">Waste Management</SelectItem>
+                                  <SelectItem value="electrical">Electrical</SelectItem>
+                                  <SelectItem value="plumbing">Plumbing</SelectItem>
+                                  <SelectItem value="hvac">HVAC</SelectItem>
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="serviceSubCategory"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Sub Category</FormLabel>
+                              <FormControl>
+                                <Input placeholder="Enter sub category" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <FormField
+                        control={form.control}
+                        name="subCategoryDescription"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Sub Category Description</FormLabel>
+                            <FormControl>
+                              <Textarea rows={2} placeholder="Enter sub category description" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <FormField
+                          control={form.control}
                           name="assignedPartnerId"
                           render={({ field }) => (
                             <FormItem>
@@ -326,19 +391,21 @@ export default function TicketList() {
                             </FormItem>
                           )}
                         />
-                        <FormField
-                          control={form.control}
-                          name="vehicleRegNo"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Vehicle Registration Number</FormLabel>
-                              <FormControl>
-                                <Input placeholder="Enter vehicle reg number" {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
+                        {form.watch("assignedPartnerId") === "unassigned" && (
+                          <FormField
+                            control={form.control}
+                            name="partnerSpocName"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Partner / SPOC Name</FormLabel>
+                                <FormControl>
+                                  <Input placeholder="Enter partner or SPOC name" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        )}
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -434,9 +501,9 @@ export default function TicketList() {
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ticket ID</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Client</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Service Type</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Service Category</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Sub Category</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Assigned Partner</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle Reg</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Priority</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
@@ -459,9 +526,21 @@ export default function TicketList() {
                       <div className="text-sm font-medium text-gray-900">{getClientName(ticket.clientId)}</div>
                       <div className="text-sm text-gray-500">{formatDateTime(ticket.createdAt)}</div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{ticket.serviceType}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{getPartnerName(ticket.assignedPartnerId)}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{ticket.vehicleRegNo || "-"}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{ticket.serviceCategory || ticket.serviceType}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      <div className="text-sm text-gray-900">{ticket.serviceSubCategory || "-"}</div>
+                      {ticket.subCategoryDescription && (
+                        <div className="text-xs text-gray-500 truncate max-w-32" title={ticket.subCategoryDescription}>
+                          {ticket.subCategoryDescription}
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {ticket.assignedPartnerId && ticket.assignedPartnerId !== "unassigned" 
+                        ? getPartnerName(ticket.assignedPartnerId)
+                        : ticket.partnerSpocName || "Unassigned"
+                      }
+                    </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <Badge className={`tat-status-badge ${
                         ticket.priority === "high" || ticket.priority === "critical" ? "tat-status-rejected" : 
