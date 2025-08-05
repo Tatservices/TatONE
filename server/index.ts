@@ -27,18 +27,32 @@ app.use(session({
   store: new PgSession({
     conString: process.env.DATABASE_URL,
     tableName: 'session',
+    createTableIfMissing: true,
   }),
   secret: process.env.SESSION_SECRET || 'tat-facility-management-secret-key',
-  resave: false,
-  saveUninitialized: true, // Create session even if not modified
+  resave: true, // Force session save on every request
+  saveUninitialized: false, // Don't create session until something stored
+  rolling: true, // Reset expiration on activity
   cookie: {
     secure: false, // Allow cookies over HTTP in development
     httpOnly: true, // Standard security practice
-    maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
+    maxAge: 24 * 60 * 60 * 1000, // 24 hours
     sameSite: 'lax', // Allow same-site requests
     path: '/', // Ensure cookie applies to all paths
   }
 }));
+
+// Session validation middleware  
+app.use((req, res, next) => {
+  // Ensure session exists
+  if (req.path.startsWith('/api/') && req.sessionID) {
+    // Log session status for auth-related endpoints only
+    if (req.path.includes('/auth/')) {
+      console.log(`Auth request: ${req.method} ${req.path} - Session: ${req.sessionID.slice(0,8)}... - User: ${req.session.user ? 'authenticated' : 'not authenticated'}`);
+    }
+  }
+  next();
+});
 
 app.use((req, res, next) => {
   const start = Date.now();

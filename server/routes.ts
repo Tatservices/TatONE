@@ -14,12 +14,7 @@ import bcrypt from "bcryptjs";
 
 // Authentication middleware
 function requireAuth(req: any, res: any, next: any) {
-  console.log("Checking auth - Session ID:", req.sessionID);
-  console.log("Checking auth - Has session user:", !!req.session?.user);
-  console.log("Checking auth - Cookies:", req.headers.cookie);
-  
   if (!req.session?.user) {
-    console.log("Authentication failed - no session user");
     return res.status(401).json({ message: "Authentication required" });
   }
   next();
@@ -72,14 +67,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         permissions: userPermissions
       };
       
-      // Force session save and regenerate session ID for security
+      // Force session save
       await new Promise<void>((resolve, reject) => {
         req.session.save((err) => {
           if (err) {
             console.error("Session save error:", err);
             reject(err);
           } else {
-            console.log("Session saved successfully for user:", user.username);
             resolve();
           }
         });
@@ -124,8 +118,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   app.get("/api/auth/me", requireAuth, (req, res) => {
-    console.log("Auth check - Session ID:", req.sessionID);
-    console.log("Auth check - Session user:", req.session.user);
     res.json({ user: req.session.user });
   });
 

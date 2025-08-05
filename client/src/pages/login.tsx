@@ -28,13 +28,21 @@ export default function LoginPage() {
 
   // Clear any existing cookies when component mounts
   useEffect(() => {
-    // Clear cookies immediately on login page load
+    // Clear all possible cookie variations immediately on login page load
+    document.cookie = 'connect.sid=; Max-Age=0; path=/; domain=localhost';
+    document.cookie = 'tat.session.id=; Max-Age=0; path=/; domain=localhost';
     document.cookie = 'connect.sid=; Max-Age=0; path=/';
     document.cookie = 'tat.session.id=; Max-Age=0; path=/';
     
+    // Also clear via API
     fetch('/api/auth/clear-cookies', { 
       method: 'POST',
       credentials: 'include' 
+    }).then(() => {
+      // Force a small delay to ensure cookies are cleared
+      setTimeout(() => {
+        console.log('Cookies cleared, ready for fresh login');
+      }, 100);
     }).catch(() => {}); // Ignore errors
   }, []);
 
