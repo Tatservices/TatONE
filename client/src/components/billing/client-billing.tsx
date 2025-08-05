@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import InvoiceTemplate from "@/components/billing/invoice-template";
+import GSTInvoiceTemplate from "@/components/billing/gst-invoice-template";
 import BillingImport from "@/components/billing/billing-import";
 
 interface BillingRecord {
@@ -202,11 +203,22 @@ export default function ClientBilling() {
                 Generate Invoice
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
+            <DialogContent className="max-w-7xl max-h-[90vh] overflow-y-auto">
               <DialogHeader>
-                <DialogTitle>Invoice Template</DialogTitle>
+                <DialogTitle>Invoice Templates</DialogTitle>
               </DialogHeader>
-              <InvoiceTemplate invoice={sampleInvoice} />
+              <Tabs defaultValue="gst-invoice" className="w-full">
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="gst-invoice">GST Invoice Template</TabsTrigger>
+                  <TabsTrigger value="simple-invoice">Simple Invoice</TabsTrigger>
+                </TabsList>
+                <TabsContent value="gst-invoice" className="mt-6">
+                  <GSTInvoiceTemplate isEditable={true} />
+                </TabsContent>
+                <TabsContent value="simple-invoice" className="mt-6">
+                  <InvoiceTemplate invoice={sampleInvoice} />
+                </TabsContent>
+              </Tabs>
             </DialogContent>
           </Dialog>
           <Button 
