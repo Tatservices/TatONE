@@ -11,6 +11,7 @@ import multer from "multer";
 import { parseExcelFile, createExcelTemplate, validateExcelData } from "./excel-utils";
 import { ObjectStorageService } from "./objectStorage";
 import bcrypt from "bcryptjs";
+import { createSession, deleteSession, clearAllSessions, type AuthUser } from "./auth";
 
 // Authentication middleware
 function requireAuth(req: any, res: any, next: any) {
@@ -36,9 +37,6 @@ function requirePermission(permission: string) {
   };
 }
 
-// Get the auth store from the main module
-declare const authenticatedUsers: Map<string, any>;
-
 export async function registerRoutes(app: Express): Promise<Server> {
   // Authentication Routes
   app.post("/api/auth/login", async (req, res) => {
@@ -58,43 +56,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Update last login
       await storage.updateUserLastLogin(user.id);
       
-      // Create auth token
-      const authToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
+      // Create session
       const userPermissions = user.permissions && Array.isArray(user.permissions) 
         ? user.permissions 
         : ROLE_PERMISSIONS[user.role] || ROLE_PERMISSIONS.user;
       
-      // Store in auth map (access via global app context)
-      const app = req.app as any;
-      if (!app.authenticatedUsers) {
-        app.authenticatedUsers = new Map();
-      }
-      
-      app.authenticatedUsers.set(authToken, {
+      const authUser: AuthUser = {
         id: user.id,
         username: user.username,
         role: user.role,
-        permissions: userPermissions,
-        loginTime: Date.now()
-      });
+        permissions: userPermissions
+      };
       
-      // Set auth cookie
-      res.cookie('auth-token', authToken, {
+      const sessionId = createSession(authUser);
+      
+      // Set session cookie
+      res.cookie('sessionId', sessionId, {
         httpOnly: true,
         secure: false,
-        maxAge: 24 * 60 * 60 * 1000, // 24 hours
+        maxAge: 24 * 60 * 60 * 1000,
         sameSite: 'lax',
         path: '/'
       });
       
       res.json({ 
         message: "Login successful",
-        user: {
-          id: user.id,
-          username: user.username,
-          role: user.role,
-          permissions: userPermissions
-        }
+        user: authUser
       });
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -106,27 +93,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   app.post("/api/auth/logout", (req, res) => {
-    const authToken = req.headers.cookie?.split(';')
-      .find(c => c.trim().startsWith('auth-token='))
-      ?.split('=')[1];
+    const cookies = req.headers.cookie || '';
+    const sessionMatch = cookies.match(/sessionId=([^;]+)/);
+    const sessionId = sessionMatch ? sessionMatch[1] : null;
     
-    if (authToken) {
-      const app = req.app as any;
-      if (app.authenticatedUsers) {
-        app.authenticatedUsers.delete(authToken);
-      }
+    if (sessionId) {
+      deleteSession(sessionId);
     }
     
-    res.clearCookie('auth-token', { path: '/' });
+    res.clearCookie('sessionId', { path: '/' });
     res.json({ message: "Logout successful" });
   });
 
-  // Helper endpoint to clear all cookies (for debugging)
-  app.post("/api/auth/clear-cookies", (req, res) => {
+  // Helper endpoint to clear all cookies and sessions
+  app.post("/api/auth/clear-all", (req, res) => {
+    clearAllSessions();
+    res.clearCookie('sessionId', { path: '/' });
     res.clearCookie('auth-token', { path: '/' });
     res.clearCookie('connect.sid', { path: '/' });
-    res.clearCookie('tat.session.id', { path: '/' });
-    res.json({ message: "All cookies cleared" });
+    res.json({ message: "All sessions and cookies cleared" });
   });
   
   app.get("/api/auth/me", requireAuth, (req, res) => {

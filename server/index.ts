@@ -1,8 +1,8 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
-// Removed session dependencies - using JWT instead
 import { db } from "./db";
+import { getSession } from "./auth";
 
 // Extend Express Request type to include user
 declare global {
@@ -22,38 +22,18 @@ const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
-// Simple in-memory auth store (replace with JWT in production)
-const authenticatedUsers = new Map<string, {
-  id: string;
-  username: string;
-  role: string;
-  permissions: string[];
-  loginTime: number;
-}>();
-
-// Make auth store available to the app  
-app.authenticatedUsers = authenticatedUsers;
-
 // Auth middleware
 app.use((req, res, next) => {
-  // Check for auth token in cookies
-  const authToken = req.headers.cookie?.split(';')
-    .find(c => c.trim().startsWith('auth-token='))
-    ?.split('=')[1];
+  // Get session ID from cookies
+  const cookies = req.headers.cookie || '';
+  const sessionMatch = cookies.match(/sessionId=([^;]+)/);
+  const sessionId = sessionMatch ? sessionMatch[1] : null;
   
-  if (authToken && (app as any).authenticatedUsers.has(authToken)) {
-    const userData = (app as any).authenticatedUsers.get(authToken)!;
-    // Check if token is still valid (24 hours)
-    if (Date.now() - userData.loginTime < 24 * 60 * 60 * 1000) {
-      req.user = userData;
-    } else {
-      // Token expired
-      (app as any).authenticatedUsers.delete(authToken);
+  if (sessionId) {
+    const user = getSession(sessionId);
+    if (user) {
+      req.user = user;
     }
-  }
-  
-  if (req.path.includes('/auth/')) {
-    console.log(`Auth request: ${req.method} ${req.path} - User: ${req.user ? 'authenticated' : 'not authenticated'}`);
   }
   
   next();
