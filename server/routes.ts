@@ -54,15 +54,13 @@ function requirePermission(permission: string) {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Force serve bypass dashboard
-  const fs = await import('fs');
-  const path = await import('path');
+  // Completely remove all bypass routes - authentication is required
+  // Redirect any bypass attempts to main app
   app.get('/bypass-dashboard', (req, res) => {
-    const filePath = path.resolve(process.cwd(), 'bypass-dashboard.html');
-    res.sendFile(filePath);
+    res.redirect('/');
   });
 
-  // Authentication Routes
+  // Authentication Routes - NO BYPASS ALLOWED
   app.post("/api/auth/login", async (req, res) => {
     try {
       const validatedData = loginSchema.parse(req.body);

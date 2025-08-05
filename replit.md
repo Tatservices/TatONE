@@ -73,15 +73,18 @@ Key state management decisions:
 - **React Hook Form**: Handles form state with minimal re-renders
 - **Zod**: Runtime type validation and schema definition
 
-### Authentication & Authorization
-The system uses a comprehensive admin credential management system with PostgreSQL storage. Features include:
+### Authentication & Authorization (Updated Aug 5, 2025)
+The system uses a comprehensive JWT-based authentication system with PostgreSQL storage. Features include:
+- **JWT Token Authentication**: Secure token-based authentication with localStorage persistence
+- **Mandatory Login**: All routes require authentication - NO BYPASS ALLOWED
 - **Admin Management System**: Complete CRUD operations for user management at `/admin` route
 - **Role-based Access Control**: Admin, Manager, User, and Super Admin roles with specific permissions
 - **Secure Password Storage**: bcrypt password hashing with salt rounds
 - **Excel Integration**: Bulk user upload/download functionality with template generation
 - **User Operations**: Create, update, password change, and deactivation capabilities
 - **Default Demo Accounts**: Pre-configured admin/manager/user accounts with password "TATAdmin@2025!"
-- **Database Storage**: PostgreSQL-backed user storage with sessions table for future auth needs
+- **Database Storage**: PostgreSQL-backed user storage with proper session management
+- **Production Authentication**: System enforces login on production deployment
 
 #### Admin Management Features (Aug 5, 2025) - COMPLETED
 - **Complete User CRUD**: Full create, read, update, delete operations for admin users
