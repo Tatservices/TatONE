@@ -79,29 +79,39 @@ export default function LoginPage() {
 
   const loginMutation = useMutation({
     mutationFn: async (data: LoginForm) => {
+      console.log('Attempting login with:', data.username);
+      
       const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        credentials: "include",
         body: JSON.stringify(data),
       });
       
+      console.log('Login response status:', response.status);
+      
       if (!response.ok) {
         const errorData = await response.json();
+        console.error('Login failed:', errorData);
         throw new Error(errorData.message || "Login failed");
       }
       
-      return response.json();
+      const responseData = await response.json();
+      console.log('Login response data:', responseData);
+      return responseData;
     },
     onSuccess: (data) => {
-      console.log('Login successful, data:', data);
+      console.log('Login successful, processing data:', data);
       
       // Store token in localStorage
       if (data.token) {
+        console.log('Storing token in localStorage:', data.token.substring(0, 10) + '...');
         localStorage.setItem('auth-token', data.token);
         localStorage.setItem('user', JSON.stringify(data.user));
+        console.log('Token and user data stored successfully');
+      } else {
+        console.error('No token received in login response!');
       }
       
       toast({
@@ -109,8 +119,11 @@ export default function LoginPage() {
         description: `Welcome back, ${data.user.username}!`,
       });
       
-      // Redirect to dashboard
-      window.location.href = "/";
+      console.log('Redirecting to dashboard...');
+      // Add a small delay to ensure localStorage is written
+      setTimeout(() => {
+        window.location.href = "/";
+      }, 100);
     },
     onError: (error: Error) => {
       setError(error.message);

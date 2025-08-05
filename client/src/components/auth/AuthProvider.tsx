@@ -43,10 +43,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
     queryKey: ['auth', 'me'],
     queryFn: async () => {
       const token = localStorage.getItem('auth-token');
+      console.log('AuthProvider checking token:', token ? token.substring(0, 10) + '...' : 'NO TOKEN');
+      
       if (!token) {
+        console.log('No token found, user not authenticated');
         throw new Error('No token found');
       }
 
+      console.log('Making auth request with token...');
       const response = await fetch('/api/auth/me', {
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -54,7 +58,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
         }
       });
       
+      console.log('Auth response status:', response.status);
+      
       if (!response.ok) {
+        console.log('Token invalid, clearing localStorage');
         // Token invalid, clear localStorage
         localStorage.removeItem('auth-token');
         localStorage.removeItem('user');
@@ -62,6 +69,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
       
       const data = await response.json();
+      console.log('Auth successful, user data:', data.user?.username);
       return data;
     },
     retry: false,
