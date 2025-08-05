@@ -28,8 +28,8 @@ export const enquiries = pgTable("enquiries", {
   requirements: text("requirements"),
   status: text("status").notNull().default("pending"),
   followUpDate: timestamp("follow_up_date"),
-  createdAt: timestamp("created_at").default(sql`now()`),
-  updatedAt: timestamp("updated_at").default(sql`now()`),
+  createdAt: timestamp("created_at").notNull().default(sql`now()`),
+  updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
 });
 
 export const servicePartners = pgTable("service_partners", {
@@ -47,8 +47,8 @@ export const servicePartners = pgTable("service_partners", {
   rating: decimal("rating"),
   status: text("status").notNull().default("active"),
   documentPath: text("document_path"),
-  createdAt: timestamp("created_at").default(sql`now()`),
-  updatedAt: timestamp("updated_at").default(sql`now()`),
+  createdAt: timestamp("created_at").notNull().default(sql`now()`),
+  updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
 });
 
 export const activeClients = pgTable("active_clients", {
@@ -67,8 +67,8 @@ export const activeClients = pgTable("active_clients", {
   gstVerified: boolean("gst_verified").default(false),
   bankDetailsReceived: boolean("bank_details_received").default(false),
   description: text("description"),
-  createdAt: timestamp("created_at").default(sql`now()`),
-  updatedAt: timestamp("updated_at").default(sql`now()`),
+  createdAt: timestamp("created_at").notNull().default(sql`now()`),
+  updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
 });
 
 // Client Billing table
@@ -87,8 +87,8 @@ export const clientBilling = pgTable("client_billing", {
   taxRate: decimal("tax_rate").default("18"),
   taxAmount: decimal("tax_amount"),
   notes: text("notes"),
-  createdAt: timestamp("created_at").default(sql`now()`),
-  updatedAt: timestamp("updated_at").default(sql`now()`),
+  createdAt: timestamp("created_at").notNull().default(sql`now()`),
+  updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
 });
 
 // Vendor Billing table
@@ -105,8 +105,8 @@ export const vendorBilling = pgTable("vendor_billing", {
   description: text("description"),
   approvedBy: text("approved_by"),
   paidDate: timestamp("paid_date"),
-  createdAt: timestamp("created_at").default(sql`now()`),
-  updatedAt: timestamp("updated_at").default(sql`now()`),
+  createdAt: timestamp("created_at").notNull().default(sql`now()`),
+  updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
 });
 
 export const serviceTickets = pgTable("service_tickets", {
@@ -124,8 +124,8 @@ export const serviceTickets = pgTable("service_tickets", {
   priority: text("priority").notNull().default("medium"),
   status: text("status").notNull().default("open"),
   description: text("description"),
-  createdAt: timestamp("created_at").default(sql`now()`),
-  updatedAt: timestamp("updated_at").default(sql`now()`),
+  createdAt: timestamp("created_at").notNull().default(sql`now()`),
+  updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
 });
 
 export const carRentals = pgTable("car_rentals", {
@@ -144,8 +144,8 @@ export const carRentals = pgTable("car_rentals", {
   driverName: text("driver_name").notNull(),
   driverMobile: text("driver_mobile").notNull(),
   status: text("status").notNull().default("pending"),
-  createdAt: timestamp("created_at").default(sql`now()`),
-  updatedAt: timestamp("updated_at").default(sql`now()`),
+  createdAt: timestamp("created_at").notNull().default(sql`now()`),
+  updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
 });
 
 

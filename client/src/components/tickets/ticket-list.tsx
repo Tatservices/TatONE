@@ -187,6 +187,7 @@ export default function TicketList() {
 
   const calculateSLAStatus = (ticket: ServiceTicket) => {
     if (!ticket.slaDays && !ticket.slaHours) return null;
+    if (!ticket.createdAt) return null;
     
     const createdAt = new Date(ticket.createdAt);
     const now = new Date();
