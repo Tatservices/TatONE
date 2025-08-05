@@ -1,0 +1,61 @@
+The updates after Testing.
+1. Change the sub category as mentioned below
+
+🔧 Technical & Engineering Services
+Electrical Systems Management
+Power Generation Solutions
+HVAC Systems
+Fire Protection Systems
+Building Management Systems
+Water Treatment Solutions
+Renewable Energy Systems
+🛡 Security & Safety Services
+Integrated Security Solutions
+Risk Management
+Parking Management
+Visitor Management
+�� Facility Support Services
+Professional Housekeeping 
+Facade & Window Cleaning 
+Integrated Pest Management
+Landscaping & Horticulture 
+Waste Management
+� Corporate Transportation Services
+Employee Transportation 
+Executive Transport 
+Shuttle Services 
+Car Rental & Airport Transfer Services
+Event Transportation 
+Custom Travel Solutions
+⚙ Specialized Solutions
+Common Area Maintenance 
+Annual Maintenance Contracts 
+Planned Shutdowns 
+Inventory management and procurement of consumables
+Customer Relations Support - liaison services
+Event Management 
+🎁 Corporate Gifting Solutions
+Employee Welcome Packages
+Corporate Branding Solutions
+Sustainable Gift Options
+Client Appreciation Gifts 
+Seasonal Gifting Programs
+Custom Packaging Solutions
+
+2. Client Enquiries Management -  add service category has text issue, add is repeated twice. delete a text add
+
+2.1 Savi enquery is receiveinga error message - Error Failed to create enquiry
+
+3. Service Partners Management - form is not created or not showing 
+
+4. Active Clients -form is not created or not showing 
+5. Client Billing Management  - form is not created or not showing 
+6. Vendor Billing Management - - form is not created or not showing 
+7. Service Tickets Management - [plugin:runtime-error-plugin] A <Select.Item /> must have a value prop that is not an empty string. This is because the Select value can be set to an empty string to clear the selection and show the placeholder.
+Click outside, press Esc key, or fix the code to dismiss.
+You can also disable this overlay by setting server.hmr.overlay to false in vite.config.js.
+
+please check all once
+
+
+

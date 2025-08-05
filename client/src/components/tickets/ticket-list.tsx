@@ -313,7 +313,7 @@ export default function TicketList() {
                                   </SelectTrigger>
                                 </FormControl>
                                 <SelectContent>
-                                  <SelectItem value="">Unassigned</SelectItem>
+                                  <SelectItem value="unassigned">Unassigned</SelectItem>
                                   {partners?.map((partner) => (
                                     <SelectItem key={partner.id} value={partner.id}>
                                       {partner.companyName}

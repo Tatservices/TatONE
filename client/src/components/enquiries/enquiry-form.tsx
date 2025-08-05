@@ -95,9 +95,19 @@ export default function EnquiryForm() {
   };
 
   const onSubmit = (data: EnquiryFormData) => {
+    const validCategories = serviceCategories.filter(sc => sc.category && sc.subCategory);
+    if (validCategories.length === 0) {
+      toast({
+        title: "Error",
+        description: "Please select at least one complete service category",
+        variant: "destructive",
+      });
+      return;
+    }
+    
     createEnquiryMutation.mutate({
       ...data,
-      serviceCategories,
+      serviceCategories: validCategories,
       expectedBudget: data.expectedBudget ? parseFloat(data.expectedBudget).toString() : undefined,
     });
   };
@@ -345,7 +355,7 @@ export default function EnquiryForm() {
               className="mt-4 flex items-center tat-btn-success"
             >
               <span className="material-icons mr-2">add</span>
-              Add Service Category
+              Service Category
             </Button>
           </div>
 

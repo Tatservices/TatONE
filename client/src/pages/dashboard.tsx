@@ -7,7 +7,11 @@ import StatsCard from "@/components/dashboard/stats-card";
 import EnquiryForm from "@/components/enquiries/enquiry-form";
 import EnquiryList from "@/components/enquiries/enquiry-list";
 import PartnerGrid from "@/components/partners/partner-grid";
+import PartnerForm from "@/components/partners/partner-form";
 import ClientGrid from "@/components/clients/client-grid";
+import ClientForm from "@/components/clients/client-form";
+import ClientBilling from "@/components/billing/client-billing";
+import VendorBilling from "@/components/billing/vendor-billing";
 import TicketList from "@/components/tickets/ticket-list";
 import RentalForm from "@/components/rentals/rental-form";
 import RentalList from "@/components/rentals/rental-list";
@@ -139,6 +143,7 @@ export default function Dashboard() {
               <h2 className="text-2xl font-semibold text-gray-900 mb-2">Service Partners Management</h2>
               <p className="text-base text-gray-600">Manage your service partner network</p>
             </div>
+            <PartnerForm />
             <PartnerGrid />
           </div>
         );
@@ -150,6 +155,7 @@ export default function Dashboard() {
               <h2 className="text-2xl font-semibold text-gray-900 mb-2">Active Clients Management</h2>
               <p className="text-base text-gray-600">Manage active client relationships and contracts</p>
             </div>
+            <ClientForm />
             <ClientGrid />
           </div>
         );
@@ -161,11 +167,7 @@ export default function Dashboard() {
               <h2 className="text-2xl font-semibold text-gray-900 mb-2">Client Billing Management</h2>
               <p className="text-base text-gray-600">Manage client billing with automated calculations</p>
             </div>
-            <div className="tat-card p-8 text-center">
-              <FileText className="h-16 w-16 text-gray-400 mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">Client Billing Module</h3>
-              <p className="text-gray-600">Advanced billing management with automated calculations and reporting</p>
-            </div>
+            <ClientBilling />
           </div>
         );
 
@@ -176,11 +178,7 @@ export default function Dashboard() {
               <h2 className="text-2xl font-bold text-gray-900 mb-2">Vendor Billing Management</h2>
               <p className="text-gray-600">Track vendor billing and reconcile with client billing</p>
             </div>
-            <div className="tat-card p-8 text-center">
-              <CreditCard className="h-16 w-16 text-gray-400 mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">Vendor Billing Module</h3>
-              <p className="text-gray-600">Comprehensive vendor billing with integration to client billing calculations</p>
-            </div>
+            <VendorBilling />
           </div>
         );
 

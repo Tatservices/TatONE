@@ -14,39 +14,51 @@ export interface ServiceCategory {
 }
 
 export const SERVICE_CATEGORIES = {
-  "Technical Services": [
-    "HVAC Maintenance",
-    "Electrical Services",
-    "Plumbing Services",
-    "Generator Maintenance"
+  "🔧 Technical & Engineering Services": [
+    "Electrical Systems Management",
+    "Power Generation Solutions",
+    "HVAC Systems",
+    "Fire Protection Systems",
+    "Building Management Systems",
+    "Water Treatment Solutions",
+    "Renewable Energy Systems"
   ],
-  "Soft & Support Services": [
-    "Cleaning Services",
-    "Housekeeping",
-    "Pantry Services",
-    "Reception Services"
+  "🛡 Security & Safety Services": [
+    "Integrated Security Solutions",
+    "Risk Management",
+    "Parking Management",
+    "Visitor Management"
   ],
-  "Safety & Security": [
-    "Security Guards",
-    "CCTV Monitoring",
-    "Fire Safety",
-    "Access Control"
-  ],
-  "Specialized Services": [
-    "Event Management",
-    "Landscaping",
-    "Pest Control",
+  "🧹 Facility Support Services": [
+    "Professional Housekeeping",
+    "Facade & Window Cleaning",
+    "Integrated Pest Management",
+    "Landscaping & Horticulture",
     "Waste Management"
   ],
-  "Corporate Transport": [
-    "Employee Transport",
+  "🚗 Corporate Transportation Services": [
+    "Employee Transportation",
     "Executive Transport",
-    "Logistics Services"
+    "Shuttle Services",
+    "Car Rental & Airport Transfer Services",
+    "Event Transportation",
+    "Custom Travel Solutions"
   ],
-  "Corporate Gifting": [
-    "Promotional Items",
-    "Festival Gifts",
-    "Corporate Branding"
+  "⚙ Specialized Solutions": [
+    "Common Area Maintenance",
+    "Annual Maintenance Contracts",
+    "Planned Shutdowns",
+    "Inventory management and procurement of consumables",
+    "Customer Relations Support - liaison services",
+    "Event Management"
+  ],
+  "🎁 Corporate Gifting Solutions": [
+    "Employee Welcome Packages",
+    "Corporate Branding Solutions",
+    "Sustainable Gift Options",
+    "Client Appreciation Gifts",
+    "Seasonal Gifting Programs",
+    "Custom Packaging Solutions"
   ]
 } as const;
 
