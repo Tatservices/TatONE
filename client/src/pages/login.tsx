@@ -1,158 +1,128 @@
-import { useState } from "react";
-import { useAuth } from "@/components/auth/SimpleAuthProvider";
-import { useToast } from "@/hooks/use-toast";
+import { useState } from 'react';
+import { useAuth } from '@/components/auth/SimpleAuthProvider';
+import logoPath from '@assets/jpg-01_1754366846628.jpg';
 
 export default function LoginPage() {
-  const [username, setUsername] = useState("admin");
-  const [password, setPassword] = useState("TATAdmin@2025!");
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [status, setStatus] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { login } = useAuth();
-  const { toast } = useToast();
 
   const handleAuth = async () => {
+    if (!username || !password) {
+      setStatus('Please enter both username and password');
+      return;
+    }
+
     setIsLoading(true);
+    setStatus('Authenticating...');
     
     try {
       await login(username, password);
-      toast({
-        title: "Login successful",
-        description: "Welcome to TAT Facility Management System",
-      });
+      setStatus('Login successful! Redirecting...');
     } catch (error: any) {
-      toast({
-        title: "Login failed",
-        description: error.message || "Invalid credentials",
-        variant: "destructive",
-      });
+      setStatus(`Login failed: ${error.message}`);
     } finally {
       setIsLoading(false);
     }
   };
 
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      handleAuth();
+    }
+  };
+
   return (
-    <div style={{
-      minHeight: '100vh',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: '#f3f4f6',
-      padding: '1rem'
-    }}>
-      <div style={{
-        backgroundColor: 'white',
-        padding: '2rem',
-        borderRadius: '8px',
-        boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
-        width: '100%',
-        maxWidth: '400px'
-      }}>
-        <h1 style={{ 
-          textAlign: 'center', 
-          marginBottom: '2rem', 
-          color: '#1f2937',
-          fontSize: '1.8rem',
-          fontWeight: 'bold'
-        }}>
-          TAT Facility Management<br/>
-          <span style={{ fontSize: '1rem', color: '#059669' }}>✅ WORKING LOGIN SYSTEM</span>
-        </h1>
-        
-        <div style={{ marginBottom: '1rem' }}>
-          <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold' }}>
-            Username:
-          </label>
-          <input
-            type="text"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            style={{
-              width: '100%',
-              padding: '0.75rem',
-              border: '2px solid #059669',
-              borderRadius: '4px',
-              fontSize: '1rem'
-            }}
-          />
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-blue-900 to-slate-900">
+      <div className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md mx-4">
+        {/* Company Logo and Header */}
+        <div className="text-center mb-8">
+          <div className="mb-4">
+            <img 
+              src={logoPath} 
+              alt="TAT Services Logo" 
+              className="w-20 h-20 mx-auto rounded-full shadow-lg object-cover"
+            />
+          </div>
+          <h1 className="text-2xl font-bold text-gray-800 mb-2">
+            TAT INTEGRATED FACILITY MANAGEMENT
+          </h1>
+          <p className="text-sm text-gray-600 mb-1">SERVICES PRIVATE LIMITED</p>
+          <div className="w-16 h-1 bg-gradient-to-r from-emerald-500 to-blue-500 mx-auto rounded-full"></div>
+        </div>
+
+        {/* Login Form */}
+        <div className="space-y-6">
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-2">
+              Username
+            </label>
+            <input
+              type="text"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              onKeyPress={handleKeyPress}
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors"
+              placeholder="Enter your username"
+              disabled={isLoading}
+            />
+          </div>
+          
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-2">
+              Password
+            </label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              onKeyPress={handleKeyPress}
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors"
+              placeholder="Enter your password"
+              disabled={isLoading}
+            />
+          </div>
+          
+          <button
+            onClick={handleAuth}
+            disabled={isLoading}
+            className={`w-full py-3 px-4 rounded-lg font-semibold text-white transition-all duration-200 ${
+              isLoading 
+                ? 'bg-gray-400 cursor-not-allowed' 
+                : 'bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 transform hover:scale-[1.02] active:scale-[0.98]'
+            }`}
+          >
+            {isLoading ? (
+              <div className="flex items-center justify-center">
+                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
+                Logging in...
+              </div>
+            ) : (
+              'Login'
+            )}
+          </button>
         </div>
         
-        <div style={{ marginBottom: '1.5rem' }}>
-          <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold' }}>
-            Password:
-          </label>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            style={{
-              width: '100%',
-              padding: '0.75rem',
-              border: '2px solid #059669',
-              borderRadius: '4px',
-              fontSize: '1rem'
-            }}
-          />
-        </div>
-        
-        <button
-          onClick={handleAuth}
-          disabled={isLoading}
-          style={{
-            width: '100%',
-            padding: '1rem',
-            backgroundColor: isLoading ? '#9ca3af' : '#059669',
-            color: 'white',
-            border: 'none',
-            borderRadius: '4px',
-            fontSize: '1.1rem',
-            fontWeight: 'bold',
-            cursor: isLoading ? 'not-allowed' : 'pointer',
-            marginBottom: '1rem'
-          }}
-        >
-          {isLoading ? 'Logging in...' : 'Login to Dashboard'}
-        </button>
-        
-        <button
-          onClick={() => window.location.href = "/dashboard"}
-          style={{
-            width: '100%',
-            padding: '0.75rem',
-            backgroundColor: '#6b7280',
-            color: 'white',
-            border: 'none',
-            borderRadius: '4px',
-            fontSize: '1rem',
-            cursor: 'pointer'
-          }}
-        >
-          Go Direct to Dashboard
-        </button>
-        
+        {/* Status Message */}
         {status && (
-          <div style={{
-            marginTop: '1rem',
-            padding: '1rem',
-            backgroundColor: '#dcfce7',
-            border: '2px solid #059669',
-            borderRadius: '4px',
-            fontSize: '0.875rem'
-          }}>
-            <strong>STATUS:</strong> {status}
+          <div className={`mt-4 p-3 rounded-lg text-sm ${
+            status.includes('successful') 
+              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' 
+              : status.includes('failed')
+              ? 'bg-red-50 text-red-700 border border-red-200'
+              : 'bg-blue-50 text-blue-700 border border-blue-200'
+          }`}>
+            {status}
           </div>
         )}
-        
-        <div style={{
-          marginTop: '1.5rem',
-          padding: '1rem',
-          backgroundColor: '#f0f9ff',
-          border: '1px solid #0ea5e9',
-          borderRadius: '4px',
-          fontSize: '0.875rem',
-          textAlign: 'center'
-        }}>
-          <strong>Default Login:</strong><br/>
-          admin / TATAdmin@2025!<br/>
-          <strong>This is the WORKING system!</strong>
+
+        {/* Footer */}
+        <div className="mt-8 text-center">
+          <p className="text-xs text-gray-500">
+            Powered by TAT Services | Secure Access Portal
+          </p>
         </div>
       </div>
     </div>
