@@ -51,40 +51,8 @@ Call for any support or information on 9886852952`;
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <div className="tat-card">
-        <div className="px-6 py-4 border-b border-gray-200">
-          <h3 className="text-lg font-medium text-gray-900">Customer Message Preview</h3>
-        </div>
-        <div className="p-6">
-          <div className="bg-gray-50 rounded-lg p-4 text-sm font-mono whitespace-pre-line">
-            {customerMessageTemplate}
-          </div>
-          <Button
-            onClick={() => handleCopyTemplate(customerMessageTemplate, "Customer message")}
-            className="mt-4 w-full tat-btn-success"
-          >
-            Copy Customer Message Template
-          </Button>
-        </div>
-      </div>
-
-      <div className="tat-card">
-        <div className="px-6 py-4 border-b border-gray-200">
-          <h3 className="text-lg font-medium text-gray-900">Driver Message Preview</h3>
-        </div>
-        <div className="p-6">
-          <div className="bg-gray-50 rounded-lg p-4 text-sm font-mono whitespace-pre-line">
-            {driverMessageTemplate}
-          </div>
-          <Button
-            onClick={() => handleCopyTemplate(driverMessageTemplate, "Driver message")}
-            className="mt-4 w-full bg-blue-500 hover:bg-blue-600 text-white"
-          >
-            Copy Driver Message Template
-          </Button>
-        </div>
-      </div>
+    <div className="text-center py-8">
+      <p className="text-gray-500">Message preview boxes have been removed. Use the Generate Message buttons in the booking form to copy messages with actual data.</p>
     </div>
   );
 }

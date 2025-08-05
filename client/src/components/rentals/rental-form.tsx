@@ -10,7 +10,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { generateCustomerMessage, generateDriverMessage, copyToClipboard } from "@/lib/utils";
-import { VEHICLE_TYPES, BOOKING_TYPES } from "@/types";
+import { VEHICLE_TYPES, BOOKING_TYPES, AC_OPTIONS } from "@/types";
+import { CarRental } from "@shared/schema";
 
 const rentalSchema = z.object({
   bookingId: z.string().min(1, "Booking ID is required"),
@@ -20,6 +21,7 @@ const rentalSchema = z.object({
   bookingType: z.enum(BOOKING_TYPES),
   dateTime: z.string().min(1, "Date & time is required"),
   vehicleType: z.enum(VEHICLE_TYPES),
+  acOption: z.enum(AC_OPTIONS),
   vehicleRegNo: z.string().min(1, "Vehicle registration number is required"),
   pickupLocation: z.string().min(1, "Pickup location is required"),
   dropLocation: z.string().min(1, "Drop location is required"),
@@ -29,33 +31,44 @@ const rentalSchema = z.object({
 
 type RentalFormData = z.infer<typeof rentalSchema>;
 
-export default function RentalForm() {
+interface RentalFormProps {
+  editingRental?: CarRental | null;
+  onCancel?: () => void;
+}
+
+export default function RentalForm({ editingRental, onCancel }: RentalFormProps) {
   const [currentBookingId, setCurrentBookingId] = useState("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const isEditing = !!editingRental;
 
   const form = useForm<RentalFormData>({
     resolver: zodResolver(rentalSchema),
     defaultValues: {
-      bookingId: "",
-      companyName: "",
-      customerName: "",
-      customerPhone: "",
-      bookingType: "Hourly 4hrs-40kms",
-      dateTime: "",
-      vehicleType: "sedan",
-      vehicleRegNo: "",
-      pickupLocation: "",
-      dropLocation: "",
-      driverName: "",
-      driverMobile: "",
+      bookingId: editingRental?.bookingId || "",
+      companyName: editingRental?.companyName || "",
+      customerName: editingRental?.customerName || "",
+      customerPhone: editingRental?.customerPhone || "",
+      bookingType: editingRental?.bookingType || "Hourly 4hrs-40kms",
+      dateTime: editingRental?.dateTime || "",
+      vehicleType: editingRental?.vehicleType || "Hatchback",
+      acOption: editingRental?.acOption || "AC",
+      vehicleRegNo: editingRental?.vehicleRegNo || "",
+      pickupLocation: editingRental?.pickupLocation || "",
+      dropLocation: editingRental?.dropLocation || "",
+      driverName: editingRental?.driverName || "",
+      driverMobile: editingRental?.driverMobile || "",
     },
   });
 
-  // Generate booking ID on component mount
+  // Generate booking ID on component mount (only for new bookings)
   useEffect(() => {
-    generateNewBookingId();
-  }, []);
+    if (!isEditing) {
+      generateNewBookingId();
+    } else {
+      setCurrentBookingId(editingRental?.bookingId || "");
+    }
+  }, [isEditing, editingRental]);
 
   const generateNewBookingId = async (bookingType = 'Hourly') => {
     try {
@@ -79,7 +92,9 @@ export default function RentalForm() {
 
   const createRentalMutation = useMutation({
     mutationFn: async (data: RentalFormData) => {
-      const response = await apiRequest("POST", "/api/car-rentals", {
+      const url = isEditing ? `/api/car-rentals/${editingRental?.id}` : "/api/car-rentals";
+      const method = isEditing ? "PUT" : "POST";
+      const response = await apiRequest(method, url, {
         ...data,
         dateTime: data.dateTime,
       });
@@ -88,30 +103,36 @@ export default function RentalForm() {
     onSuccess: () => {
       toast({
         title: "Success",
-        description: "Car rental booking created successfully",
+        description: `Car rental booking ${isEditing ? 'updated' : 'created'} successfully`,
       });
       queryClient.invalidateQueries({ queryKey: ["/api/car-rentals"] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
-      form.reset({
-        bookingId: "",
-        companyName: "",
-        customerName: "",
-        customerPhone: "",
-        bookingType: "Hourly 4hrs-40kms",
-        dateTime: "",
-        vehicleType: "sedan",
-        vehicleRegNo: "",
-        pickupLocation: "",
-        dropLocation: "",
-        driverName: "",
-        driverMobile: "",
-      });
-      generateNewBookingId();
+      
+      if (isEditing) {
+        onCancel?.();
+      } else {
+        form.reset({
+          bookingId: "",
+          companyName: "",
+          customerName: "",
+          customerPhone: "",
+          bookingType: "Hourly 4hrs-40kms",
+          dateTime: "",
+          vehicleType: "Hatchback",
+          acOption: "AC",
+          vehicleRegNo: "",
+          pickupLocation: "",
+          dropLocation: "",
+          driverName: "",
+          driverMobile: "",
+        });
+        generateNewBookingId();
+      }
     },
     onError: () => {
       toast({
         title: "Error",
-        description: "Failed to create car rental booking",
+        description: `Failed to ${isEditing ? 'update' : 'create'} car rental booking`,
         variant: "destructive",
       });
     },
@@ -199,7 +220,7 @@ export default function RentalForm() {
   return (
     <div className="tat-card">
       <div className="px-6 py-4 border-b border-gray-200">
-        <h3 className="text-lg font-medium text-gray-900">New Booking</h3>
+        <h3 className="text-lg font-medium text-gray-900">{isEditing ? 'Edit Booking' : 'New Booking'}</h3>
       </div>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="p-6 space-y-6">
@@ -316,7 +337,31 @@ export default function RentalForm() {
                     <SelectContent>
                       {VEHICLE_TYPES.map((type) => (
                         <SelectItem key={type} value={type}>
-                          {type.charAt(0).toUpperCase() + type.slice(1).replace('-', ' ')}
+                          {type}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="acOption"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>AC Option</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger className="tat-form-input">
+                        <SelectValue placeholder="Select AC Option" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {AC_OPTIONS.map((option) => (
+                        <SelectItem key={option} value={option}>
+                          {option}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -419,11 +464,11 @@ export default function RentalForm() {
               </Button>
             </div>
             <div className="flex space-x-3">
-              <Button type="button" variant="outline" onClick={() => form.reset()}>
+              <Button type="button" variant="outline" onClick={onCancel || (() => form.reset())}>
                 Cancel
               </Button>
               <Button type="submit" className="tat-btn-primary" disabled={createRentalMutation.isPending}>
-                {createRentalMutation.isPending ? "Saving..." : "Save Booking"}
+                {createRentalMutation.isPending ? "Saving..." : isEditing ? "Update Booking" : "Save Booking"}
               </Button>
             </div>
           </div>

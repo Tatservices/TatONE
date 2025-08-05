@@ -132,6 +132,7 @@ export const carRentals = pgTable("car_rentals", {
   bookingType: text("booking_type").notNull(),
   dateTime: text("date_time").notNull(),
   vehicleType: text("vehicle_type").notNull(),
+  acOption: text("ac_option").notNull(),
   vehicleRegNo: text("vehicle_reg_no").notNull(),
   pickupLocation: text("pickup_location").notNull(),
   dropLocation: text("drop_location").notNull(),

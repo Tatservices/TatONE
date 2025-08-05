@@ -22,6 +22,7 @@ import { TrendingUp, Users, Building2, FileText, DollarSign, CreditCard } from "
 
 export default function Dashboard() {
   const [activeTab, setActiveTab] = useState("dashboard");
+  const [editingRental, setEditingRental] = useState<any>(null);
 
   const { data: stats, isLoading: statsLoading } = useQuery<DashboardStats>({
     queryKey: ["/api/dashboard/stats"],
@@ -200,9 +201,12 @@ export default function Dashboard() {
               <h2 className="text-2xl font-bold text-gray-900 mb-2">Car Rental Bookings</h2>
               <p className="text-gray-600">Manage car rental bookings with automated messaging</p>
             </div>
-            <RentalForm />
+            <RentalForm 
+              editingRental={editingRental} 
+              onCancel={() => setEditingRental(null)} 
+            />
             <MessageTemplates />
-            <RentalList />
+            <RentalList onEdit={setEditingRental} />
           </div>
         );
 

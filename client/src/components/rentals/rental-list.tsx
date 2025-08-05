@@ -8,7 +8,11 @@ import { apiRequest } from "@/lib/queryClient";
 import { formatDateTime, getStatusColor, generateCustomerMessage, generateDriverMessage, copyToClipboard } from "@/lib/utils";
 import { CarRental } from "@shared/schema";
 
-export default function RentalList() {
+interface RentalListProps {
+  onEdit?: (rental: CarRental) => void;
+}
+
+export default function RentalList({ onEdit }: RentalListProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -158,7 +162,7 @@ export default function RentalList() {
                     <div className="text-gray-500">{rental.bookingType.charAt(0).toUpperCase() + rental.bookingType.slice(1).replace('-', ' ')}</div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    <div>{rental.vehicleType.charAt(0).toUpperCase() + rental.vehicleType.slice(1)}</div>
+                    <div>{rental.vehicleType} ({rental.acOption || 'AC'})</div>
                     <div className="text-gray-500">{rental.vehicleRegNo}</div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
@@ -171,7 +175,7 @@ export default function RentalList() {
                     </Badge>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                    <Button size="sm" variant="outline" title="Edit">
+                    <Button size="sm" variant="outline" title="Edit" onClick={() => onEdit?.(rental)}>
                       <span className="material-icons">edit</span>
                     </Button>
                     <Button
