@@ -38,11 +38,11 @@ function requirePermission(permission: string) {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Force serve the working login page (must be before other routes)
+  // Force serve bypass dashboard
   const fs = await import('fs');
   const path = await import('path');
-  app.get('/login', (req, res) => {
-    res.sendFile(path.resolve(__dirname, 'force-login.html'));
+  app.get('/bypass-dashboard', (req, res) => {
+    res.sendFile(path.resolve(__dirname, '../bypass-dashboard.html'));
   });
 
   // Authentication Routes
