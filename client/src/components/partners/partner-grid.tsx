@@ -76,7 +76,7 @@ export default function PartnerGrid() {
           </div>
           <Button className="mt-4 sm:mt-0 flex items-center tat-btn-primary">
             <span className="material-icons mr-2">add</span>
-            Add Partner
+            Partner
           </Button>
         </div>
       </div>
@@ -100,7 +100,7 @@ export default function PartnerGrid() {
                   {partner.status.charAt(0).toUpperCase() + partner.status.slice(1)}
                 </Badge>
               </div>
-              <h3 className="text-lg font-medium text-gray-900 mb-2">{partner.companyName}</h3>
+              <h3 className="text-base font-medium text-gray-900 mb-2">{partner.companyName}</h3>
               <p className="text-sm text-gray-600 mb-4">
                 {Array.isArray(partner.serviceCategories) &&
                   partner.serviceCategories.map((service: any) => service.category).join(", ")}

@@ -4,7 +4,9 @@ import { Search, FileText, Download, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
+import InvoiceTemplate from "@/components/billing/invoice-template";
 
 interface BillingRecord {
   id: number;
@@ -19,9 +21,40 @@ interface BillingRecord {
 
 export default function ClientBilling() {
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedInvoice, setSelectedInvoice] = useState<any>(null);
   const { toast } = useToast();
 
   // Mock data - in real app this would come from API
+  // Sample invoice template data
+  const sampleInvoice = {
+    invoiceNumber: 'INV-2024-001',
+    clientName: 'Tech Solutions Pvt Ltd',
+    clientAddress: '456 Business District, Whitefield, Bangalore - 560066',
+    clientGST: '29ABCDE1234F1Z5',
+    clientPAN: 'ABCDE1234F',
+    issueDate: '2024-01-15',
+    dueDate: '2024-02-15',
+    items: [
+      {
+        description: 'Facility Management Services - January 2024',
+        quantity: 1,
+        rate: 100000,
+        amount: 100000
+      },
+      {
+        description: 'Technical Support Services',
+        quantity: 25,
+        rate: 800,
+        amount: 20000
+      }
+    ],
+    subtotal: 120000,
+    taxRate: 18,
+    taxAmount: 21600,
+    total: 141600,
+    status: 'paid' as const
+  };
+
   const mockBillingData: BillingRecord[] = [
     {
       id: 1,
@@ -156,18 +189,20 @@ export default function ClientBilling() {
           />
         </div>
         <div className="flex space-x-2">
-          <Button 
-            className="tat-btn-success"
-            onClick={() => {
-              toast({
-                title: "Invoice Generated",
-                description: "New invoice has been generated successfully",
-              });
-            }}
-          >
-            <FileText className="h-4 w-4 mr-2" />
-            Generate Invoice
-          </Button>
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button className="tat-btn-success">
+                <FileText className="h-4 w-4 mr-2" />
+                Generate Invoice
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>Invoice Template</DialogTitle>
+              </DialogHeader>
+              <InvoiceTemplate invoice={sampleInvoice} />
+            </DialogContent>
+          </Dialog>
           <Button variant="outline">
             <Download className="h-4 w-4 mr-2" />
             Export Report
@@ -237,19 +272,25 @@ export default function ClientBilling() {
                       </Badge>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                      <Button 
-                        size="sm" 
-                        variant="outline" 
-                        title="View"
-                        onClick={() => {
-                          toast({
-                            title: "Invoice Details",
-                            description: `Viewing invoice ${record.invoiceNumber}`,
-                          });
-                        }}
-                      >
-                        <Eye className="h-4 w-4" />
-                      </Button>
+                      <Dialog>
+                        <DialogTrigger asChild>
+                          <Button size="sm" variant="outline" title="View">
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
+                          <DialogHeader>
+                            <DialogTitle>Invoice {record.invoiceNumber}</DialogTitle>
+                          </DialogHeader>
+                          <InvoiceTemplate invoice={{
+                            ...sampleInvoice,
+                            invoiceNumber: record.invoiceNumber,
+                            clientName: record.clientName,
+                            total: record.amount,
+                            status: record.status
+                          }} />
+                        </DialogContent>
+                      </Dialog>
                       <Button 
                         size="sm" 
                         className="tat-btn-success" 

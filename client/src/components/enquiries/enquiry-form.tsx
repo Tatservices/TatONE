@@ -47,6 +47,16 @@ export default function EnquiryForm() {
     resolver: zodResolver(enquirySchema),
     defaultValues: {
       date: new Date().toISOString().split('T')[0],
+      companyName: "",
+      contactPerson: "",
+      phone: "",
+      email: "",
+      address: "",
+      state: "",
+      city: "",
+      pinCode: "",
+      expectedBudget: "",
+      requirements: "",
       status: "pending",
       serviceCategories: [{ category: "", subCategory: "" }],
     },
@@ -78,12 +88,16 @@ export default function EnquiryForm() {
   });
 
   const addServiceCategory = () => {
-    setServiceCategories([...serviceCategories, { category: "", subCategory: "" }]);
+    const updated = [...serviceCategories, { category: "", subCategory: "" }];
+    setServiceCategories(updated);
+    form.setValue("serviceCategories", updated);
   };
 
   const removeServiceCategory = (index: number) => {
     if (serviceCategories.length > 1) {
-      setServiceCategories(serviceCategories.filter((_, i) => i !== index));
+      const updated = serviceCategories.filter((_, i) => i !== index);
+      setServiceCategories(updated);
+      form.setValue("serviceCategories", updated);
     }
   };
 
@@ -355,7 +369,7 @@ export default function EnquiryForm() {
               className="mt-4 flex items-center tat-btn-success"
             >
               <span className="material-icons mr-2">add</span>
-              Service Category
+              Add Service Category
             </Button>
           </div>
 
