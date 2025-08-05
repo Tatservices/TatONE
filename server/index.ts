@@ -2,7 +2,7 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { db } from "./db";
-import { getSession } from "./auth";
+import { validateAuthToken } from "./token-auth";
 
 // Extend Express Request type to include user
 declare global {
@@ -24,13 +24,14 @@ app.use(express.urlencoded({ extended: false }));
 
 // Auth middleware
 app.use((req, res, next) => {
-  // Get session ID from cookies
-  const cookies = req.headers.cookie || '';
-  const sessionMatch = cookies.match(/sessionId=([^;]+)/);
-  const sessionId = sessionMatch ? sessionMatch[1] : null;
+  // Get token from Authorization header or query param
+  const authHeader = req.headers.authorization;
+  const token = authHeader?.startsWith('Bearer ') 
+    ? authHeader.substring(7)
+    : req.query.token as string;
   
-  if (sessionId) {
-    const user = getSession(sessionId);
+  if (token) {
+    const user = validateAuthToken(token);
     if (user) {
       req.user = user;
     }

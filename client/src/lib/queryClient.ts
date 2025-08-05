@@ -12,12 +12,24 @@ export async function apiRequest(
   url: string,
   data?: unknown | undefined,
 ): Promise<Response> {
+  const token = localStorage.getItem('auth-token');
+  
+  const headers: Record<string, string> = {};
+  if (data) headers["Content-Type"] = "application/json";
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+  
   const res = await fetch(url, {
     method,
-    headers: data ? { "Content-Type": "application/json" } : {},
+    headers,
     body: data ? JSON.stringify(data) : undefined,
-    credentials: "include",
   });
+
+  // If unauthorized and we have a token, clear it
+  if (res.status === 401 && token) {
+    localStorage.removeItem('auth-token');
+    localStorage.removeItem('user');
+    window.location.href = '/login';
+  }
 
   await throwIfResNotOk(res);
   return res;
@@ -29,12 +41,21 @@ export const getQueryFn: <T>(options: {
 }) => QueryFunction<T> =
   ({ on401: unauthorizedBehavior }) =>
   async ({ queryKey }) => {
+    const token = localStorage.getItem('auth-token');
+    
     const res = await fetch(queryKey.join("/") as string, {
-      credentials: "include",
+      headers: token ? { "Authorization": `Bearer ${token}` } : {}
     });
 
     if (unauthorizedBehavior === "returnNull" && res.status === 401) {
       return null;
+    }
+
+    // If unauthorized and we have a token, clear it
+    if (res.status === 401 && token) {
+      localStorage.removeItem('auth-token');
+      localStorage.removeItem('user');
+      window.location.href = '/login';
     }
 
     await throwIfResNotOk(res);

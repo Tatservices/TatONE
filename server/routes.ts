@@ -11,7 +11,7 @@ import multer from "multer";
 import { parseExcelFile, createExcelTemplate, validateExcelData } from "./excel-utils";
 import { ObjectStorageService } from "./objectStorage";
 import bcrypt from "bcryptjs";
-import { createSession, deleteSession, clearAllSessions, type AuthUser } from "./auth";
+import { generateAuthToken, validateAuthToken, revokeAuthToken, clearAllTokens, type TokenUser } from "./token-auth";
 
 // Authentication middleware
 function requireAuth(req: any, res: any, next: any) {
@@ -56,32 +56,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Update last login
       await storage.updateUserLastLogin(user.id);
       
-      // Create session
+      // Create token
       const userPermissions = user.permissions && Array.isArray(user.permissions) 
         ? user.permissions 
         : ROLE_PERMISSIONS[user.role] || ROLE_PERMISSIONS.user;
       
-      const authUser: AuthUser = {
+      const tokenUser: TokenUser = {
         id: user.id,
         username: user.username,
         role: user.role,
         permissions: userPermissions
       };
       
-      const sessionId = createSession(authUser);
-      
-      // Set session cookie
-      res.cookie('sessionId', sessionId, {
-        httpOnly: true,
-        secure: false,
-        maxAge: 24 * 60 * 60 * 1000,
-        sameSite: 'lax',
-        path: '/'
-      });
+      const authToken = generateAuthToken(tokenUser);
       
       res.json({ 
         message: "Login successful",
-        user: authUser
+        user: tokenUser,
+        token: authToken
       });
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -93,25 +85,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   app.post("/api/auth/logout", (req, res) => {
-    const cookies = req.headers.cookie || '';
-    const sessionMatch = cookies.match(/sessionId=([^;]+)/);
-    const sessionId = sessionMatch ? sessionMatch[1] : null;
+    const authHeader = req.headers.authorization;
+    const token = authHeader?.startsWith('Bearer ') 
+      ? authHeader.substring(7)
+      : req.body.token;
     
-    if (sessionId) {
-      deleteSession(sessionId);
+    if (token) {
+      revokeAuthToken(token);
     }
     
-    res.clearCookie('sessionId', { path: '/' });
     res.json({ message: "Logout successful" });
   });
 
-  // Helper endpoint to clear all cookies and sessions
+  // Helper endpoint to clear all tokens
   app.post("/api/auth/clear-all", (req, res) => {
-    clearAllSessions();
-    res.clearCookie('sessionId', { path: '/' });
-    res.clearCookie('auth-token', { path: '/' });
-    res.clearCookie('connect.sid', { path: '/' });
-    res.json({ message: "All sessions and cookies cleared" });
+    clearAllTokens();
+    res.json({ message: "All tokens cleared" });
   });
   
   app.get("/api/auth/me", requireAuth, (req, res) => {

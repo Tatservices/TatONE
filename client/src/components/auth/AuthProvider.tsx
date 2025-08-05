@@ -42,38 +42,53 @@ export function AuthProvider({ children }: AuthProviderProps) {
   } = useQuery({
     queryKey: ['auth', 'me'],
     queryFn: async () => {
-      console.log('Checking authentication status...');
+      const token = localStorage.getItem('auth-token');
+      if (!token) {
+        throw new Error('No token found');
+      }
+
       const response = await fetch('/api/auth/me', {
-        credentials: 'include',
         headers: {
+          'Authorization': `Bearer ${token}`,
           'Cache-Control': 'no-cache'
         }
       });
-      console.log('Auth response status:', response.status);
+      
       if (!response.ok) {
-        console.log('Authentication failed:', response.statusText);
+        // Token invalid, clear localStorage
+        localStorage.removeItem('auth-token');
+        localStorage.removeItem('user');
         throw new Error('Not authenticated');
       }
+      
       const data = await response.json();
-      console.log('Auth data received:', data);
       return data;
     },
     retry: false,
     refetchOnWindowFocus: false,
-    staleTime: 0, // Always check fresh
-    gcTime: 0 // Don't cache
+    staleTime: 0,
+    gcTime: 0
   });
 
   const logoutMutation = useMutation({
     mutationFn: async () => {
-      const response = await fetch('/api/auth/logout', {
-        method: 'POST',
-        credentials: 'include',
-      });
-      if (!response.ok) {
-        throw new Error('Logout failed');
+      const token = localStorage.getItem('auth-token');
+      if (token) {
+        await fetch('/api/auth/logout', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ token })
+        });
       }
-      return response.json();
+      
+      // Clear localStorage
+      localStorage.removeItem('auth-token');
+      localStorage.removeItem('user');
+      
+      return { message: 'Logged out' };
     },
     onSuccess: () => {
       queryClient.clear();
