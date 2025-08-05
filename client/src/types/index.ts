@@ -137,3 +137,10 @@ export const TICKET_STATUSES = [
   "resolved",
   "closed"
 ] as const;
+
+export const RENTAL_STATUSES = [
+  "pending",
+  "assigned", 
+  "confirmed",
+  "cancelled"
+] as const;

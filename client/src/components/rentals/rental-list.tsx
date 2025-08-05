@@ -3,10 +3,12 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { formatDateTime, getStatusColor, generateCustomerMessage, generateDriverMessage, copyToClipboard } from "@/lib/utils";
 import { CarRental } from "@shared/schema";
+import { RENTAL_STATUSES } from "@/types";
 
 interface RentalListProps {
   onEdit?: (rental: CarRental) => void;
@@ -50,6 +52,47 @@ export default function RentalList({ onEdit }: RentalListProps) {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
+  };
+
+  const StatusSelect = ({ rental }: { rental: CarRental }) => {
+    const updateStatusMutation = useMutation({
+      mutationFn: async (newStatus: string) => {
+        await apiRequest("PUT", `/api/car-rentals/${rental.id}`, { status: newStatus });
+      },
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["/api/car-rentals"] });
+        toast({
+          title: "Success",
+          description: "Status updated successfully",
+        });
+      },
+      onError: () => {
+        toast({
+          title: "Error",
+          description: "Failed to update status",
+          variant: "destructive",
+        });
+      },
+    });
+
+    return (
+      <Select
+        value={rental.status}
+        onValueChange={(value) => updateStatusMutation.mutate(value)}
+        disabled={updateStatusMutation.isPending}
+      >
+        <SelectTrigger className="w-32">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {RENTAL_STATUSES.map((status) => (
+            <SelectItem key={status} value={status}>
+              {status.charAt(0).toUpperCase() + status.slice(1)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    );
   };
 
   const handleGenerateMessage = (rental: CarRental, type: 'customer' | 'driver') => {
@@ -170,9 +213,7 @@ export default function RentalList({ onEdit }: RentalListProps) {
                     <div className="text-gray-500">{rental.driverMobile}</div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <Badge className={`tat-status-badge ${getStatusColor(rental.status)}`}>
-                      {rental.status.charAt(0).toUpperCase() + rental.status.slice(1)}
-                    </Badge>
+                    <StatusSelect rental={rental} />
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
                     <Button size="sm" variant="outline" title="Edit" onClick={() => onEdit?.(rental)}>
@@ -180,19 +221,21 @@ export default function RentalList({ onEdit }: RentalListProps) {
                     </Button>
                     <Button
                       size="sm"
-                      className="tat-btn-success"
+                      className="tat-btn-success text-xs"
                       onClick={() => handleGenerateMessage(rental, 'customer')}
                       title="Customer Message"
                     >
-                      <span className="material-icons">message</span>
+                      <span className="material-icons text-sm">message</span>
+                      <span className="ml-1">Msg_Cust</span>
                     </Button>
                     <Button
                       size="sm"
-                      className="bg-blue-500 hover:bg-blue-600 text-white"
+                      className="bg-blue-500 hover:bg-blue-600 text-white text-xs"
                       onClick={() => handleGenerateMessage(rental, 'driver')}
                       title="Driver Message"
                     >
-                      <span className="material-icons">local_shipping</span>
+                      <span className="material-icons text-sm">local_shipping</span>
+                      <span className="ml-1">Msg_Driver</span>
                     </Button>
                     <Button
                       size="sm"

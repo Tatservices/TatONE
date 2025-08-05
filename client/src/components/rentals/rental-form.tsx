@@ -67,8 +67,26 @@ export default function RentalForm({ editingRental, onCancel }: RentalFormProps)
       generateNewBookingId();
     } else {
       setCurrentBookingId(editingRental?.bookingId || "");
+      // Reset form with editing data
+      if (editingRental) {
+        form.reset({
+          bookingId: editingRental.bookingId,
+          companyName: editingRental.companyName,
+          customerName: editingRental.customerName,
+          customerPhone: editingRental.customerPhone,
+          bookingType: editingRental.bookingType as any,
+          dateTime: editingRental.dateTime,
+          vehicleType: editingRental.vehicleType as any,
+          acOption: (editingRental.acOption as any) || "AC",
+          vehicleRegNo: editingRental.vehicleRegNo,
+          pickupLocation: editingRental.pickupLocation,
+          dropLocation: editingRental.dropLocation,
+          driverName: editingRental.driverName,
+          driverMobile: editingRental.driverMobile,
+        });
+      }
     }
-  }, [isEditing, editingRental]);
+  }, [isEditing, editingRental, form]);
 
   const generateNewBookingId = async (bookingType = 'Hourly') => {
     try {
@@ -138,7 +156,7 @@ export default function RentalForm({ editingRental, onCancel }: RentalFormProps)
     },
   });
 
-  const onSubmit = (data: RentalFormData) => {
+  const onSubmit = (data: any) => {
     createRentalMutation.mutate(data);
   };
 
@@ -444,33 +462,13 @@ export default function RentalForm({ editingRental, onCancel }: RentalFormProps)
             />
           </div>
 
-          <div className="flex justify-between space-x-3">
-            <div className="flex space-x-3">
-              <Button
-                type="button"
-                onClick={handleGenerateCustomerMessage}
-                className="flex items-center tat-btn-success"
-              >
-                <span className="material-icons mr-2">message</span>
-                Generate Customer Message
-              </Button>
-              <Button
-                type="button"
-                onClick={handleGenerateDriverMessage}
-                className="flex items-center bg-blue-500 hover:bg-blue-600 text-white"
-              >
-                <span className="material-icons mr-2">message</span>
-                Generate Driver Message
-              </Button>
-            </div>
-            <div className="flex space-x-3">
-              <Button type="button" variant="outline" onClick={onCancel || (() => form.reset())}>
-                Cancel
-              </Button>
-              <Button type="submit" className="tat-btn-primary" disabled={createRentalMutation.isPending}>
-                {createRentalMutation.isPending ? "Saving..." : isEditing ? "Update Booking" : "Save Booking"}
-              </Button>
-            </div>
+          <div className="flex space-x-3">
+            <Button type="button" variant="outline" onClick={onCancel || (() => form.reset())}>
+              Cancel
+            </Button>
+            <Button type="submit" className="tat-btn-primary" disabled={createRentalMutation.isPending}>
+              {createRentalMutation.isPending ? "Saving..." : isEditing ? "Update Booking" : "Save Booking"}
+            </Button>
           </div>
         </form>
       </Form>

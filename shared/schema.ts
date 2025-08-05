@@ -138,7 +138,7 @@ export const carRentals = pgTable("car_rentals", {
   dropLocation: text("drop_location").notNull(),
   driverName: text("driver_name").notNull(),
   driverMobile: text("driver_mobile").notNull(),
-  status: text("status").notNull().default("confirmed"),
+  status: text("status").notNull().default("pending"),
   createdAt: timestamp("created_at").default(sql`now()`),
   updatedAt: timestamp("updated_at").default(sql`now()`),
 });
