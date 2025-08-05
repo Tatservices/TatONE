@@ -116,8 +116,53 @@ export default function LoginPage() {
     },
   });
 
-  const onSubmit = (data: LoginForm) => {
+  const onSubmit = async (data: LoginForm) => {
     setError("");
+    
+    // Add direct test functionality when using admin credentials
+    if (data.username === 'admin' && data.password === 'TATAdmin@2025!') {
+      try {
+        console.log('Testing direct authentication for admin...');
+        
+        // Clear any existing sessions
+        await fetch('/api/auth/clear-all', { method: 'POST' });
+        
+        // Try login directly
+        const loginResponse = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+          credentials: 'include'
+        });
+        
+        console.log('Direct login response:', loginResponse.status);
+        const loginData = await loginResponse.json();
+        console.log('Direct login data:', loginData);
+        
+        if (loginResponse.ok) {
+          // Test auth immediately
+          const authResponse = await fetch('/api/auth/me', { credentials: 'include' });
+          console.log('Direct auth check:', authResponse.status);
+          
+          if (authResponse.ok) {
+            const authData = await authResponse.json();
+            console.log('Direct auth data:', authData);
+            alert('SUCCESS! Direct authentication working. Dashboard should load...');
+            // Force reload to dashboard
+            window.location.href = '/';
+            return;
+          } else {
+            alert('FAILED: Login succeeded but auth check failed. Cookie issue detected.');
+            console.error('Auth check failed after successful login');
+          }
+        }
+      } catch (error) {
+        console.error('Direct test failed:', error);
+        alert('Direct test failed - check console');
+      }
+    }
+    
+    // Fall back to normal login mutation
     loginMutation.mutate(data);
   };
 
