@@ -56,12 +56,9 @@ export default function Header() {
             {/* Company Information Section */}
             <div className="flex-shrink-0 max-w-2xl ml-4">
               <div className="leading-tight">
-                <h1 className="text-3xl font-black bg-gradient-to-r from-white via-orange-100 to-amber-200 bg-clip-text text-transparent tracking-tight leading-tight company-name-glow">
-                  TAT IFM Services
+                <h1 className="text-4xl font-black bg-gradient-to-r from-white via-orange-100 to-amber-200 bg-clip-text text-transparent tracking-wide leading-tight company-name-glow" style={{ fontFamily: 'Poppins-SemiBoldItalic, Inter, sans-serif' }}>
+                  TAT IFM Services Pvt Ltd
                 </h1>
-                <h2 className="text-xl font-bold text-orange-300 tracking-wider company-name-glow">
-                  Pvt Ltd
-                </h2>
               </div>
               
               {/* Tagline with Better Visual Separation */}
