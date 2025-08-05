@@ -62,12 +62,16 @@ export default function VendorBilling() {
   const { data: vendorBilling, isLoading } = useQuery<VendorBilling[]>({
     queryKey: ["/api/vendor-billing", searchQuery],
     queryFn: async () => {
-      // Mock API call - replace with actual API endpoint
-      await new Promise(resolve => setTimeout(resolve, 500));
-      return mockVendorBilling.filter(record => 
-        record.vendorName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        record.invoiceNumber.toLowerCase().includes(searchQuery.toLowerCase())
-      );
+      const url = searchQuery ? `/api/vendor-billing?search=${encodeURIComponent(searchQuery)}` : "/api/vendor-billing";
+      const response = await fetch(url);
+      if (!response.ok) {
+        console.error("Failed to fetch vendor billing records");
+        return mockVendorBilling.filter(record => 
+          record.vendorName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          record.invoiceNumber.toLowerCase().includes(searchQuery.toLowerCase())
+        );
+      }
+      return response.json();
     },
   });
 

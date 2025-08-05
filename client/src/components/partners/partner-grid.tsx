@@ -101,27 +101,34 @@ export default function PartnerGrid() {
                 </Badge>
               </div>
               <h3 className="text-base font-medium text-gray-900 mb-2">{partner.companyName}</h3>
-              <p className="text-sm text-gray-600 mb-4">
+              <div className="text-sm text-gray-600 mb-4">
                 {Array.isArray(partner.serviceCategories) &&
-                  partner.serviceCategories.map((service: any) => service.category).join(", ")}
-              </p>
-              <div className="space-y-2 text-xs">
+                  partner.serviceCategories.map((service: any, index: number) => (
+                    <div key={index} className="mb-1">
+                      <span className="font-medium">{service.category}</span>
+                      {service.subCategory && (
+                        <span className="text-xs text-gray-500 ml-1">({service.subCategory})</span>
+                      )}
+                    </div>
+                  ))}
+              </div>
+              <div className="space-y-2">
                 <div className="flex items-center">
                   <span className="material-icons text-gray-400 mr-2 text-sm">person</span>
-                  <span className="text-xs">{partner.contactPerson}</span>
+                  <span className="text-sm">{partner.contactPerson}</span>
                 </div>
                 <div className="flex items-center">
                   <span className="material-icons text-gray-400 mr-2 text-sm">phone</span>
-                  <span className="text-xs">{partner.phone}</span>
+                  <span className="text-sm">{partner.phone}</span>
                 </div>
                 <div className="flex items-center">
                   <span className="material-icons text-gray-400 mr-2 text-sm">location_on</span>
-                  <span className="text-xs">{partner.city}, {partner.state}</span>
+                  <span className="text-sm">{partner.city}, {partner.state}</span>
                 </div>
                 {partner.rating && (
                   <div className="flex items-center">
                     <span className="material-icons text-yellow-500 mr-2 text-sm">star</span>
-                    <span className="text-xs">{partner.rating}/5</span>
+                    <span className="text-sm">{partner.rating}/5</span>
                   </div>
                 )}
               </div>

@@ -21,7 +21,6 @@ const clientSchema = z.object({
   state: z.string().min(1, "State is required"),
   pinCode: z.string().optional(),
   gstNumber: z.string().optional(),
-  panNumber: z.string().optional(),
   billingType: z.enum(BILLING_TYPES),
   billingCycle: z.enum(BILLING_CYCLES),
   tatSpoc: z.string().min(1, "TAT SPOC is required"),
@@ -213,12 +212,23 @@ export default function ClientForm() {
               />
               <FormField
                 control={form.control}
-                name="panNumber"
+                name="agreementSigned"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>PAN Number</FormLabel>
+                    <FormLabel>Agreement Status</FormLabel>
                     <FormControl>
-                      <Input placeholder="Enter PAN number" className="tat-form-input" {...field} />
+                      <div className="flex items-center space-x-2">
+                        <input
+                          type="checkbox"
+                          id="agreementSigned"
+                          checked={field.value}
+                          onChange={field.onChange}
+                          className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500"
+                        />
+                        <label htmlFor="agreementSigned" className="text-sm text-gray-700">
+                          Agreement Signed
+                        </label>
+                      </div>
                     </FormControl>
                     <FormMessage />
                   </FormItem>

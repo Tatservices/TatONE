@@ -100,31 +100,31 @@ export default function ClientGrid() {
                   Active
                 </Badge>
               </div>
-              <h3 className="text-lg font-medium text-gray-900 mb-2">{client.companyName}</h3>
+              <h3 className="text-base font-medium text-gray-900 mb-2">{client.companyName}</h3>
               <p className="text-sm text-gray-600 mb-4">{client.billingType} - {client.billingCycle}</p>
-              <div className="space-y-2 text-sm">
+              <div className="space-y-2">
                 {client.contactPerson && (
                   <div className="flex items-center">
-                    <span className="material-icons text-gray-400 mr-2">person</span>
-                    <span>{client.contactPerson}</span>
+                    <span className="material-icons text-gray-400 mr-2 text-sm">person</span>
+                    <span className="text-sm">{client.contactPerson}</span>
                   </div>
                 )}
                 {client.phone && (
                   <div className="flex items-center">
-                    <span className="material-icons text-gray-400 mr-2">phone</span>
-                    <span>{client.phone}</span>
+                    <span className="material-icons text-gray-400 mr-2 text-sm">phone</span>
+                    <span className="text-sm">{client.phone}</span>
                   </div>
                 )}
                 {client.email && (
                   <div className="flex items-center">
-                    <span className="material-icons text-gray-400 mr-2">email</span>
-                    <span>{client.email}</span>
+                    <span className="material-icons text-gray-400 mr-2 text-sm">email</span>
+                    <span className="text-sm">{client.email}</span>
                   </div>
                 )}
                 {client.tatSpoc && (
                   <div className="flex items-center">
-                    <span className="material-icons text-gray-400 mr-2">support_agent</span>
-                    <span>SPOC: {client.tatSpoc}</span>
+                    <span className="material-icons text-gray-400 mr-2 text-sm">support_agent</span>
+                    <span className="text-sm">SPOC: {client.tatSpoc}</span>
                   </div>
                 )}
               </div>

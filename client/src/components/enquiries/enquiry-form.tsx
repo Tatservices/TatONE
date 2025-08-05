@@ -14,6 +14,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { SERVICE_CATEGORIES, ENQUIRY_MODES, ENQUIRY_STATUSES, ServiceCategory } from "@/types";
 
 const enquirySchema = z.object({
+  clientId: z.string().optional(),
   date: z.string().min(1, "Date is required"),
   companyName: z.string().min(1, "Company name is required"),
   contactPerson: z.string().min(1, "Contact person is required"),
@@ -46,6 +47,7 @@ export default function EnquiryForm() {
   const form = useForm<EnquiryFormData>({
     resolver: zodResolver(enquirySchema),
     defaultValues: {
+      clientId: "",
       date: new Date().toISOString().split('T')[0],
       companyName: "",
       contactPerson: "",
@@ -134,6 +136,40 @@ export default function EnquiryForm() {
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="p-6 space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <FormField
+              control={form.control}
+              name="clientId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Client ID</FormLabel>
+                  <FormControl>
+                    <div className="flex space-x-2">
+                      <Input
+                        {...field}
+                        placeholder="Auto-generated or enter manually"
+                        className="tat-form-input"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={async () => {
+                          try {
+                            const response = await fetch('/api/enquiries/generate-client-id');
+                            const data = await response.json();
+                            form.setValue('clientId', data.clientId);
+                          } catch (error) {
+                            console.error('Error generating client ID:', error);
+                          }
+                        }}
+                      >
+                        Generate
+                      </Button>
+                    </div>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <FormField
               control={form.control}
               name="date"
@@ -369,7 +405,7 @@ export default function EnquiryForm() {
               className="mt-4 flex items-center tat-btn-success"
             >
               <span className="material-icons mr-2">add</span>
-              Add Service Category
+              Service Category
             </Button>
           </div>
 

@@ -383,7 +383,7 @@ export class DatabaseStorage implements IStorage {
     const [monthlyRevenue] = await db
       .select({ total: sql<number>`coalesce(sum(${clientBilling.amount}), 0)` })
       .from(clientBilling)
-      .where(sql`${clientBilling.billingDate} >= ${currentMonth}`);
+      .where(sql`${clientBilling.createdAt} >= ${currentMonth}`);
 
     // Calculate total active clients revenue
     const [activeClientsRevenue] = await db
@@ -392,7 +392,7 @@ export class DatabaseStorage implements IStorage {
 
     // Calculate profit margin (simplified)
     const [vendorCosts] = await db
-      .select({ total: sql<number>`coalesce(sum(${vendorBilling.vendorAmount}), 0)` })
+      .select({ total: sql<number>`coalesce(sum(${vendorBilling.amount}), 0)` })
       .from(vendorBilling);
 
     const totalRevenue = activeClientsRevenue.total || 0;

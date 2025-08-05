@@ -53,17 +53,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Generate auto client ID for enquiries
+  app.get("/api/enquiries/generate-client-id", (req, res) => {
+    const prefix = 'CL-';
+    const randomNum = Math.floor(100000 + Math.random() * 900000);
+    const clientId = prefix + randomNum;
+    res.json({ clientId });
+  });
+
   app.post("/api/enquiries", async (req, res) => {
     try {
+      // Generate client ID if not provided
+      if (!req.body.clientId) {
+        const prefix = 'CL-';
+        const randomNum = Math.floor(100000 + Math.random() * 900000);
+        req.body.clientId = prefix + randomNum;
+      }
+      
       const validatedData = insertEnquirySchema.parse(req.body);
       const enquiry = await storage.createEnquiry(validatedData);
       res.status(201).json(enquiry);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+        return res.status(400).json({ 
+          message: "Failed to create enquiry - Please check all required fields", 
+          errors: error.errors 
+        });
       }
       console.error("Error creating enquiry:", error);
-      res.status(500).json({ message: "Failed to create enquiry" });
+      res.status(500).json({ message: "Failed to create enquiry - Please try again" });
     }
   });
 
@@ -449,6 +467,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Client Billing Data Export
+  app.get("/api/client-billing/export", async (req, res) => {
+    try {
+      const billingData = await storage.getClientBilling();
+      const headers = ['Invoice Number', 'Client Name', 'Amount', 'Status', 'Issue Date', 'Due Date', 'Service Type', 'Billing Period', 'Notes'];
+      
+      const exportData = billingData.map(record => ({
+        'Invoice Number': record.invoiceNumber || '',
+        'Client Name': record.clientId || '',
+        'Amount': record.amount || '',
+        'Status': record.status || '',
+        'Issue Date': record.issueDate ? new Date(record.issueDate).toISOString().split('T')[0] : '',
+        'Due Date': record.dueDate ? new Date(record.dueDate).toISOString().split('T')[0] : '',
+        'Service Type': record.serviceType || '',
+        'Billing Period': record.billingPeriod || '',
+        'Notes': record.notes || ''
+      }));
+      
+      const buffer = createExcelTemplate(headers, exportData);
+      
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', 'attachment; filename=client-billing-export.xlsx');
+      res.send(buffer);
+    } catch (error) {
+      console.error("Error exporting client billing:", error);
+      res.status(500).json({ error: "Failed to export data" });
+    }
+  });
+
   // Vendor Billing
   app.get("/api/vendor-billing", async (req, res) => {
     try {
@@ -471,6 +518,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       console.error("Error creating vendor billing:", error);
       res.status(500).json({ message: "Failed to create vendor billing" });
+    }
+  });
+
+  // Vendor Billing Template Download
+  app.get("/api/vendor-billing/template", async (req, res) => {
+    try {
+      const headers = ['Vendor Name', 'Invoice Number', 'Amount', 'Status', 'Invoice Date', 'Payment Due Date', 'Service Type', 'Billing Period', 'Description'];
+      const sampleData = [
+        {
+          'Vendor Name': 'CleanPro Services',
+          'Invoice Number': 'CP-2025-001',
+          'Amount': '25000',
+          'Status': 'pending',
+          'Invoice Date': '2025-01-05',
+          'Payment Due Date': '2025-01-20',
+          'Service Type': 'Housekeeping',
+          'Billing Period': 'January 2025',
+          'Description': 'Monthly housekeeping services'
+        }
+      ];
+      
+      const buffer = createExcelTemplate(headers, sampleData);
+      
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', 'attachment; filename=vendor-billing-template.xlsx');
+      res.send(buffer);
+    } catch (error) {
+      console.error("Error creating vendor billing template:", error);
+      res.status(500).json({ error: "Failed to create template" });
     }
   });
 
@@ -571,5 +647,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   const httpServer = createServer(app);
+  // Object Storage Routes
+  app.post("/api/objects/upload", async (req, res) => {
+    try {
+      const objectStorageService = new ObjectStorageService();
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      res.json({ uploadURL });
+    } catch (error) {
+      console.error("Error getting upload URL:", error);
+      res.status(500).json({ error: "Failed to get upload URL" });
+    }
+  });
+
   return httpServer;
 }

@@ -14,7 +14,7 @@ export interface ServiceCategory {
 }
 
 export const SERVICE_CATEGORIES = {
-  "🔧 Technical & Engineering Services": [
+  "🔧 Technical Engineering": [
     "Electrical Systems Management",
     "Power Generation Solutions",
     "HVAC Systems",

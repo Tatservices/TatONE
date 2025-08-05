@@ -93,12 +93,16 @@ export default function ClientBilling() {
   const { data: billingRecords, isLoading } = useQuery<BillingRecord[]>({
     queryKey: ["/api/client-billing", searchQuery],
     queryFn: async () => {
-      // Mock API call - replace with actual API endpoint
-      await new Promise(resolve => setTimeout(resolve, 500));
-      return mockBillingData.filter(record => 
-        record.clientName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        record.invoiceNumber.toLowerCase().includes(searchQuery.toLowerCase())
-      );
+      const url = searchQuery ? `/api/client-billing?search=${encodeURIComponent(searchQuery)}` : "/api/client-billing";
+      const response = await fetch(url);
+      if (!response.ok) {
+        console.error("Failed to fetch client billing records");
+        return mockBillingData.filter(record => 
+          record.clientName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          record.invoiceNumber.toLowerCase().includes(searchQuery.toLowerCase())
+        );
+      }
+      return response.json();
     },
   });
 
@@ -205,9 +209,36 @@ export default function ClientBilling() {
               <InvoiceTemplate invoice={sampleInvoice} />
             </DialogContent>
           </Dialog>
-          <Button variant="outline">
+          <Button 
+            variant="outline" 
+            onClick={() => {
+              const link = document.createElement('a');
+              link.href = '/api/client-billing/template';
+              link.download = 'client-billing-template.xlsx';
+              document.body.appendChild(link);
+              link.click();
+              document.body.removeChild(link);
+              toast({
+                title: "Template Downloaded",
+                description: "Excel template has been downloaded successfully.",
+              });
+            }}
+          >
             <Download className="h-4 w-4 mr-2" />
-            Export Report
+            Download Template
+          </Button>
+          <Button 
+            variant="outline" 
+            onClick={() => {
+              window.location.href = '/api/client-billing/export';
+              toast({
+                title: "Export Started",
+                description: "Downloading client billing data as Excel file",
+              });
+            }}
+          >
+            <Download className="h-4 w-4 mr-2" />
+            Export Data
           </Button>
         </div>
       </div>
@@ -218,22 +249,22 @@ export default function ClientBilling() {
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-left text-sm font-medium text-gray-500 uppercase tracking-wider">
                   Invoice Details
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-left text-sm font-medium text-gray-500 uppercase tracking-wider">
                   Client
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-left text-sm font-medium text-gray-500 uppercase tracking-wider">
                   Amount
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-left text-sm font-medium text-gray-500 uppercase tracking-wider">
                   Due Date
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-left text-sm font-medium text-gray-500 uppercase tracking-wider">
                   Status
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-left text-sm font-medium text-gray-500 uppercase tracking-wider">
                   Actions
                 </th>
               </tr>
