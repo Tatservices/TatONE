@@ -26,6 +26,44 @@ export default function LoginPage() {
   const queryClient = useQueryClient();
   const [error, setError] = useState<string>("");
 
+  // Test authentication function
+  const testDirectAuth = async () => {
+    try {
+      console.log('Testing direct authentication...');
+      
+      // First clear any existing auth
+      await fetch('/api/auth/clear-all', { method: 'POST' });
+      
+      // Try login
+      const loginResponse = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'admin', password: 'TATAdmin@2025!' }),
+        credentials: 'include'
+      });
+      
+      console.log('Login response:', loginResponse.status);
+      const loginData = await loginResponse.json();
+      console.log('Login data:', loginData);
+      
+      // Test auth immediately
+      const authResponse = await fetch('/api/auth/me', { credentials: 'include' });
+      console.log('Auth response:', authResponse.status);
+      const authData = await authResponse.json();
+      console.log('Auth data:', authData);
+      
+      if (authResponse.ok) {
+        alert('SUCCESS! Authentication working. Redirecting to dashboard...');
+        window.location.href = '/';
+      } else {
+        alert('FAILED: Authentication not working. Check console for details.');
+      }
+    } catch (error) {
+      console.error('Test failed:', error);
+      alert('Test failed - check console');
+    }
+  };
+
   // Clear cookies on mount
   useEffect(() => {
     console.log('Login page loaded - clearing cookies');
@@ -143,13 +181,22 @@ export default function LoginPage() {
             
             <Button
               type="submit"
-              className="w-full"
+              className="w-full mb-2"
               disabled={loginMutation.isPending}
             >
               {loginMutation.isPending && (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               )}
               Sign In
+            </Button>
+            
+            <Button 
+              type="button" 
+              variant="outline"
+              className="w-full" 
+              onClick={testDirectAuth}
+            >
+              Test Direct Auth
             </Button>
           </form>
           
