@@ -1,19 +1,20 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
-import session from "express-session";
-import connectPgSimple from "connect-pg-simple";
+// Removed session dependencies - using JWT instead
 import { db } from "./db";
 
-// Extend Express Request type to include session
-declare module 'express-session' {
-  interface SessionData {
-    user?: {
-      id: string;
-      username: string;
-      role: string;
-      permissions: string[];
-    };
+// Extend Express Request type to include user
+declare global {
+  namespace Express {
+    interface Request {
+      user?: {
+        id: string;
+        username: string;
+        role: string;
+        permissions: string[];
+      };
+    }
   }
 }
 
@@ -21,35 +22,40 @@ const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
-// Session configuration
-const PgSession = connectPgSimple(session);
-app.use(session({
-  store: new PgSession({
-    conString: process.env.DATABASE_URL,
-    tableName: 'session',
-    createTableIfMissing: true,
-  }),
-  secret: process.env.SESSION_SECRET || 'tat-facility-management-secret-key',
-  resave: false,
-  saveUninitialized: false,
-  cookie: {
-    secure: false,
-    httpOnly: true,
-    maxAge: 24 * 60 * 60 * 1000,
-    sameSite: 'lax',
-    path: '/',
-  }
-}));
+// Simple in-memory auth store (replace with JWT in production)
+const authenticatedUsers = new Map<string, {
+  id: string;
+  username: string;
+  role: string;
+  permissions: string[];
+  loginTime: number;
+}>();
 
-// Session validation middleware  
+// Make auth store available to the app  
+app.authenticatedUsers = authenticatedUsers;
+
+// Auth middleware
 app.use((req, res, next) => {
-  // Ensure session exists
-  if (req.path.startsWith('/api/') && req.sessionID) {
-    // Log session status for auth-related endpoints only
-    if (req.path.includes('/auth/')) {
-      console.log(`Auth request: ${req.method} ${req.path} - Session: ${req.sessionID.slice(0,8)}... - User: ${req.session.user ? 'authenticated' : 'not authenticated'}`);
+  // Check for auth token in cookies
+  const authToken = req.headers.cookie?.split(';')
+    .find(c => c.trim().startsWith('auth-token='))
+    ?.split('=')[1];
+  
+  if (authToken && (app as any).authenticatedUsers.has(authToken)) {
+    const userData = (app as any).authenticatedUsers.get(authToken)!;
+    // Check if token is still valid (24 hours)
+    if (Date.now() - userData.loginTime < 24 * 60 * 60 * 1000) {
+      req.user = userData;
+    } else {
+      // Token expired
+      (app as any).authenticatedUsers.delete(authToken);
     }
   }
+  
+  if (req.path.includes('/auth/')) {
+    console.log(`Auth request: ${req.method} ${req.path} - User: ${req.user ? 'authenticated' : 'not authenticated'}`);
+  }
+  
   next();
 });
 

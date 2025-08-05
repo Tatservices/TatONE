@@ -14,7 +14,7 @@ import bcrypt from "bcryptjs";
 
 // Authentication middleware
 function requireAuth(req: any, res: any, next: any) {
-  if (!req.session?.user) {
+  if (!req.user) {
     return res.status(401).json({ message: "Authentication required" });
   }
   next();
@@ -22,7 +22,7 @@ function requireAuth(req: any, res: any, next: any) {
 
 function requirePermission(permission: string) {
   return (req: any, res: any, next: any) => {
-    const user = req.session?.user;
+    const user = req.user;
     if (!user) {
       return res.status(401).json({ message: "Authentication required" });
     }
@@ -35,6 +35,9 @@ function requirePermission(permission: string) {
     next();
   };
 }
+
+// Get the auth store from the main module
+declare const authenticatedUsers: Map<string, any>;
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Authentication Routes
@@ -55,28 +58,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Update last login
       await storage.updateUserLastLogin(user.id);
       
-      // Set session
+      // Create auth token
+      const authToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
       const userPermissions = user.permissions && Array.isArray(user.permissions) 
         ? user.permissions 
         : ROLE_PERMISSIONS[user.role] || ROLE_PERMISSIONS.user;
       
-      req.session.user = {
+      // Store in auth map (access via global app context)
+      const app = req.app as any;
+      if (!app.authenticatedUsers) {
+        app.authenticatedUsers = new Map();
+      }
+      
+      app.authenticatedUsers.set(authToken, {
         id: user.id,
         username: user.username,
         role: user.role,
-        permissions: userPermissions
-      };
+        permissions: userPermissions,
+        loginTime: Date.now()
+      });
       
-      // Force session save
-      await new Promise<void>((resolve, reject) => {
-        req.session.save((err) => {
-          if (err) {
-            console.error("Session save error:", err);
-            reject(err);
-          } else {
-            resolve();
-          }
-        });
+      // Set auth cookie
+      res.cookie('auth-token', authToken, {
+        httpOnly: true,
+        secure: false,
+        maxAge: 24 * 60 * 60 * 1000, // 24 hours
+        sameSite: 'lax',
+        path: '/'
       });
       
       res.json({ 
@@ -98,27 +106,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   app.post("/api/auth/logout", (req, res) => {
-    req.session.destroy((err: any) => {
-      if (err) {
-        console.error("Logout error:", err);
-        return res.status(500).json({ message: "Logout failed" });
+    const authToken = req.headers.cookie?.split(';')
+      .find(c => c.trim().startsWith('auth-token='))
+      ?.split('=')[1];
+    
+    if (authToken) {
+      const app = req.app as any;
+      if (app.authenticatedUsers) {
+        app.authenticatedUsers.delete(authToken);
       }
-      // Clear all possible session cookies
-      res.clearCookie('connect.sid');
-      res.clearCookie('tat.session.id');
-      res.json({ message: "Logout successful" });
-    });
+    }
+    
+    res.clearCookie('auth-token', { path: '/' });
+    res.json({ message: "Logout successful" });
   });
 
   // Helper endpoint to clear all cookies (for debugging)
   app.post("/api/auth/clear-cookies", (req, res) => {
+    res.clearCookie('auth-token', { path: '/' });
     res.clearCookie('connect.sid', { path: '/' });
     res.clearCookie('tat.session.id', { path: '/' });
     res.json({ message: "All cookies cleared" });
   });
   
   app.get("/api/auth/me", requireAuth, (req, res) => {
-    res.json({ user: req.session.user });
+    res.json({ user: req.user });
   });
 
   // User Management Routes
