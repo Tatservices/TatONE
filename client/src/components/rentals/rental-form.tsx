@@ -38,6 +38,17 @@ export default function RentalForm() {
     resolver: zodResolver(rentalSchema),
     defaultValues: {
       bookingId: "",
+      companyName: "",
+      customerName: "",
+      customerPhone: "",
+      bookingType: "Hourly 4hrs-40kms",
+      dateTime: "",
+      vehicleType: "sedan",
+      vehicleRegNo: "",
+      pickupLocation: "",
+      dropLocation: "",
+      driverName: "",
+      driverMobile: "",
     },
   });
 
@@ -70,7 +81,7 @@ export default function RentalForm() {
     mutationFn: async (data: RentalFormData) => {
       const response = await apiRequest("POST", "/api/car-rentals", {
         ...data,
-        dateTime: new Date(data.dateTime).toISOString(),
+        dateTime: data.dateTime,
       });
       return response.json();
     },
@@ -81,7 +92,20 @@ export default function RentalForm() {
       });
       queryClient.invalidateQueries({ queryKey: ["/api/car-rentals"] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
-      form.reset();
+      form.reset({
+        bookingId: "",
+        companyName: "",
+        customerName: "",
+        customerPhone: "",
+        bookingType: "Hourly 4hrs-40kms",
+        dateTime: "",
+        vehicleType: "sedan",
+        vehicleRegNo: "",
+        pickupLocation: "",
+        dropLocation: "",
+        driverName: "",
+        driverMobile: "",
+      });
       generateNewBookingId();
     },
     onError: () => {
@@ -111,14 +135,14 @@ export default function RentalForm() {
     const message = generateCustomerMessage({
       customerName: formData.customerName,
       bookingId: formData.bookingId,
-      bookingType: formData.bookingType || "",
-      dateTime: formData.dateTime || "",
-      vehicleType: formData.vehicleType || "",
-      pickupLocation: formData.pickupLocation || "",
-      dropLocation: formData.dropLocation || "",
-      vehicleRegNo: formData.vehicleRegNo || "",
-      driverName: formData.driverName || "",
-      driverMobile: formData.driverMobile || "",
+      bookingType: formData.bookingType,
+      dateTime: formData.dateTime,
+      vehicleType: formData.vehicleType,
+      pickupLocation: formData.pickupLocation,
+      dropLocation: formData.dropLocation,
+      vehicleRegNo: formData.vehicleRegNo,
+      driverName: formData.driverName,
+      driverMobile: formData.driverMobile,
     });
 
     copyToClipboard(message).then(() => {
@@ -149,13 +173,13 @@ export default function RentalForm() {
     const message = generateDriverMessage({
       companyName: formData.companyName,
       customerName: formData.customerName,
-      customerPhone: formData.customerPhone || "",
+      customerPhone: formData.customerPhone,
       bookingId: formData.bookingId,
-      bookingType: formData.bookingType || "",
-      dateTime: formData.dateTime || "",
-      vehicleType: formData.vehicleType || "",
-      pickupLocation: formData.pickupLocation || "",
-      dropLocation: formData.dropLocation || "",
+      bookingType: formData.bookingType,
+      dateTime: formData.dateTime,
+      vehicleType: formData.vehicleType,
+      pickupLocation: formData.pickupLocation,
+      dropLocation: formData.dropLocation,
     });
 
     copyToClipboard(message).then(() => {
