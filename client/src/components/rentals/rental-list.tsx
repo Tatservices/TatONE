@@ -182,8 +182,8 @@ export default function RentalList({ onEdit }: RentalListProps) {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="tat-search-input rounded-r-none"
               />
-              <Button type="submit" className="tat-btn-primary rounded-l-none">
-                <span className="material-icons">search</span>
+              <Button type="submit" className="tat-btn-primary rounded-l-none text-sm px-3">
+                <span className="material-icons text-sm">search</span>
               </Button>
             </form>
           </div>
@@ -263,8 +263,10 @@ export default function RentalList({ onEdit }: RentalListProps) {
                       onClick={() => deleteRentalMutation.mutate(rental.id)}
                       disabled={deleteRentalMutation.isPending}
                       title="Cancel Booking"
+                      className="text-xs px-2"
                     >
-                      <span className="material-icons">cancel</span>
+                      <span className="material-icons text-sm">cancel</span>
+                      <span className="ml-1">Cancel</span>
                     </Button>
                   </td>
                 </tr>
