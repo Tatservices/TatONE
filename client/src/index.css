@@ -58,6 +58,27 @@
   --ring: hsl(240, 4.9%, 83.9%);
 }
 
+@font-face {
+  font-family: 'CrabsSlab-ExtraBold';
+  src: url('/attached_assets/CrabsSlab-ExtraBold_1754366860225.ttf') format('truetype');
+  font-weight: 800;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'Poppins-SemiBoldItalic';
+  src: url('/attached_assets/Poppins-SemiBoldItalic_1754366860227.ttf') format('truetype');
+  font-weight: 600;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: 'Montserrat-Bold';
+  src: url('/attached_assets/Montserrat-Bold_1754366860226.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+}
+
 @layer base {
   * {
     @apply border-border;
@@ -73,6 +94,23 @@
   h1, h2, h3, h4, h5, h6 {
     font-family: 'Inter', sans-serif;
     font-weight: 600;
+  }
+  
+  .tat-company-name {
+    font-family: 'CrabsSlab-ExtraBold', serif;
+    color: #dc2626; /* Red color */
+    font-weight: 800;
+  }
+  
+  .tat-tagline {
+    font-family: 'Poppins-SemiBoldItalic', sans-serif;
+    color: #2563eb; /* Blue color */
+    font-weight: 600;
+    font-style: italic;
+  }
+  
+  .tat-menu-text {
+    color: #1e3a8a; /* Dark blue color */
   }
 }
 
@@ -102,7 +140,7 @@
   }
   
   .tat-nav-tab:not(.active) {
-    @apply border-transparent text-muted-foreground hover:text-foreground hover:border-muted-foreground;
+    @apply border-transparent tat-menu-text hover:text-tat-primary hover:border-muted-foreground;
   }
   
   .tat-search-input {

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Header from "@/components/layout/header";
 import Navigation from "@/components/layout/navigation";
+import Footer from "@/components/layout/footer";
 import StatsCard from "@/components/dashboard/stats-card";
 import EnquiryForm from "@/components/enquiries/enquiry-form";
 import EnquiryList from "@/components/enquiries/enquiry-list";
@@ -282,6 +283,7 @@ export default function Dashboard() {
       <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {renderTabContent()}
       </main>
+      <Footer />
     </div>
   );
 }

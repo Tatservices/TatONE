@@ -26,13 +26,11 @@ export default function Header() {
               />
             </div>
             <div className="flex-shrink-0">
-              <h1 className="text-xl font-bold text-tat-primary leading-tight">
-                TAT Integrated Facility Management
+              <h1 className="text-xl tat-company-name leading-tight">
+                TAT Integrated Facility Management Services Pvt Ltd
               </h1>
               <div className="flex items-center space-x-2">
-                <p className="text-sm text-tat-secondary font-medium">Services Pvt Ltd</p>
-                <span className="text-xs text-gray-400">|</span>
-                <p className="text-xs text-tat-primary font-medium">Tested & Trusted</p>
+                <p className="text-sm tat-tagline">Tested & Trusted</p>
               </div>
               <p className="text-xs text-gray-500">www.tatservices.in</p>
             </div>
