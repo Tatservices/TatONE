@@ -878,6 +878,209 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin User Management Routes
+  app.get('/api/admin/users', async (req, res) => {
+    try {
+      const users = await storage.getAllUsers();
+      // Remove password from response
+      const safeUsers = users.map(({ password, ...user }) => user);
+      res.json(safeUsers);
+    } catch (error) {
+      console.error('Error fetching users:', error);
+      res.status(500).json({ message: 'Failed to fetch users' });
+    }
+  });
+
+  app.post('/api/admin/users', async (req, res) => {
+    try {
+      const bcrypt = await import('bcryptjs');
+      const { username, password, role, isActive } = req.body;
+      
+      // Hash password
+      const hashedPassword = await bcrypt.hash(password, 10);
+      
+      const user = await storage.createUser({
+        username,
+        password: hashedPassword,
+        role,
+        isActive,
+        permissions: [],
+      });
+      
+      // Remove password from response
+      const { password: _, ...safeUser } = user;
+      res.json(safeUser);
+    } catch (error) {
+      console.error('Error creating user:', error);
+      res.status(500).json({ message: 'Failed to create user' });
+    }
+  });
+
+  app.patch('/api/admin/users/:id', async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updateData = req.body;
+      
+      // Hash password if provided
+      if (updateData.password) {
+        const bcrypt = await import('bcryptjs');
+        updateData.password = await bcrypt.hash(updateData.password, 10);
+      }
+      
+      const user = await storage.updateUser(id, updateData);
+      
+      // Remove password from response
+      const { password: _, ...safeUser } = user;
+      res.json(safeUser);
+    } catch (error) {
+      console.error('Error updating user:', error);
+      res.status(500).json({ message: 'Failed to update user' });
+    }
+  });
+
+  app.patch('/api/admin/users/:id/password', async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { currentPassword, newPassword } = req.body;
+      const bcrypt = await import('bcryptjs');
+      
+      // Get current user
+      const user = await storage.getUser(id);
+      if (!user) {
+        return res.status(404).json({ message: 'User not found' });
+      }
+      
+      // Verify current password
+      const isValidPassword = await bcrypt.compare(currentPassword, user.password);
+      if (!isValidPassword) {
+        return res.status(400).json({ message: 'Current password is incorrect' });
+      }
+      
+      // Hash new password
+      const hashedNewPassword = await bcrypt.hash(newPassword, 10);
+      
+      await storage.updateUser(id, { password: hashedNewPassword });
+      
+      res.json({ message: 'Password updated successfully' });
+    } catch (error) {
+      console.error('Error changing password:', error);
+      res.status(500).json({ message: 'Failed to change password' });
+    }
+  });
+
+  app.patch('/api/admin/users/:id/deactivate', async (req, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deactivateUser(id);
+      res.json({ message: 'User deactivated successfully' });
+    } catch (error) {
+      console.error('Error deactivating user:', error);
+      res.status(500).json({ message: 'Failed to deactivate user' });
+    }
+  });
+
+  // Excel template download
+  app.get('/api/admin/users/template', async (req, res) => {
+    try {
+      const XLSX = await import('xlsx');
+      const workbook = XLSX.utils.book_new();
+      
+      const templateData = [
+        {
+          username: 'john.doe',
+          password: 'password123',
+          role: 'user',
+          isActive: true
+        },
+        {
+          username: 'jane.manager',
+          password: 'manager456',
+          role: 'manager', 
+          isActive: true
+        }
+      ];
+      
+      const worksheet = XLSX.utils.json_to_sheet(templateData);
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'Users');
+      
+      const buffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
+      
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', 'attachment; filename="user-template.xlsx"');
+      res.send(buffer);
+    } catch (error) {
+      console.error('Error generating template:', error);
+      res.status(500).json({ message: 'Failed to generate template' });
+    }
+  });
+
+  // Excel bulk upload
+  app.post('/api/admin/users/bulk-upload', async (req, res) => {
+    try {
+      const multer = await import('multer');
+      const XLSX = await import('xlsx');
+      const bcrypt = await import('bcryptjs');
+      
+      const upload = multer({ storage: multer.memoryStorage() });
+      
+      upload.single('file')(req, res, async (err) => {
+        if (err) {
+          return res.status(400).json({ message: 'File upload error' });
+        }
+        
+        if (!req.file) {
+          return res.status(400).json({ message: 'No file uploaded' });
+        }
+        
+        try {
+          const workbook = XLSX.read(req.file.buffer, { type: 'buffer' });
+          const sheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[sheetName];
+          const data = XLSX.utils.sheet_to_json(worksheet);
+          
+          const createdUsers = [];
+          
+          for (const row of data) {
+            const { username, password, role, isActive } = row as any;
+            
+            if (!username || !password || !role) {
+              continue; // Skip invalid rows
+            }
+            
+            // Hash password
+            const hashedPassword = await bcrypt.hash(password, 10);
+            
+            try {
+              const user = await storage.createUser({
+                username,
+                password: hashedPassword,
+                role,
+                isActive: isActive !== false,
+                permissions: [],
+              });
+              
+              createdUsers.push(user.username);
+            } catch (error) {
+              console.error(`Failed to create user ${username}:`, error);
+              // Continue with other users
+            }
+          }
+          
+          res.json({ 
+            message: `Successfully created ${createdUsers.length} users`,
+            users: createdUsers
+          });
+        } catch (parseError) {
+          console.error('Error parsing Excel file:', parseError);
+          res.status(400).json({ message: 'Invalid Excel file format' });
+        }
+      });
+    } catch (error) {
+      console.error('Error in bulk upload:', error);
+      res.status(500).json({ message: 'Failed to process bulk upload' });
+    }
+  });
+
   const httpServer = createServer(app);
   // Object Storage Routes
   app.post("/api/objects/upload", async (req, res) => {

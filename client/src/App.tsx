@@ -7,6 +7,7 @@ import { SimpleAuthProvider } from "@/components/auth/SimpleAuthProvider";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import Dashboard from "@/pages/dashboard";
 import GSTInvoicePage from "@/pages/gst-invoice";
+import AdminManagement from "@/pages/admin-management";
 import LoginPage from "@/pages/login";
 import DirectAuth from "@/pages/direct-auth";
 import DashboardDirect from "@/pages/dashboard-direct";
@@ -17,6 +18,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Dashboard} />
+      <Route path="/admin" component={AdminManagement} />
       <Route path="/gst-invoice">
         <ProtectedRoute requirePermission="view_client_billing">
           <GSTInvoicePage />

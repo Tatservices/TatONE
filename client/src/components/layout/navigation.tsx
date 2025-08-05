@@ -8,8 +8,10 @@ import {
   CreditCard, 
   Ticket, 
   Car, 
-  BarChart3 
+  BarChart3,
+  Shield
 } from "lucide-react";
+import { Link } from "wouter";
 
 interface NavigationProps {
   activeTab: string;
@@ -32,7 +34,7 @@ export default function Navigation({ activeTab, onTabChange }: NavigationProps) 
   return (
     <nav className="bg-white border-b border-gray-200 shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex space-x-6 overflow-x-auto">
+        <div className="flex space-x-6 overflow-x-auto items-center">
           {tabs.map((tab) => {
             const IconComponent = tab.icon;
             return (
@@ -49,6 +51,14 @@ export default function Navigation({ activeTab, onTabChange }: NavigationProps) 
               </button>
             );
           })}
+          
+          {/* Admin Link */}
+          <Link href="/admin">
+            <button className="tat-nav-tab whitespace-nowrap text-sm flex items-center px-3 py-2 rounded-md text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors">
+              <Shield className="h-4 w-4 mr-2" />
+              <span>Admin</span>
+            </button>
+          </Link>
         </div>
       </div>
     </nav>
