@@ -3,7 +3,15 @@ echo Starting TAT Facility Management System for Windows...
 echo.
 
 REM Set environment variables
-set DATABASE_URL=postgresql://neondb_owner:npg_5mULMVYxD4jZ@ep-mute-math-a1jrqphn-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
+REM DATABASE_URL should be set as an environment variable or loaded from .env file
+REM Never hardcode credentials in batch files for security reasons
+if "%DATABASE_URL%"=="" (
+    echo ERROR: DATABASE_URL environment variable is not set
+    echo Please set DATABASE_URL before running this script
+    echo Example: set DATABASE_URL=postgresql://username:password@host:port/database
+    pause
+    exit /b 1
+)
 set NODE_ENV=production
 
 REM Ensure build directory exists
