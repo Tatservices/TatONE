@@ -71,6 +71,44 @@ export const activeClients = pgTable("active_clients", {
   updatedAt: timestamp("updated_at").default(sql`now()`),
 });
 
+// Client Billing table
+export const clientBilling = pgTable("client_billing", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  clientId: varchar("client_id").references(() => activeClients.id),
+  invoiceNumber: text("invoice_number").notNull().unique(),
+  amount: decimal("amount").notNull(),
+  status: text("status").notNull().default("pending"), // paid, pending, overdue
+  issueDate: timestamp("issue_date").notNull(),
+  dueDate: timestamp("due_date").notNull(),
+  serviceType: text("service_type").notNull(),
+  billingPeriod: text("billing_period").notNull(),
+  items: jsonb("items"), // Array of invoice items
+  subtotal: decimal("subtotal"),
+  taxRate: decimal("tax_rate").default("18"),
+  taxAmount: decimal("tax_amount"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").default(sql`now()`),
+  updatedAt: timestamp("updated_at").default(sql`now()`),
+});
+
+// Vendor Billing table
+export const vendorBilling = pgTable("vendor_billing", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  vendorId: varchar("vendor_id").references(() => servicePartners.id),
+  invoiceNumber: text("invoice_number").notNull().unique(),
+  amount: decimal("amount").notNull(),
+  status: text("status").notNull().default("pending"), // paid, approved, pending
+  invoiceDate: timestamp("invoice_date").notNull(),
+  paymentDue: timestamp("payment_due").notNull(),
+  serviceType: text("service_type").notNull(),
+  billingPeriod: text("billing_period").notNull(),
+  description: text("description"),
+  approvedBy: text("approved_by"),
+  paidDate: timestamp("paid_date"),
+  createdAt: timestamp("created_at").default(sql`now()`),
+  updatedAt: timestamp("updated_at").default(sql`now()`),
+});
+
 export const serviceTickets = pgTable("service_tickets", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   ticketId: varchar("ticket_id").unique(),
@@ -104,30 +142,7 @@ export const carRentals = pgTable("car_rentals", {
   updatedAt: timestamp("updated_at").default(sql`now()`),
 });
 
-export const clientBilling = pgTable("client_billing", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  clientId: varchar("client_id").notNull(),
-  serviceCategory: text("service_category").notNull(),
-  subCategory: text("sub_category"),
-  amount: decimal("amount").notNull(),
-  billingDate: timestamp("billing_date").notNull(),
-  status: text("status").notNull().default("pending"),
-  createdAt: timestamp("created_at").default(sql`now()`),
-  updatedAt: timestamp("updated_at").default(sql`now()`),
-});
 
-export const vendorBilling = pgTable("vendor_billing", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  vendorId: varchar("vendor_id").notNull(),
-  serviceCategory: text("service_category").notNull(),
-  subCategory: text("sub_category"),
-  clientBilledAmount: decimal("client_billed_amount").notNull(),
-  vendorAmount: decimal("vendor_amount").notNull(),
-  billingDate: timestamp("billing_date").notNull(),
-  status: text("status").notNull().default("pending"),
-  createdAt: timestamp("created_at").default(sql`now()`),
-  updatedAt: timestamp("updated_at").default(sql`now()`),
-});
 
 // Relations
 export const enquiriesRelations = relations(enquiries, ({ one }) => ({
@@ -143,7 +158,7 @@ export const activeClientsRelations = relations(activeClients, ({ many, one }) =
     references: [enquiries.clientId],
   }),
   tickets: many(serviceTickets),
-  billing: many(clientBilling),
+  clientBilling: many(clientBilling),
 }));
 
 export const serviceTicketsRelations = relations(serviceTickets, ({ one }) => ({

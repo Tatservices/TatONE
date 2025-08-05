@@ -7,6 +7,9 @@ import {
   insertVendorBillingSchema
 } from "@shared/schema";
 import { z } from "zod";
+import multer from "multer";
+import { parseExcelFile, createExcelTemplate, validateExcelData } from "./excel-utils";
+import { ObjectStorageService } from "./objectStorage";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Dashboard Stats
@@ -310,6 +313,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ bookingId });
   });
 
+  // Object Storage for Excel Import
+  const objectStorageService = new ObjectStorageService();
+  
+  app.post("/api/objects/upload", async (req, res) => {
+    try {
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      res.json({ uploadURL });
+    } catch (error) {
+      console.error("Error getting upload URL:", error);
+      res.status(500).json({ error: "Failed to get upload URL" });
+    }
+  });
+
   // Client Billing
   app.get("/api/client-billing", async (req, res) => {
     try {
@@ -335,6 +351,104 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Client Billing Excel Import
+  app.post("/api/client-billing/import", async (req, res) => {
+    try {
+      const { fileUrl } = req.body;
+      
+      // Download file from object storage
+      const response = await fetch(fileUrl);
+      const buffer = Buffer.from(await response.arrayBuffer());
+      
+      // Parse Excel file
+      const data = parseExcelFile(buffer);
+      
+      // Validate data
+      const requiredFields = ['Client Name', 'Invoice Number', 'Amount', 'Status', 'Issue Date', 'Due Date', 'Service Type', 'Billing Period'];
+      const { isValid, errors, warnings } = validateExcelData(data, requiredFields);
+      
+      if (!isValid) {
+        return res.status(400).json({ error: 'Validation failed', errors, warnings });
+      }
+      
+      // Import data
+      let successCount = 0;
+      const importErrors: string[] = [];
+      
+      for (let index = 0; index < data.length; index++) {
+        const row = data[index];
+        try {
+          // Find client by name
+          const clients = await storage.getActiveClients();
+          const client = clients.find(c => c.companyName === row['Client Name']);
+          if (!client) {
+            importErrors.push(`Row ${index + 2}: Client '${row['Client Name']}' not found`);
+            continue;
+          }
+          
+          const billingData = {
+            clientId: client.id,
+            invoiceNumber: row['Invoice Number'],
+            amount: row['Amount'].toString(),
+            status: row['Status'].toLowerCase(),
+            issueDate: new Date(row['Issue Date']),
+            dueDate: new Date(row['Due Date']),
+            serviceType: row['Service Type'],
+            billingPeriod: row['Billing Period'],
+            items: null,
+            subtotal: row['Amount'].toString(),
+            taxRate: '18',
+            taxAmount: (parseFloat(row['Amount']) * 0.18).toString(),
+            notes: row['Notes'] || null
+          };
+          
+          await storage.createClientBilling(billingData);
+          successCount++;
+        } catch (error) {
+          importErrors.push(`Row ${index + 2}: ${error instanceof Error ? error.message : 'Unknown error'}`);
+        }
+      }
+      
+      res.json({
+        success: successCount,
+        errors: importErrors,
+        warnings
+      });
+    } catch (error) {
+      console.error("Error importing client billing:", error);
+      res.status(500).json({ error: "Import failed", message: error instanceof Error ? error.message : 'Unknown error' });
+    }
+  });
+
+  // Client Billing Template Download
+  app.get("/api/client-billing/template", async (req, res) => {
+    try {
+      const headers = ['Client Name', 'Invoice Number', 'Amount', 'Status', 'Issue Date', 'Due Date', 'Service Type', 'Billing Period', 'Notes'];
+      const sampleData = [
+        {
+          'Client Name': 'ABC Corporation',
+          'Invoice Number': 'INV-2025-001',
+          'Amount': '50000',
+          'Status': 'pending',
+          'Issue Date': '2025-01-15',
+          'Due Date': '2025-02-15',
+          'Service Type': 'Facility Management',
+          'Billing Period': 'January 2025',
+          'Notes': 'Sample billing record'
+        }
+      ];
+      
+      const buffer = createExcelTemplate(headers, sampleData);
+      
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', 'attachment; filename=client-billing-template.xlsx');
+      res.send(buffer);
+    } catch (error) {
+      console.error("Error creating client billing template:", error);
+      res.status(500).json({ error: "Failed to create template" });
+    }
+  });
+
   // Vendor Billing
   app.get("/api/vendor-billing", async (req, res) => {
     try {
@@ -357,6 +471,102 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       console.error("Error creating vendor billing:", error);
       res.status(500).json({ message: "Failed to create vendor billing" });
+    }
+  });
+
+  // Vendor Billing Excel Import
+  app.post("/api/vendor-billing/import", async (req, res) => {
+    try {
+      const { fileUrl } = req.body;
+      
+      // Download file from object storage
+      const response = await fetch(fileUrl);
+      const buffer = Buffer.from(await response.arrayBuffer());
+      
+      // Parse Excel file
+      const data = parseExcelFile(buffer);
+      
+      // Validate data
+      const requiredFields = ['Vendor Name', 'Invoice Number', 'Amount', 'Status', 'Invoice Date', 'Payment Due Date', 'Service Type', 'Billing Period'];
+      const { isValid, errors, warnings } = validateExcelData(data, requiredFields);
+      
+      if (!isValid) {
+        return res.status(400).json({ error: 'Validation failed', errors, warnings });
+      }
+      
+      // Import data
+      let successCount = 0;
+      const importErrors: string[] = [];
+      
+      for (let index = 0; index < data.length; index++) {
+        const row = data[index];
+        try {
+          // Find vendor by name
+          const vendors = await storage.getServicePartners();
+          const vendor = vendors.find(v => v.companyName === row['Vendor Name']);
+          if (!vendor) {
+            importErrors.push(`Row ${index + 2}: Vendor '${row['Vendor Name']}' not found`);
+            continue;
+          }
+          
+          const billingData = {
+            vendorId: vendor.id,
+            invoiceNumber: row['Invoice Number'],
+            amount: row['Amount'].toString(),
+            status: row['Status'].toLowerCase(),
+            invoiceDate: new Date(row['Invoice Date']),
+            paymentDue: new Date(row['Payment Due Date']),
+            serviceType: row['Service Type'],
+            billingPeriod: row['Billing Period'],
+            description: row['Description'] || null,
+            approvedBy: null,
+            paidDate: null
+          };
+          
+          await storage.createVendorBilling(billingData);
+          successCount++;
+        } catch (error) {
+          importErrors.push(`Row ${index + 2}: ${error instanceof Error ? error.message : 'Unknown error'}`);
+        }
+      }
+      
+      res.json({
+        success: successCount,
+        errors: importErrors,
+        warnings
+      });
+    } catch (error) {
+      console.error("Error importing vendor billing:", error);
+      res.status(500).json({ error: "Import failed", message: error instanceof Error ? error.message : 'Unknown error' });
+    }
+  });
+
+  // Vendor Billing Template Download
+  app.get("/api/vendor-billing/template", async (req, res) => {
+    try {
+      const headers = ['Vendor Name', 'Invoice Number', 'Amount', 'Status', 'Invoice Date', 'Payment Due Date', 'Service Type', 'Billing Period', 'Description'];
+      const sampleData = [
+        {
+          'Vendor Name': 'CleanPro Services',
+          'Invoice Number': 'CP-2025-001',
+          'Amount': '25000',
+          'Status': 'pending',
+          'Invoice Date': '2025-01-05',
+          'Payment Due Date': '2025-01-20',
+          'Service Type': 'Housekeeping',
+          'Billing Period': 'January 2025',
+          'Description': 'Monthly housekeeping services'
+        }
+      ];
+      
+      const buffer = createExcelTemplate(headers, sampleData);
+      
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', 'attachment; filename=vendor-billing-template.xlsx');
+      res.send(buffer);
+    } catch (error) {
+      console.error("Error creating vendor billing template:", error);
+      res.status(500).json({ error: "Failed to create template" });
     }
   });
 
