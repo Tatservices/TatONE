@@ -484,7 +484,6 @@ export default function TicketList() {
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
                       <Button size="sm" variant="outline" onClick={() => handleEdit(ticket)} title="Edit" className="text-xs px-2">
                         <span className="material-icons text-sm">edit</span>
-                        <span className="ml-1">Edit</span>
                       </Button>
                       <Button
                         size="sm"
@@ -493,7 +492,6 @@ export default function TicketList() {
                         title="Send Email"
                       >
                         <span className="material-icons text-sm">email</span>
-                        <span className="ml-1">Email</span>
                       </Button>
                       <Button
                         size="sm"
@@ -504,7 +502,6 @@ export default function TicketList() {
                         className="text-xs px-2"
                       >
                         <span className="material-icons text-sm">delete</span>
-                        <span className="ml-1">Delete</span>
                       </Button>
                     </td>
                   </tr>

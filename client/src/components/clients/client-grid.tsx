@@ -141,15 +141,12 @@ export default function ClientGrid() {
               <div className="mt-4 flex justify-between">
                 <Button size="sm" variant="outline" className="text-xs px-2" title="Edit">
                   <span className="material-icons text-sm">edit</span>
-                  <span className="ml-1">Edit</span>
                 </Button>
                 <Button size="sm" className="tat-btn-success text-xs px-2" title="Billing">
                   <span className="material-icons text-sm">receipt</span>
-                  <span className="ml-1">Billing</span>
                 </Button>
                 <Button size="sm" className="text-purple-600 text-xs px-2" title="Assignment">
                   <span className="material-icons text-sm">assignment</span>
-                  <span className="ml-1">Assign</span>
                 </Button>
                 <Button
                   size="sm"
@@ -160,7 +157,6 @@ export default function ClientGrid() {
                   title="Delete"
                 >
                   <span className="material-icons text-sm">delete</span>
-                  <span className="ml-1">Delete</span>
                 </Button>
               </div>
             </div>

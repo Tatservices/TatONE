@@ -146,7 +146,6 @@ export default function PartnerGrid() {
                   className="text-xs px-2"
                 >
                   <span className="material-icons text-sm">edit</span>
-                  <span className="ml-1">Edit</span>
                 </Button>
                 <Button 
                   size="sm" 
@@ -160,7 +159,6 @@ export default function PartnerGrid() {
                   title="Send Message"
                 >
                   <span className="material-icons text-sm">message</span>
-                  <span className="ml-1">Message</span>
                 </Button>
                 <Button
                   size="sm"
@@ -171,7 +169,6 @@ export default function PartnerGrid() {
                   className="text-xs px-2"
                 >
                   <span className="material-icons text-sm">delete</span>
-                  <span className="ml-1">Delete</span>
                 </Button>
               </div>
             </div>

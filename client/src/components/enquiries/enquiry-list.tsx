@@ -164,7 +164,6 @@ export default function EnquiryList() {
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
                     <Button size="sm" variant="outline" className="text-xs px-2" title="Edit">
                       <span className="material-icons text-sm">edit</span>
-                      <span className="ml-1">Edit</span>
                     </Button>
                     <Button
                       size="sm"
@@ -174,7 +173,6 @@ export default function EnquiryList() {
                       title="Convert to Client"
                     >
                       <span className="material-icons text-sm">person_add</span>
-                      <span className="ml-1">Convert</span>
                     </Button>
                     <Button
                       size="sm"
@@ -185,7 +183,6 @@ export default function EnquiryList() {
                       title="Delete"
                     >
                       <span className="material-icons text-sm">delete</span>
-                      <span className="ml-1">Delete</span>
                     </Button>
                   </td>
                 </tr>

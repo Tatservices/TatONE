@@ -265,7 +265,6 @@ export default function RentalList({ onEdit }: RentalListProps) {
                       className="text-xs px-2"
                     >
                       <span className="material-icons text-sm">cancel</span>
-                      <span className="ml-1">Cancel</span>
                     </Button>
                   </td>
                 </tr>
