@@ -55,7 +55,7 @@ export default function Header() {
             
             {/* Company Information Section */}
             <div className="flex-shrink-0 max-w-2xl ml-4">
-              <div className="leading-tight mb-3">
+              <div className="leading-tight">
                 <h1 className="text-3xl font-black bg-gradient-to-r from-white via-orange-100 to-amber-200 bg-clip-text text-transparent tracking-tight leading-tight company-name-glow">
                   TAT IFM Services
                 </h1>
@@ -65,23 +65,10 @@ export default function Header() {
               </div>
               
               {/* Tagline with Better Visual Separation */}
-              <div className="flex items-center justify-center space-x-3 mb-2 bg-gradient-to-r from-transparent via-white/10 to-transparent rounded-full py-1 px-4 tagline-shimmer">
+              <div className="flex items-center justify-center space-x-3 mt-4 bg-gradient-to-r from-transparent via-white/10 to-transparent rounded-full py-2 px-4 tagline-shimmer">
                 <div className="h-0.5 w-8 bg-gradient-to-r from-transparent to-orange-400 rounded-full"></div>
                 <p className="text-sm text-orange-200 font-bold tracking-widest uppercase">Tested & Trusted</p>
                 <div className="h-0.5 w-8 bg-gradient-to-l from-transparent to-orange-400 rounded-full"></div>
-              </div>
-              
-              {/* Contact Information with Better Layout */}
-              <div className="flex flex-col space-y-2">
-                <div className="flex items-center space-x-1 text-sm">
-                  <span className="text-blue-200 font-semibold">Website:</span>
-                  <span className="text-orange-200 font-medium">www.tatservices.in</span>
-                </div>
-                <div className="flex items-center space-x-1 text-sm">
-                  <span className="text-blue-200 font-semibold">Email:</span>
-                  <span className="text-orange-200 font-medium">tatifmservices@gmail.com</span>
-                </div>
-                <p className="text-xs text-slate-300 font-medium">Bangalore, Karnataka, India</p>
               </div>
             </div>
           </div>
