@@ -196,7 +196,7 @@ export default function TicketList() {
         <div className="tat-card p-6">
           <div className="flex items-center">
             <div className="p-3 rounded-full bg-red-100">
-              <span className="material-icons text-red-600">error_outline</span>
+              <span className="material-icons text-red-600 text-lg">error_outline</span>
             </div>
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-600">Open Tickets</p>
@@ -207,7 +207,7 @@ export default function TicketList() {
         <div className="tat-card p-6">
           <div className="flex items-center">
             <div className="p-3 rounded-full bg-yellow-100">
-              <span className="material-icons text-yellow-600">schedule</span>
+              <span className="material-icons text-yellow-600 text-lg">schedule</span>
             </div>
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-600">In Progress</p>
@@ -218,7 +218,7 @@ export default function TicketList() {
         <div className="tat-card p-6">
           <div className="flex items-center">
             <div className="p-3 rounded-full bg-green-100">
-              <span className="material-icons text-green-600">check_circle</span>
+              <span className="material-icons text-green-600 text-lg">check_circle</span>
             </div>
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-600">Resolved</p>
@@ -229,7 +229,7 @@ export default function TicketList() {
         <div className="tat-card p-6">
           <div className="flex items-center">
             <div className="p-3 rounded-full bg-blue-100">
-              <span className="material-icons text-blue-600">assignment</span>
+              <span className="material-icons text-blue-600 text-lg">assignment</span>
             </div>
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-600">Total Tickets</p>
