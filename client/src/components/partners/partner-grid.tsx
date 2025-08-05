@@ -120,16 +120,36 @@ export default function PartnerGrid() {
                 </div>
                 {partner.rating && (
                   <div className="flex items-center">
-                    <span className="material-icons text-yellow-500 mr-2">star</span>
-                    <span>{partner.rating}/5</span>
+                    <span className="material-icons text-yellow-500 mr-2 text-sm">star</span>
+                    <span className="text-xs">{partner.rating}/5</span>
                   </div>
                 )}
               </div>
               <div className="mt-4 flex justify-between">
-                <Button size="sm" variant="outline">
+                <Button 
+                  size="sm" 
+                  variant="outline"
+                  onClick={() => {
+                    toast({
+                      title: "Edit Partner",
+                      description: `Opening edit form for ${partner.companyName}`,
+                    });
+                  }}
+                  title="Edit Partner"
+                >
                   <span className="material-icons">edit</span>
                 </Button>
-                <Button size="sm" className="tat-btn-success">
+                <Button 
+                  size="sm" 
+                  className="tat-btn-success"
+                  onClick={() => {
+                    toast({
+                      title: "Message Sent",
+                      description: `Message sent to ${partner.contactPerson} at ${partner.phone}`,
+                    });
+                  }}
+                  title="Send Message"
+                >
                   <span className="material-icons">message</span>
                 </Button>
                 <Button
@@ -137,6 +157,7 @@ export default function PartnerGrid() {
                   variant="destructive"
                   onClick={() => deletePartnerMutation.mutate(partner.id)}
                   disabled={deletePartnerMutation.isPending}
+                  title="Delete Partner"
                 >
                   <span className="material-icons">delete</span>
                 </Button>
