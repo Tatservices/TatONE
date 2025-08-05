@@ -7,14 +7,14 @@ import { SimpleAuthProvider } from "@/components/auth/SimpleAuthProvider";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import Dashboard from "@/pages/dashboard";
 import GSTInvoicePage from "@/pages/gst-invoice";
-import LoginPage from "@/pages/login";
+import SimpleLoginPage from "@/pages/simple-login";
 import TestAuth from "@/pages/test-auth";
 import NotFound from "@/pages/not-found";
 
 function Router() {
   return (
     <Switch>
-      <Route path="/login" component={LoginPage} />
+      <Route path="/login" component={SimpleLoginPage} />
       <Route path="/test-auth" component={TestAuth} />
       <Route path="/">
         <ProtectedRoute>
