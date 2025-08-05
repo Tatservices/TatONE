@@ -38,8 +38,8 @@ export default function Dashboard() {
               <p className="text-base text-gray-600">Real-time overview of your facility management operations</p>
             </div>
 
-            {/* Stats Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {/* Stats Cards - Horizontal Layout */}
+            <div className="flex flex-wrap gap-4 justify-center">
               <StatsCard
                 title="Total Enquiries"
                 value={stats?.totalEnquiries || 0}
@@ -66,8 +66,8 @@ export default function Dashboard() {
               />
             </div>
 
-            {/* Revenue Stats */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Revenue Stats - Horizontal Layout */}
+            <div className="flex flex-wrap gap-4 justify-center">
               <div className="bg-gradient-to-r from-blue-600 to-blue-700 rounded-lg shadow-lg p-6 text-white">
                 <div className="flex items-center justify-between">
                   <div>
@@ -243,8 +243,8 @@ export default function Dashboard() {
               </div>
             </div>
 
-            {/* Key Metrics */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {/* Key Metrics - Horizontal Layout */}
+            <div className="flex flex-wrap gap-4 justify-center">
               <StatsCard
                 title="Revenue Growth"
                 value="+15.3%"
