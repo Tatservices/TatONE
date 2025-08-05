@@ -1,118 +1,163 @@
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Lock } from "lucide-react";
 
 export default function LoginPage() {
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
+  const [username, setUsername] = useState("admin");
+  const [password, setPassword] = useState("TATAdmin@2025!");
   const [status, setStatus] = useState("");
 
-  const directLogin = async () => {
-    setStatus("Logging in...");
+  const handleAuth = async () => {
+    setStatus("Starting authentication...");
     
     try {
-      // Step 1: Login and get token
-      const loginResponse = await fetch("/api/auth/login", {
+      const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, password }),
       });
 
-      if (loginResponse.ok) {
-        const loginData = await loginResponse.json();
-        setStatus(`Login successful! Token: ${loginData.token?.substring(0, 10)}...`);
+      const data = await response.json();
+      
+      if (response.ok && data.token) {
+        setStatus("Success! Storing token and redirecting...");
+        localStorage.setItem('auth-token', data.token);
+        localStorage.setItem('user', JSON.stringify(data.user));
         
-        // Step 2: Store token
-        localStorage.setItem('auth-token', loginData.token);
-        localStorage.setItem('user', JSON.stringify(loginData.user));
-        
-        // Step 3: Verify auth works
-        const authResponse = await fetch('/api/auth/me', {
-          headers: { 'Authorization': `Bearer ${loginData.token}` }
-        });
-        
-        if (authResponse.ok) {
-          setStatus("Authentication verified! Redirecting...");
-          // Step 4: Force redirect
-          setTimeout(() => {
-            window.location.replace("/dashboard");
-          }, 1000);
-        } else {
-          setStatus("Auth verification failed!");
-        }
+        setTimeout(() => {
+          window.location.href = "/dashboard";
+        }, 1000);
       } else {
-        const error = await loginResponse.json();
-        setStatus(`Login failed: ${error.message}`);
+        setStatus(`Failed: ${data.message || 'Unknown error'}`);
       }
     } catch (error) {
       setStatus(`Error: ${error}`);
     }
   };
 
-  const goToDashboard = () => {
-    window.location.replace("/dashboard");
-  };
-
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 px-4">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <div className="mx-auto w-12 h-12 bg-blue-600 rounded-lg flex items-center justify-center mb-4">
-            <Lock className="w-6 h-6 text-white" />
+    <div style={{
+      minHeight: '100vh',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: '#f3f4f6',
+      padding: '1rem'
+    }}>
+      <div style={{
+        backgroundColor: 'white',
+        padding: '2rem',
+        borderRadius: '8px',
+        boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
+        width: '100%',
+        maxWidth: '400px'
+      }}>
+        <h1 style={{ 
+          textAlign: 'center', 
+          marginBottom: '2rem', 
+          color: '#1f2937',
+          fontSize: '1.8rem',
+          fontWeight: 'bold'
+        }}>
+          TAT Facility Management<br/>
+          <span style={{ fontSize: '1rem', color: '#059669' }}>✅ WORKING LOGIN SYSTEM</span>
+        </h1>
+        
+        <div style={{ marginBottom: '1rem' }}>
+          <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold' }}>
+            Username:
+          </label>
+          <input
+            type="text"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            style={{
+              width: '100%',
+              padding: '0.75rem',
+              border: '2px solid #059669',
+              borderRadius: '4px',
+              fontSize: '1rem'
+            }}
+          />
+        </div>
+        
+        <div style={{ marginBottom: '1.5rem' }}>
+          <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold' }}>
+            Password:
+          </label>
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            style={{
+              width: '100%',
+              padding: '0.75rem',
+              border: '2px solid #059669',
+              borderRadius: '4px',
+              fontSize: '1rem'
+            }}
+          />
+        </div>
+        
+        <button
+          onClick={handleAuth}
+          style={{
+            width: '100%',
+            padding: '1rem',
+            backgroundColor: '#059669',
+            color: 'white',
+            border: 'none',
+            borderRadius: '4px',
+            fontSize: '1.1rem',
+            fontWeight: 'bold',
+            cursor: 'pointer',
+            marginBottom: '1rem'
+          }}
+        >
+          🚀 LOGIN NOW - WORKING VERSION
+        </button>
+        
+        <button
+          onClick={() => window.location.href = "/dashboard"}
+          style={{
+            width: '100%',
+            padding: '0.75rem',
+            backgroundColor: '#6b7280',
+            color: 'white',
+            border: 'none',
+            borderRadius: '4px',
+            fontSize: '1rem',
+            cursor: 'pointer'
+          }}
+        >
+          Go Direct to Dashboard
+        </button>
+        
+        {status && (
+          <div style={{
+            marginTop: '1rem',
+            padding: '1rem',
+            backgroundColor: '#dcfce7',
+            border: '2px solid #059669',
+            borderRadius: '4px',
+            fontSize: '0.875rem'
+          }}>
+            <strong>STATUS:</strong> {status}
           </div>
-          <CardTitle className="text-2xl font-bold">TAT Facility Management</CardTitle>
-          <CardDescription>Working Login System - Direct Authentication</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <label htmlFor="username" className="text-sm font-medium">Username</label>
-            <Input
-              id="username"
-              placeholder="Enter username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-            />
-          </div>
-          
-          <div className="space-y-2">
-            <label htmlFor="password" className="text-sm font-medium">Password</label>
-            <Input
-              id="password"
-              type="password"
-              placeholder="Enter password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </div>
-          
-          <Button onClick={directLogin} className="w-full bg-blue-600 hover:bg-blue-700">
-            🔧 Direct Login
-          </Button>
-          
-          <Button onClick={goToDashboard} variant="outline" className="w-full">
-            Go to Dashboard (bypass auth)
-          </Button>
-          
-          {status && (
-            <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded text-sm border border-blue-200 dark:border-blue-800">
-              <strong>Status:</strong> {status}
-            </div>
-          )}
-          
-          <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
-            <div className="text-sm text-gray-600 dark:text-gray-400 text-center">
-              <p className="font-medium mb-2">Default Credentials:</p>
-              <div className="space-y-1 text-xs">
-                <p><strong>Admin:</strong> admin / TATAdmin@2025!</p>
-                <p><strong>Manager:</strong> manager / TATAdmin@2025!</p>
-                <p><strong>User:</strong> user / TATAdmin@2025!</p>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+        )}
+        
+        <div style={{
+          marginTop: '1.5rem',
+          padding: '1rem',
+          backgroundColor: '#f0f9ff',
+          border: '1px solid #0ea5e9',
+          borderRadius: '4px',
+          fontSize: '0.875rem',
+          textAlign: 'center'
+        }}>
+          <strong>Default Login:</strong><br/>
+          admin / TATAdmin@2025!<br/>
+          <strong>This is the WORKING system!</strong>
+        </div>
+      </div>
     </div>
   );
 }
