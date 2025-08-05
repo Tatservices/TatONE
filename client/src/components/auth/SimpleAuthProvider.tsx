@@ -1,4 +1,5 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useState, useEffect } from "react";
+import { apiRequest } from "@/lib/queryClient";
 
 interface User {
   id: string;
@@ -10,27 +11,111 @@ interface User {
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
+  login: (username: string, password: string) => Promise<void>;
   logout: () => void;
+  isAuthenticated: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function SimpleAuthProvider({ children }: { children: React.ReactNode }) {
-  // Always authenticated - no login required
-  const [user] = useState<User>({
-    id: 'admin',
-    username: 'admin',
-    role: 'admin',
-    permissions: ['system_admin']
-  });
-  const [isLoading] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const logout = () => {
-    // No logout functionality needed
+  // Check if user is already logged in on mount
+  useEffect(() => {
+    const checkAuth = async () => {
+      try {
+        const token = localStorage.getItem('auth-token');
+        if (!token) {
+          setIsLoading(false);
+          return;
+        }
+
+        const response = await fetch('/api/auth/me', {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+        
+        if (response.ok) {
+          const userData = await response.json();
+          setUser(userData);
+        } else {
+          // Clear invalid token
+          localStorage.removeItem('auth-token');
+        }
+      } catch (error) {
+        console.log('No existing session found');
+        localStorage.removeItem('auth-token');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    
+    checkAuth();
+  }, []);
+
+  const login = async (username: string, password: string) => {
+    setIsLoading(true);
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ username, password }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Login failed');
+      }
+
+      const data = await response.json();
+      
+      // Store token in localStorage for persistence
+      if (data.token) {
+        localStorage.setItem('auth-token', data.token);
+      }
+      setUser(data.user);
+    } catch (error) {
+      setIsLoading(false);
+      throw error;
+    }
+    setIsLoading(false);
+  };
+
+  const logout = async () => {
+    try {
+      const token = localStorage.getItem('auth-token');
+      if (token) {
+        await fetch('/api/auth/logout', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ token }),
+        });
+      }
+      localStorage.removeItem('auth-token');
+      setUser(null);
+    } catch (error) {
+      console.error('Logout error:', error);
+      localStorage.removeItem('auth-token');
+      setUser(null); // Clear user even if logout request fails
+    }
   };
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, logout }}>
+    <AuthContext.Provider value={{ 
+      user, 
+      isLoading, 
+      login, 
+      logout, 
+      isAuthenticated: !!user 
+    }}>
       {children}
     </AuthContext.Provider>
   );

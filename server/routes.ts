@@ -15,10 +15,26 @@ import { generateAuthToken, validateAuthToken, revokeAuthToken, clearAllTokens, 
 
 // Authentication middleware
 function requireAuth(req: any, res: any, next: any) {
-  if (!req.user) {
+  const authHeader = req.headers.authorization;
+  const token = authHeader?.startsWith('Bearer ') 
+    ? authHeader.substring(7)
+    : req.cookies?.['auth-token'];
+  
+  if (!token) {
     return res.status(401).json({ message: "Authentication required" });
   }
-  next();
+  
+  try {
+    const user = validateAuthToken(token);
+    if (!user) {
+      return res.status(401).json({ message: "Invalid token" });
+    }
+    
+    req.user = user;
+    next();
+  } catch (error) {
+    return res.status(401).json({ message: "Authentication required" });
+  }
 }
 
 function requirePermission(permission: string) {
@@ -111,8 +127,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ message: "All tokens cleared" });
   });
   
-  app.get("/api/auth/me", requireAuth, (req, res) => {
-    res.json({ user: req.user });
+  app.get("/api/auth/me", (req, res) => {
+    const authHeader = req.headers.authorization;
+    const token = authHeader?.startsWith('Bearer ') 
+      ? authHeader.substring(7)
+      : req.cookies?.['auth-token'];
+    
+    if (!token) {
+      return res.status(401).json({ message: "Authentication required" });
+    }
+    
+    try {
+      const user = validateAuthToken(token);
+      if (!user) {
+        return res.status(401).json({ message: "Invalid token" });
+      }
+      
+      res.json(user);
+    } catch (error) {
+      res.status(401).json({ message: "Invalid token" });
+    }
   });
 
   // User Management Routes
@@ -1021,9 +1055,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const XLSX = await import('xlsx');
       const bcrypt = await import('bcryptjs');
       
-      const upload = multer({ storage: multer.memoryStorage() });
+      const upload = multer.default({ storage: multer.default.memoryStorage() });
       
-      upload.single('file')(req, res, async (err) => {
+      upload.single('file')(req, res, async (err: any) => {
         if (err) {
           return res.status(400).json({ message: 'File upload error' });
         }

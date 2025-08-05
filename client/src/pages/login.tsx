@@ -1,35 +1,31 @@
 import { useState } from "react";
+import { useAuth } from "@/components/auth/SimpleAuthProvider";
+import { useToast } from "@/hooks/use-toast";
 
 export default function LoginPage() {
   const [username, setUsername] = useState("admin");
   const [password, setPassword] = useState("TATAdmin@2025!");
-  const [status, setStatus] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const { login } = useAuth();
+  const { toast } = useToast();
 
   const handleAuth = async () => {
-    setStatus("Starting authentication...");
+    setIsLoading(true);
     
     try {
-      const response = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
+      await login(username, password);
+      toast({
+        title: "Login successful",
+        description: "Welcome to TAT Facility Management System",
       });
-
-      const data = await response.json();
-      
-      if (response.ok && data.token) {
-        setStatus("Success! Storing token and redirecting...");
-        localStorage.setItem('auth-token', data.token);
-        localStorage.setItem('user', JSON.stringify(data.user));
-        
-        setTimeout(() => {
-          window.location.href = "/dashboard";
-        }, 1000);
-      } else {
-        setStatus(`Failed: ${data.message || 'Unknown error'}`);
-      }
-    } catch (error) {
-      setStatus(`Error: ${error}`);
+    } catch (error: any) {
+      toast({
+        title: "Login failed",
+        description: error.message || "Invalid credentials",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -99,20 +95,21 @@ export default function LoginPage() {
         
         <button
           onClick={handleAuth}
+          disabled={isLoading}
           style={{
             width: '100%',
             padding: '1rem',
-            backgroundColor: '#059669',
+            backgroundColor: isLoading ? '#9ca3af' : '#059669',
             color: 'white',
             border: 'none',
             borderRadius: '4px',
             fontSize: '1.1rem',
             fontWeight: 'bold',
-            cursor: 'pointer',
+            cursor: isLoading ? 'not-allowed' : 'pointer',
             marginBottom: '1rem'
           }}
         >
-          🚀 LOGIN NOW - WORKING VERSION
+          {isLoading ? 'Logging in...' : 'Login to Dashboard'}
         </button>
         
         <button
