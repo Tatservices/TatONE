@@ -1,228 +1,106 @@
-import { useState, useEffect } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useLocation } from "wouter";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, Lock, User } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
-
-const loginSchema = z.object({
-  username: z.string().min(1, "Username is required"),
-  password: z.string().min(1, "Password is required"),
-});
-
-type LoginForm = z.infer<typeof loginSchema>;
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Lock } from "lucide-react";
 
 export default function LoginPage() {
-  const [, setLocation] = useLocation();
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
-  const [error, setError] = useState<string>("");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [status, setStatus] = useState("");
 
-  // Test authentication function
-  const testDirectAuth = async () => {
+  const directLogin = async () => {
+    setStatus("Logging in...");
+    
     try {
-      console.log('Testing direct authentication...');
-      
-      // First clear any existing auth
-      await fetch('/api/auth/clear-all', { method: 'POST' });
-      
-      // Try login
-      const loginResponse = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: 'admin', password: 'TATAdmin@2025!' }),
-        credentials: 'include'
+      // Step 1: Login and get token
+      const loginResponse = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
       });
-      
-      console.log('Login response:', loginResponse.status);
-      const loginData = await loginResponse.json();
-      console.log('Login data:', loginData);
-      
-      // Test auth immediately
-      const authResponse = await fetch('/api/auth/me', { credentials: 'include' });
-      console.log('Auth response:', authResponse.status);
-      const authData = await authResponse.json();
-      console.log('Auth data:', authData);
-      
-      if (authResponse.ok) {
-        alert('SUCCESS! Authentication working. Redirecting to dashboard...');
-        window.location.href = '/';
+
+      if (loginResponse.ok) {
+        const loginData = await loginResponse.json();
+        setStatus(`Login successful! Token: ${loginData.token?.substring(0, 10)}...`);
+        
+        // Step 2: Store token
+        localStorage.setItem('auth-token', loginData.token);
+        localStorage.setItem('user', JSON.stringify(loginData.user));
+        
+        // Step 3: Verify auth works
+        const authResponse = await fetch('/api/auth/me', {
+          headers: { 'Authorization': `Bearer ${loginData.token}` }
+        });
+        
+        if (authResponse.ok) {
+          setStatus("Authentication verified! Redirecting...");
+          // Step 4: Force redirect
+          setTimeout(() => {
+            window.location.replace("/dashboard");
+          }, 1000);
+        } else {
+          setStatus("Auth verification failed!");
+        }
       } else {
-        alert('FAILED: Authentication not working. Check console for details.');
+        const error = await loginResponse.json();
+        setStatus(`Login failed: ${error.message}`);
       }
     } catch (error) {
-      console.error('Test failed:', error);
-      alert('Test failed - check console');
+      setStatus(`Error: ${error}`);
     }
   };
 
-  // Clear cookies on mount
-  useEffect(() => {
-    console.log('Login page loaded - clearing cookies');
-  }, []);
-
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<LoginForm>({
-    resolver: zodResolver(loginSchema),
-  });
-
-  const loginMutation = useMutation({
-    mutationFn: async (data: LoginForm) => {
-      console.log('Attempting login with:', data.username);
-      
-      const response = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(data),
-      });
-      
-      console.log('Login response status:', response.status);
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        console.error('Login failed:', errorData);
-        throw new Error(errorData.message || "Login failed");
-      }
-      
-      const responseData = await response.json();
-      console.log('Login response data:', responseData);
-      return responseData;
-    },
-    onSuccess: (data) => {
-      console.log('Login successful, processing data:', data);
-      
-      // Store token in localStorage
-      if (data.token) {
-        console.log('Storing token in localStorage:', data.token.substring(0, 10) + '...');
-        localStorage.setItem('auth-token', data.token);
-        localStorage.setItem('user', JSON.stringify(data.user));
-        console.log('Token and user data stored successfully');
-      } else {
-        console.error('No token received in login response!');
-      }
-      
-      toast({
-        title: "Login Successful",
-        description: `Welcome back, ${data.user.username}!`,
-      });
-      
-      console.log('Redirecting to dashboard...');
-      // Force a complete page reload to bypass React Query cache issues
-      setTimeout(() => {
-        window.location.replace("/");
-      }, 200);
-    },
-    onError: (error: Error) => {
-      setError(error.message);
-      toast({
-        title: "Login Failed",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
-
-  const onSubmit = (data: LoginForm) => {
-    setError("");
-    loginMutation.mutate(data);
+  const goToDashboard = () => {
+    window.location.replace("/dashboard");
   };
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 px-4">
       <Card className="w-full max-w-md">
-        <CardHeader className="space-y-1 text-center">
-          <div className="mx-auto w-12 h-12 bg-blue-600 dark:bg-blue-500 rounded-lg flex items-center justify-center mb-4">
+        <CardHeader className="text-center">
+          <div className="mx-auto w-12 h-12 bg-blue-600 rounded-lg flex items-center justify-center mb-4">
             <Lock className="w-6 h-6 text-white" />
           </div>
-          <CardTitle className="text-2xl font-bold">Welcome Back</CardTitle>
-          <CardDescription>
-            Sign in to TAT Facility Management System
-          </CardDescription>
+          <CardTitle className="text-2xl font-bold">TAT Facility Management</CardTitle>
+          <CardDescription>Working Login System - Direct Authentication</CardDescription>
         </CardHeader>
-        <CardContent>
-          {error && (
-            <Alert variant="destructive" className="mb-4">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <label htmlFor="username" className="text-sm font-medium">Username</label>
+            <Input
+              id="username"
+              placeholder="Enter username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+            />
+          </div>
+          
+          <div className="space-y-2">
+            <label htmlFor="password" className="text-sm font-medium">Password</label>
+            <Input
+              id="password"
+              type="password"
+              placeholder="Enter password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </div>
+          
+          <Button onClick={directLogin} className="w-full bg-blue-600 hover:bg-blue-700">
+            🔧 Direct Login
+          </Button>
+          
+          <Button onClick={goToDashboard} variant="outline" className="w-full">
+            Go to Dashboard (bypass auth)
+          </Button>
+          
+          {status && (
+            <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded text-sm border border-blue-200 dark:border-blue-800">
+              <strong>Status:</strong> {status}
+            </div>
           )}
           
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="username">Username</Label>
-              <div className="relative">
-                <User className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                <Input
-                  id="username"
-                  type="text"
-                  placeholder="Enter your username"
-                  className="pl-10"
-                  {...register("username")}
-                />
-              </div>
-              {errors.username && (
-                <p className="text-sm text-red-600 dark:text-red-400">
-                  {errors.username.message}
-                </p>
-              )}
-            </div>
-            
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="Enter your password"
-                  className="pl-10"
-                  {...register("password")}
-                />
-              </div>
-              {errors.password && (
-                <p className="text-sm text-red-600 dark:text-red-400">
-                  {errors.password.message}
-                </p>
-              )}
-            </div>
-            
-            <Button
-              type="submit"
-              className="w-full mb-2"
-              disabled={loginMutation.isPending}
-            >
-              {loginMutation.isPending && (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              )}
-              Sign In
-            </Button>
-            
-
-          </form>
-          
-          <div className="mt-4">
-            <Button 
-              type="button" 
-              variant="outline"
-              className="w-full mb-4" 
-              onClick={testDirectAuth}
-            >
-              🔧 Test Direct Auth
-            </Button>
-          </div>
-
           <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
             <div className="text-sm text-gray-600 dark:text-gray-400 text-center">
               <p className="font-medium mb-2">Default Credentials:</p>
