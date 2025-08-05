@@ -16,6 +16,7 @@ export function ProtectedRoute({ children, requirePermission, requireRole }: Pro
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
+      console.log('Not authenticated, redirecting to login');
       setLocation('/login');
     }
   }, [isAuthenticated, isLoading, setLocation]);

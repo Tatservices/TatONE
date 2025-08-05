@@ -42,13 +42,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
   } = useQuery({
     queryKey: ['auth', 'me'],
     queryFn: async () => {
+      console.log('Checking authentication status...');
       const response = await fetch('/api/auth/me', {
         credentials: 'include',
       });
+      console.log('Auth response status:', response.status);
       if (!response.ok) {
         throw new Error('Not authenticated');
       }
-      return response.json();
+      const data = await response.json();
+      console.log('Auth data:', data);
+      return data;
     },
     retry: false,
     staleTime: 5 * 60 * 1000, // 5 minutes

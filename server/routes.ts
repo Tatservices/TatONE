@@ -56,11 +56,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.updateUserLastLogin(user.id);
       
       // Set session
+      const userPermissions = user.permissions && Array.isArray(user.permissions) 
+        ? user.permissions 
+        : ROLE_PERMISSIONS[user.role] || ROLE_PERMISSIONS.user;
+      
       req.session.user = {
         id: user.id,
         username: user.username,
         role: user.role,
-        permissions: user.permissions || ROLE_PERMISSIONS[user.role] || ROLE_PERMISSIONS.user
+        permissions: userPermissions
       };
       
       res.json({ 
@@ -69,7 +73,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           id: user.id,
           username: user.username,
           role: user.role,
-          permissions: user.permissions || ROLE_PERMISSIONS[user.role] || ROLE_PERMISSIONS.user
+          permissions: userPermissions
         }
       });
     } catch (error) {
