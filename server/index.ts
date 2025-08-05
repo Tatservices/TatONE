@@ -61,13 +61,15 @@ app.use((req, res, next) => {
   // this serves both the API and the client.
   // It is the only port that is not firewalled.
   const port = parseInt(process.env.PORT || '5000', 10);
-  const host = process.env.NODE_ENV === 'development' && process.platform === 'win32' ? 'localhost' : '0.0.0.0';
+  const isWindows = process.platform === 'win32';
+  const host = isWindows ? 'localhost' : '0.0.0.0';
   
-  server.listen({
-    port,
-    host,
-    reusePort: process.platform !== 'win32',
-  }, () => {
-    log(`serving on port ${port}`);
+  const listenOptions: any = { port, host };
+  if (!isWindows) {
+    listenOptions.reusePort = true;
+  }
+  
+  server.listen(listenOptions, () => {
+    log(`serving on port ${port} (host: ${host})`);
   });
 })();
