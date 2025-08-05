@@ -190,16 +190,20 @@ export default function LoginPage() {
               Sign In
             </Button>
             
+
+          </form>
+          
+          <div className="mt-4">
             <Button 
               type="button" 
               variant="outline"
-              className="w-full" 
+              className="w-full mb-4" 
               onClick={testDirectAuth}
             >
-              Test Direct Auth
+              🔧 Test Direct Auth
             </Button>
-          </form>
-          
+          </div>
+
           <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
             <div className="text-sm text-gray-600 dark:text-gray-400 text-center">
               <p className="font-medium mb-2">Default Credentials:</p>
