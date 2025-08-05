@@ -1,34 +1,36 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
   --background: hsl(0, 0%, 100%);
-  --foreground: hsl(20, 14.3%, 4.1%);
+  --foreground: hsl(224, 71%, 4%);
   --muted: hsl(210, 40%, 98%);
   --muted-foreground: hsl(215, 16%, 47%);
   --popover: hsl(0, 0%, 100%);
-  --popover-foreground: hsl(20, 14.3%, 4.1%);
+  --popover-foreground: hsl(224, 71%, 4%);
   --card: hsl(0, 0%, 100%);
-  --card-foreground: hsl(20, 14.3%, 4.1%);
+  --card-foreground: hsl(224, 71%, 4%);
   --border: hsl(214, 32%, 91%);
   --input: hsl(214, 32%, 91%);
-  --primary: hsl(207, 90%, 54%);
-  --primary-foreground: hsl(210, 40%, 98%);
-  --secondary: hsl(210, 40%, 96%);
-  --secondary-foreground: hsl(222, 84%, 5%);
+  --primary: hsl(220, 98%, 61%);
+  --primary-foreground: hsl(0, 0%, 100%);
+  --secondary: hsl(0, 100%, 50%);
+  --secondary-foreground: hsl(0, 0%, 100%);
   --accent: hsl(210, 40%, 96%);
-  --accent-foreground: hsl(222, 84%, 5%);
+  --accent-foreground: hsl(224, 71%, 4%);
   --destructive: hsl(0, 84%, 60%);
   --destructive-foreground: hsl(210, 40%, 98%);
-  --ring: hsl(215, 20%, 65%);
+  --ring: hsl(220, 98%, 61%);
   --radius: 0.5rem;
   
-  /* Custom colors for TAT system */
-  --tat-primary: hsl(207, 90%, 54%);
-  --tat-secondary: hsl(343, 100%, 43%);
-  --tat-surface: hsl(210, 17%, 98%);
-  --tat-background: hsl(210, 40%, 96%);
+  /* TAT Brand Colors - matching logo */
+  --tat-primary: hsl(220, 98%, 61%);  /* TAT Blue */
+  --tat-secondary: hsl(0, 100%, 50%); /* TAT Red */
+  --tat-surface: hsl(0, 0%, 100%);
+  --tat-background: hsl(0, 0%, 97%);
   --tat-success: hsl(142, 71%, 45%);
   --tat-warning: hsl(38, 92%, 50%);
   --tat-error: hsl(0, 84%, 60%);
@@ -63,7 +65,14 @@
 
   body {
     @apply bg-tat-background text-foreground;
-    font-family: 'Roboto', sans-serif;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
   }
 }
 
@@ -89,7 +98,7 @@
   }
   
   .tat-nav-tab.active {
-    @apply border-tat-primary text-tat-primary;
+    @apply border-tat-primary text-tat-primary font-medium;
   }
   
   .tat-nav-tab:not(.active) {
@@ -105,15 +114,15 @@
   }
   
   .tat-btn-primary {
-    @apply bg-blue-600 hover:bg-blue-700 text-white;
+    @apply bg-tat-primary hover:bg-blue-700 text-white font-medium;
   }
   
   .tat-btn-secondary {
-    @apply bg-red-600 hover:bg-red-700 text-white;
+    @apply bg-tat-secondary hover:bg-red-600 text-white font-medium;
   }
   
   .tat-btn-success {
-    @apply bg-green-600 hover:bg-green-700 text-white;
+    @apply bg-tat-success hover:bg-green-700 text-white font-medium;
   }
   
   .tat-status-badge {
@@ -187,13 +196,10 @@
   }
   
   .hover\:bg-tat-primary\/90:hover {
-    background-color: hsl(var(--tat-primary) / 0.9);
+    background-color: hsl(220, 98%, 55%);
   }
   
   .hover\:bg-tat-success\/90:hover {
-    background-color: hsl(var(--tat-success) / 0.9);
+    background-color: hsl(142, 71%, 40%);
   }
 }
-
-@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap');
-@import url('https://fonts.googleapis.com/icon?family=Material+Icons');

@@ -28,8 +28,8 @@ export default function Dashboard() {
         return (
           <div className="space-y-8">
             <div>
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">Business Dashboard</h2>
-              <p className="text-gray-600">Real-time overview of your facility management operations</p>
+              <h2 className="text-2xl font-semibold text-gray-900 mb-2">Business Dashboard</h2>
+              <p className="text-base text-gray-600">Real-time overview of your facility management operations</p>
             </div>
 
             {/* Stats Grid */}
@@ -62,37 +62,37 @@ export default function Dashboard() {
 
             {/* Revenue Stats */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="tat-gradient-primary rounded-lg shadow-md p-6 text-white">
+              <div className="bg-gradient-to-r from-blue-600 to-blue-700 rounded-lg shadow-lg p-6 text-white">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-blue-100">Monthly Revenue</p>
-                    <p className="text-3xl font-bold">
+                    <p className="text-blue-100 text-sm font-medium">Monthly Revenue</p>
+                    <p className="text-2xl font-bold mt-1">
                       {statsLoading ? "..." : formatCurrency(stats?.monthlyRevenue || 0)}
                     </p>
                   </div>
-                  <TrendingUp className="h-10 w-10 opacity-75" />
+                  <TrendingUp className="h-10 w-10 opacity-80" />
                 </div>
               </div>
-              <div className="tat-gradient-success rounded-lg shadow-md p-6 text-white">
+              <div className="bg-gradient-to-r from-green-600 to-green-700 rounded-lg shadow-lg p-6 text-white">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-green-100">Profit Margin</p>
-                    <p className="text-3xl font-bold">
+                    <p className="text-green-100 text-sm font-medium">Profit Margin</p>
+                    <p className="text-2xl font-bold mt-1">
                       {statsLoading ? "..." : `${stats?.profitMargin || 0}%`}
                     </p>
                   </div>
-                  <CreditCard className="h-10 w-10 opacity-75" />
+                  <CreditCard className="h-10 w-10 opacity-80" />
                 </div>
               </div>
-              <div className="bg-gradient-to-r from-purple-500 to-purple-600 rounded-lg shadow-md p-6 text-white">
+              <div className="bg-gradient-to-r from-red-600 to-red-700 rounded-lg shadow-lg p-6 text-white">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-purple-100">Active Revenue</p>
-                    <p className="text-3xl font-bold">
+                    <p className="text-red-100 text-sm font-medium">Active Revenue</p>
+                    <p className="text-2xl font-bold mt-1">
                       {statsLoading ? "..." : formatCurrency(stats?.activeClientsRevenue || 0)}
                     </p>
                   </div>
-                  <DollarSign className="h-10 w-10 opacity-75" />
+                  <DollarSign className="h-10 w-10 opacity-80" />
                 </div>
               </div>
             </div>
@@ -100,7 +100,7 @@ export default function Dashboard() {
             {/* Recent Activity */}
             <div className="tat-card">
               <div className="px-6 py-4 border-b border-gray-200">
-                <h3 className="text-lg font-medium text-gray-900">Recent Activity</h3>
+                <h3 className="text-lg font-semibold text-gray-900">Recent Activity</h3>
               </div>
               <div className="p-6">
                 <div className="space-y-4">
@@ -109,8 +109,8 @@ export default function Dashboard() {
                       <FileText className="h-4 w-4 text-blue-600" />
                     </div>
                     <div className="ml-4">
-                      <p className="text-sm font-medium text-gray-900">System ready for operation</p>
-                      <p className="text-xs text-gray-500">Dashboard initialized</p>
+                      <p className="text-sm font-medium text-gray-900">TAT System ready for operation</p>
+                      <p className="text-xs text-gray-500">Dashboard initialized with brand styling</p>
                     </div>
                   </div>
                 </div>
@@ -123,8 +123,8 @@ export default function Dashboard() {
         return (
           <div className="space-y-8">
             <div>
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">Client Enquiries Management</h2>
-              <p className="text-gray-600">Track and manage client enquiries with service categories</p>
+              <h2 className="text-2xl font-semibold text-gray-900 mb-2">Client Enquiries Management</h2>
+              <p className="text-base text-gray-600">Track and manage client enquiries with service categories</p>
             </div>
             <EnquiryForm />
             <EnquiryList />
@@ -135,8 +135,8 @@ export default function Dashboard() {
         return (
           <div className="space-y-8">
             <div>
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">Service Partners Management</h2>
-              <p className="text-gray-600">Manage your service partner network</p>
+              <h2 className="text-2xl font-semibold text-gray-900 mb-2">Service Partners Management</h2>
+              <p className="text-base text-gray-600">Manage your service partner network</p>
             </div>
             <PartnerGrid />
           </div>
@@ -146,8 +146,8 @@ export default function Dashboard() {
         return (
           <div className="space-y-8">
             <div>
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">Active Clients Management</h2>
-              <p className="text-gray-600">Manage active client relationships and contracts</p>
+              <h2 className="text-2xl font-semibold text-gray-900 mb-2">Active Clients Management</h2>
+              <p className="text-base text-gray-600">Manage active client relationships and contracts</p>
             </div>
             <ClientGrid />
           </div>
@@ -157,8 +157,8 @@ export default function Dashboard() {
         return (
           <div className="space-y-8">
             <div>
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">Client Billing Management</h2>
-              <p className="text-gray-600">Manage client billing with automated calculations</p>
+              <h2 className="text-2xl font-semibold text-gray-900 mb-2">Client Billing Management</h2>
+              <p className="text-base text-gray-600">Manage client billing with automated calculations</p>
             </div>
             <div className="tat-card p-8 text-center">
               <FileText className="h-16 w-16 text-gray-400 mb-4" />
