@@ -42,7 +42,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   const fs = await import('fs');
   const path = await import('path');
   app.get('/bypass-dashboard', (req, res) => {
-    res.sendFile(path.resolve(__dirname, '../bypass-dashboard.html'));
+    const filePath = path.resolve(process.cwd(), 'bypass-dashboard.html');
+    res.sendFile(filePath);
   });
 
   // Authentication Routes

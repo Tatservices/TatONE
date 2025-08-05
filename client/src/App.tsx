@@ -20,11 +20,7 @@ function Router() {
       <Route path="/old-login" component={LoginPage} />
       <Route path="/dashboard" component={DashboardDirect} />
       <Route path="/test-auth" component={TestAuth} />
-      <Route path="/">
-        <ProtectedRoute>
-          <Dashboard />
-        </ProtectedRoute>
-      </Route>
+      <Route path="/" component={Dashboard} />
       <Route path="/gst-invoice">
         <ProtectedRoute requirePermission="view_client_billing">
           <GSTInvoicePage />
