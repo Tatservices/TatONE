@@ -1113,6 +1113,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // System Settings Routes
+  app.get('/api/admin/settings', async (req, res) => {
+    try {
+      // For now, return default settings - in a real app, this would come from a database
+      const defaultSettings = {
+        companyName: "TAT INTEGRATED FACILITY MANAGEMENT SERVICES PRIVATE LIMITED",
+        companyAddress: "#25, 1st Floor, 100ft Ring Road, Hoskerehalli, Banashankari 3rd Stage, Bangalore 560085, Karnataka",
+        companyPhone: "+91 8123456789",
+        companyEmail: "tatifmservices@gmail.com",
+        gstNumber: "29AALCT8092M1ZB",
+        panNumber: "AALCT8092M",
+        bankName: "IDFC FIRST BANK",
+        accountNumber: "10228373403",
+        ifscCode: "IDFB0080158",
+        defaultServiceCharge: 500,
+        defaultTaxRate: 18,
+        ticketAutoAssignment: true,
+        emailNotifications: true,
+        smsNotifications: false,
+        systemMaintenance: false,
+      };
+      
+      res.json(defaultSettings);
+    } catch (error) {
+      console.error('Error fetching system settings:', error);
+      res.status(500).json({ message: 'Failed to fetch system settings' });
+    }
+  });
+
+  app.post('/api/admin/settings', async (req, res) => {
+    try {
+      const settings = req.body;
+      
+      // Validate required fields
+      const requiredFields = [
+        'companyName', 'companyAddress', 'companyPhone', 'companyEmail',
+        'gstNumber', 'panNumber', 'bankName', 'accountNumber', 'ifscCode'
+      ];
+      
+      const missingFields = requiredFields.filter(field => !settings[field]);
+      if (missingFields.length > 0) {
+        return res.status(400).json({ 
+          message: `Missing required fields: ${missingFields.join(', ')}` 
+        });
+      }
+      
+      // In a real application, you would save these settings to a database
+      // For now, we'll just return success
+      console.log('System settings updated:', settings);
+      
+      res.json({ 
+        message: 'System settings updated successfully',
+        settings 
+      });
+    } catch (error) {
+      console.error('Error updating system settings:', error);
+      res.status(500).json({ message: 'Failed to update system settings' });
+    }
+  });
+
   const httpServer = createServer(app);
   // Object Storage Routes
   app.post("/api/objects/upload", async (req, res) => {

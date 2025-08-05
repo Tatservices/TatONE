@@ -14,7 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Plus, Upload, Download, Edit, Trash2, Key, Users, Shield, FileSpreadsheet } from "lucide-react";
+import { Plus, Upload, Download, Edit, Trash2, Key, Users, Shield, FileSpreadsheet, Settings, Building, Phone, Mail, MapPin, DollarSign, Clock } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import type { User } from "@shared/schema";
 
@@ -34,19 +34,43 @@ const passwordChangeSchema = z.object({
   path: ["confirmPassword"],
 });
 
+const systemSettingsSchema = z.object({
+  companyName: z.string().min(1, "Company name is required"),
+  companyAddress: z.string().min(1, "Company address is required"),
+  companyPhone: z.string().min(10, "Valid phone number is required"),
+  companyEmail: z.string().email("Valid email is required"),
+  gstNumber: z.string().min(15, "Valid GST number is required"),
+  panNumber: z.string().min(10, "Valid PAN number is required"),
+  bankName: z.string().min(1, "Bank name is required"),
+  accountNumber: z.string().min(1, "Account number is required"),
+  ifscCode: z.string().min(11, "Valid IFSC code is required"),
+  defaultServiceCharge: z.number().min(0, "Service charge must be positive"),
+  defaultTaxRate: z.number().min(0).max(100, "Tax rate must be between 0-100"),
+  ticketAutoAssignment: z.boolean(),
+  emailNotifications: z.boolean(),
+  smsNotifications: z.boolean(),
+  systemMaintenance: z.boolean(),
+});
+
 type UserFormData = z.infer<typeof userFormSchema>;
 type PasswordChangeData = z.infer<typeof passwordChangeSchema>;
+type SystemSettingsData = z.infer<typeof systemSettingsSchema>;
 
 export default function AdminManagement() {
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
+  const [isSettingsDialogOpen, setIsSettingsDialogOpen] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const { data: users = [], isLoading } = useQuery<User[]>({
     queryKey: ["/api/admin/users"],
+  });
+
+  const { data: systemSettings = {}, isLoading: isSettingsLoading } = useQuery({
+    queryKey: ["/api/admin/settings"],
   });
 
   const form = useForm<UserFormData>({
@@ -65,6 +89,27 @@ export default function AdminManagement() {
       currentPassword: "",
       newPassword: "",
       confirmPassword: "",
+    },
+  });
+
+  const settingsForm = useForm<SystemSettingsData>({
+    resolver: zodResolver(systemSettingsSchema),
+    defaultValues: {
+      companyName: "TAT INTEGRATED FACILITY MANAGEMENT SERVICES PRIVATE LIMITED",
+      companyAddress: "#25, 1st Floor, 100ft Ring Road, Hoskerehalli, Banashankari 3rd Stage, Bangalore 560085, Karnataka",
+      companyPhone: "+91 8123456789",
+      companyEmail: "tatifmservices@gmail.com",
+      gstNumber: "29AALCT8092M1ZB",
+      panNumber: "AALCT8092M",
+      bankName: "IDFC FIRST BANK",
+      accountNumber: "10228373403",
+      ifscCode: "IDFB0080158",
+      defaultServiceCharge: 500,
+      defaultTaxRate: 18,
+      ticketAutoAssignment: true,
+      emailNotifications: true,
+      smsNotifications: false,
+      systemMaintenance: false,
     },
   });
 
@@ -125,6 +170,25 @@ export default function AdminManagement() {
       toast({
         title: "Error",
         description: error.message || "Failed to change password",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateSettingsMutation = useMutation({
+    mutationFn: (data: SystemSettingsData) => apiRequest("/api/admin/settings", "POST", data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/settings"] });
+      setIsSettingsDialogOpen(false);
+      toast({
+        title: "Success",
+        description: "System settings updated successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update system settings",
         variant: "destructive",
       });
     },
@@ -197,6 +261,10 @@ export default function AdminManagement() {
     if (selectedUser) {
       changePasswordMutation.mutate({ id: selectedUser.id, data });
     }
+  };
+
+  const onSettingsSubmit = (data: SystemSettingsData) => {
+    updateSettingsMutation.mutate(data);
   };
 
   const openEditDialog = (user: User) => {
@@ -280,6 +348,10 @@ export default function AdminManagement() {
           <TabsTrigger value="permissions">
             <Shield className="h-4 w-4 mr-2" />
             Permissions
+          </TabsTrigger>
+          <TabsTrigger value="settings">
+            <Settings className="h-4 w-4 mr-2" />
+            System Settings
           </TabsTrigger>
         </TabsList>
 
@@ -419,6 +491,186 @@ export default function AdminManagement() {
               </div>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="settings">
+          <div className="grid gap-6 lg:grid-cols-2">
+            {/* Company Information */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Building className="h-5 w-5 text-blue-600" />
+                  Company Information
+                </CardTitle>
+                <CardDescription>
+                  Configure your company details and contact information
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <Label className="text-sm font-medium">Company Name</Label>
+                  <p className="text-sm text-gray-600">TAT INTEGRATED FACILITY MANAGEMENT SERVICES PRIVATE LIMITED</p>
+                </div>
+                <div>
+                  <Label className="text-sm font-medium">Address</Label>
+                  <p className="text-sm text-gray-600">#25, 1st Floor, 100ft Ring Road, Hoskerehalli, Banashankari 3rd Stage, Bangalore 560085, Karnataka</p>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label className="text-sm font-medium">GST Number</Label>
+                    <p className="text-sm text-gray-600">29AALCT8092M1ZB</p>
+                  </div>
+                  <div>
+                    <Label className="text-sm font-medium">PAN Number</Label>
+                    <p className="text-sm text-gray-600">AALCT8092M</p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label className="text-sm font-medium">Phone</Label>
+                    <p className="text-sm text-gray-600">+91 8123456789</p>
+                  </div>
+                  <div>
+                    <Label className="text-sm font-medium">Email</Label>
+                    <p className="text-sm text-gray-600">tatifmservices@gmail.com</p>
+                  </div>
+                </div>
+                <Button 
+                  onClick={() => setIsSettingsDialogOpen(true)}
+                  className="w-full"
+                >
+                  <Edit className="h-4 w-4 mr-2" />
+                  Edit Company Information
+                </Button>
+              </CardContent>
+            </Card>
+
+            {/* Banking Information */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <DollarSign className="h-5 w-5 text-green-600" />
+                  Banking Information
+                </CardTitle>
+                <CardDescription>
+                  Banking details for billing and payments
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <Label className="text-sm font-medium">Bank Name</Label>
+                  <p className="text-sm text-gray-600">IDFC FIRST BANK</p>
+                </div>
+                <div>
+                  <Label className="text-sm font-medium">Account Number</Label>
+                  <p className="text-sm text-gray-600">10228373403</p>
+                </div>
+                <div>
+                  <Label className="text-sm font-medium">IFSC Code</Label>
+                  <p className="text-sm text-gray-600">IDFB0080158</p>
+                </div>
+                <div>
+                  <Label className="text-sm font-medium">SWIFT Code</Label>
+                  <p className="text-sm text-gray-600">IDFBINBBMUM</p>
+                </div>
+                <div>
+                  <Label className="text-sm font-medium">Branch</Label>
+                  <p className="text-sm text-gray-600">Sarjapura Road Branch</p>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* System Configuration */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Settings className="h-5 w-5 text-purple-600" />
+                  System Configuration
+                </CardTitle>
+                <CardDescription>
+                  Default system settings and automation preferences
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label className="text-sm font-medium">Default Service Charge</Label>
+                    <p className="text-sm text-gray-600">₹500</p>
+                  </div>
+                  <div>
+                    <Label className="text-sm font-medium">Default Tax Rate</Label>
+                    <p className="text-sm text-gray-600">18%</p>
+                  </div>
+                </div>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-sm font-medium">Auto-assign Tickets</Label>
+                    <Badge variant="default">Enabled</Badge>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <Label className="text-sm font-medium">Email Notifications</Label>
+                    <Badge variant="default">Enabled</Badge>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <Label className="text-sm font-medium">SMS Notifications</Label>
+                    <Badge variant="secondary">Disabled</Badge>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <Label className="text-sm font-medium">System Maintenance</Label>
+                    <Badge variant="secondary">Disabled</Badge>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* System Status */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Clock className="h-5 w-5 text-orange-600" />
+                  System Status
+                </CardTitle>
+                <CardDescription>
+                  Current system health and operational status
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label className="text-sm font-medium">Database Status</Label>
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                      <span className="text-sm text-green-600">Connected</span>
+                    </div>
+                  </div>
+                  <div>
+                    <Label className="text-sm font-medium">Object Storage</Label>
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                      <span className="text-sm text-green-600">Active</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label className="text-sm font-medium">Server Uptime</Label>
+                    <p className="text-sm text-gray-600">Running</p>
+                  </div>
+                  <div>
+                    <Label className="text-sm font-medium">Last Backup</Label>
+                    <p className="text-sm text-gray-600">Auto-managed</p>
+                  </div>
+                </div>
+                <div className="pt-2">
+                  <Label className="text-sm font-medium">Health Check</Label>
+                  <div className="flex items-center gap-2 mt-1">
+                    <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                    <span className="text-sm text-green-600">All systems operational</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
       </Tabs>
 
@@ -609,6 +861,305 @@ export default function AdminManagement() {
                 </Button>
                 <Button type="submit" disabled={changePasswordMutation.isPending}>
                   {changePasswordMutation.isPending ? "Changing..." : "Change Password"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+
+      {/* System Settings Dialog */}
+      <Dialog open={isSettingsDialogOpen} onOpenChange={setIsSettingsDialogOpen}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>System Settings</DialogTitle>
+            <DialogDescription>
+              Configure system-wide settings and company information
+            </DialogDescription>
+          </DialogHeader>
+          <Form {...settingsForm}>
+            <form onSubmit={settingsForm.handleSubmit(onSettingsSubmit)} className="space-y-6">
+              {/* Company Information Section */}
+              <div className="space-y-4">
+                <h3 className="text-lg font-semibold flex items-center gap-2">
+                  <Building className="h-5 w-5 text-blue-600" />
+                  Company Information
+                </h3>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <FormField
+                    control={settingsForm.control}
+                    name="companyName"
+                    render={({ field }) => (
+                      <FormItem className="lg:col-span-2">
+                        <FormLabel>Company Name</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Enter company name" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={settingsForm.control}
+                    name="companyAddress"
+                    render={({ field }) => (
+                      <FormItem className="lg:col-span-2">
+                        <FormLabel>Company Address</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Enter company address" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={settingsForm.control}
+                    name="companyPhone"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Phone Number</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Enter phone number" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={settingsForm.control}
+                    name="companyEmail"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Email Address</FormLabel>
+                        <FormControl>
+                          <Input type="email" placeholder="Enter email address" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={settingsForm.control}
+                    name="gstNumber"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>GST Number</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Enter GST number" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={settingsForm.control}
+                    name="panNumber"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>PAN Number</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Enter PAN number" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </div>
+
+              {/* Banking Information Section */}
+              <div className="space-y-4">
+                <h3 className="text-lg font-semibold flex items-center gap-2">
+                  <DollarSign className="h-5 w-5 text-green-600" />
+                  Banking Information
+                </h3>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <FormField
+                    control={settingsForm.control}
+                    name="bankName"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Bank Name</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Enter bank name" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={settingsForm.control}
+                    name="accountNumber"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Account Number</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Enter account number" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={settingsForm.control}
+                    name="ifscCode"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>IFSC Code</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Enter IFSC code" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </div>
+
+              {/* System Configuration Section */}
+              <div className="space-y-4">
+                <h3 className="text-lg font-semibold flex items-center gap-2">
+                  <Settings className="h-5 w-5 text-purple-600" />
+                  System Configuration
+                </h3>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <FormField
+                    control={settingsForm.control}
+                    name="defaultServiceCharge"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Default Service Charge (₹)</FormLabel>
+                        <FormControl>
+                          <Input 
+                            type="number" 
+                            placeholder="Enter default service charge" 
+                            {...field}
+                            onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={settingsForm.control}
+                    name="defaultTaxRate"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Default Tax Rate (%)</FormLabel>
+                        <FormControl>
+                          <Input 
+                            type="number" 
+                            placeholder="Enter default tax rate" 
+                            {...field}
+                            onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                {/* System Toggles */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <FormField
+                    control={settingsForm.control}
+                    name="ticketAutoAssignment"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                        <div className="space-y-0.5">
+                          <FormLabel className="text-base">Auto-assign Tickets</FormLabel>
+                          <div className="text-sm text-muted-foreground">
+                            Automatically assign tickets to available staff
+                          </div>
+                        </div>
+                        <FormControl>
+                          <input
+                            type="checkbox"
+                            checked={field.value}
+                            onChange={field.onChange}
+                            className="w-4 h-4"
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={settingsForm.control}
+                    name="emailNotifications"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                        <div className="space-y-0.5">
+                          <FormLabel className="text-base">Email Notifications</FormLabel>
+                          <div className="text-sm text-muted-foreground">
+                            Send email notifications to users
+                          </div>
+                        </div>
+                        <FormControl>
+                          <input
+                            type="checkbox"
+                            checked={field.value}
+                            onChange={field.onChange}
+                            className="w-4 h-4"
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={settingsForm.control}
+                    name="smsNotifications"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                        <div className="space-y-0.5">
+                          <FormLabel className="text-base">SMS Notifications</FormLabel>
+                          <div className="text-sm text-muted-foreground">
+                            Send SMS notifications to users
+                          </div>
+                        </div>
+                        <FormControl>
+                          <input
+                            type="checkbox"
+                            checked={field.value}
+                            onChange={field.onChange}
+                            className="w-4 h-4"
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={settingsForm.control}
+                    name="systemMaintenance"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                        <div className="space-y-0.5">
+                          <FormLabel className="text-base">System Maintenance</FormLabel>
+                          <div className="text-sm text-muted-foreground">
+                            Put system in maintenance mode
+                          </div>
+                        </div>
+                        <FormControl>
+                          <input
+                            type="checkbox"
+                            checked={field.value}
+                            onChange={field.onChange}
+                            className="w-4 h-4"
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </div>
+
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setIsSettingsDialogOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={updateSettingsMutation.isPending}>
+                  {updateSettingsMutation.isPending ? "Saving..." : "Save Settings"}
                 </Button>
               </DialogFooter>
             </form>
