@@ -2,7 +2,22 @@
 
 ## Overview
 
-This is a comprehensive facility management system for TAT Integrated Facility Management Service Pvt Ltd. The application is built as a full-stack web application that manages client enquiries, service partners, active clients, service tickets, car rentals, and billing operations. It's designed to streamline business operations and provide real-time insights through a dashboard interface.
+This is a comprehensive facility management system for TAT INTEGRATED FACILITY MANAGEMENT SERVICES PRIVATE LIMITED. The application is built as a full-stack web application that manages client enquiries, service partners, active clients, service tickets, car rentals, and billing operations. It's designed to streamline business operations and provide real-time insights through a dashboard interface.
+
+## Company Information
+- **Full Name**: TAT INTEGRATED FACILITY MANAGEMENT SERVICES PRIVATE LIMITED
+- **Address**: #25, 1st Floor, 100ft Ring Road, Hoskerehalli, Banashankari 3rd Stage, Bangalore 560085, Karnataka
+- **Website**: www.tatservices.in
+- **Email**: tatifmservices@gmail.com
+- **CIN**: U79110KA2025PTC201464
+- **GST IN**: 29AALCT8092M1ZB
+- **PAN No**: AALCT8092M
+- **Bank Details**:
+  - Account Number: 10228373403
+  - IFSC: IDFB0080158
+  - SWIFT Code: IDFBINBBMUM
+  - Bank Name: IDFC FIRST
+  - Branch: Sarjapura Road Branch
 
 The system provides modules for:
 - Client enquiry management with multi-category service selection

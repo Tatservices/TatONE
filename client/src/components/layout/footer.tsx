@@ -6,7 +6,7 @@ export default function Footer() {
           <p className="text-sm text-gray-600">
             © 2025 All Rights Reserved by{' '}
             <span className="tat-company-name text-sm">
-              TAT Integrated Facility Management Services Pvt Ltd
+              TAT INTEGRATED FACILITY MANAGEMENT SERVICES PRIVATE LIMITED
             </span>
           </p>
           <p className="text-xs text-gray-500 mt-1">

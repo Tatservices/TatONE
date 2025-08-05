@@ -62,14 +62,16 @@ export default function InvoiceTemplate({ invoice }: InvoiceTemplateProps) {
         <div className="flex justify-between items-start mb-8">
           <div>
             <h1 className="text-3xl font-bold text-tat-primary mb-2">
-              TAT Integrated Facility Management Service Pvt Ltd
+              TAT INTEGRATED FACILITY MANAGEMENT SERVICES PRIVATE LIMITED
             </h1>
             <div className="text-gray-600 space-y-1">
-              <p>123 Business Park, Electronic City</p>
-              <p>Bangalore, Karnataka - 560100</p>
-              <p>Phone: +91 80 1234 5678</p>
-              <p>Email: info@tatifms.com</p>
-              <p>GST No: 29ABCDE1234F1Z5</p>
+              <p>#25, 1st Floor, 100ft Ring Road, Hoskerehalli</p>
+              <p>Banashankari 3rd Stage, Bangalore 560085, Karnataka</p>
+              <p>Website: www.tatservices.in</p>
+              <p>Email: tatifmservices@gmail.com</p>
+              <p>CIN: U79110KA2025PTC201464</p>
+              <p>GST IN: 29AALCT8092M1ZB</p>
+              <p>PAN No: AALCT8092M</p>
             </div>
           </div>
           <div className="text-right">
@@ -160,10 +162,12 @@ export default function InvoiceTemplate({ invoice }: InvoiceTemplateProps) {
             <div>
               <h4 className="font-semibold text-gray-900 mb-2">Bank Details:</h4>
               <div className="text-sm text-gray-600 space-y-1">
-                <p>Bank: HDFC Bank Ltd</p>
-                <p>Account No: 12345678901234</p>
-                <p>IFSC Code: HDFC0001234</p>
-                <p>Branch: Electronic City, Bangalore</p>
+                <p>Company Name: TAT INTEGRATED FACILITY MANAGEMENT SERVICES PRIVATE LIMITED</p>
+                <p>Account Number: 10228373403</p>
+                <p>IFSC: IDFB0080158</p>
+                <p>SWIFT Code: IDFBINBBMUM</p>
+                <p>Bank Name: IDFC FIRST</p>
+                <p>Branch: Sarjapura Road Branch</p>
               </div>
             </div>
           </div>

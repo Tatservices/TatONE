@@ -22,17 +22,17 @@ export default function Header() {
               <img 
                 src={logoImage} 
                 alt="TAT Logo" 
-                className="h-12 w-12 object-contain"
+                className="h-16 w-16 object-contain"
               />
             </div>
             <div className="flex-shrink-0">
               <h1 className="text-xl tat-company-name leading-tight">
-                TAT Integrated Facility Management Services Pvt Ltd
+                TAT INTEGRATED FACILITY MANAGEMENT SERVICES PRIVATE LIMITED
               </h1>
               <div className="flex items-center space-x-2">
                 <p className="text-sm tat-tagline">Tested & Trusted</p>
               </div>
-              <p className="text-xs text-gray-500">www.tatservices.in</p>
+              <p className="text-xs text-gray-500">www.tatservices.in | tatifmservices@gmail.com</p>
             </div>
           </div>
           <div className="flex items-center space-x-3">
