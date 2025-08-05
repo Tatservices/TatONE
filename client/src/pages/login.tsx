@@ -60,17 +60,13 @@ export default function LoginPage() {
     onSuccess: (data) => {
       console.log('Login successful, data:', data);
       
-      // Store user data and invalidate auth queries
-      queryClient.setQueryData(['auth', 'me'], data);
-      queryClient.invalidateQueries({ queryKey: ['auth'] });
-      
       toast({
         title: "Login Successful",
         description: `Welcome back, ${data.user.username}!`,
       });
       
-      // Use location API instead of window.location to work with React routing
-      setLocation("/");
+      // Force a complete page reload to ensure proper authentication state
+      window.location.href = "/";
     },
     onError: (error: Error) => {
       setError(error.message);
