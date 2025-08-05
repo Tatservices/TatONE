@@ -1,0 +1,365 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { 
+  insertEnquirySchema, insertServicePartnerSchema, insertActiveClientSchema,
+  insertServiceTicketSchema, insertCarRentalSchema, insertClientBillingSchema,
+  insertVendorBillingSchema
+} from "@shared/schema";
+import { z } from "zod";
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Dashboard Stats
+  app.get("/api/dashboard/stats", async (req, res) => {
+    try {
+      const stats = await storage.getDashboardStats();
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching dashboard stats:", error);
+      res.status(500).json({ message: "Failed to fetch dashboard stats" });
+    }
+  });
+
+  // Enquiries
+  app.get("/api/enquiries", async (req, res) => {
+    try {
+      const { search } = req.query;
+      let enquiries;
+      if (search && typeof search === 'string') {
+        enquiries = await storage.searchEnquiries(search);
+      } else {
+        enquiries = await storage.getEnquiries();
+      }
+      res.json(enquiries);
+    } catch (error) {
+      console.error("Error fetching enquiries:", error);
+      res.status(500).json({ message: "Failed to fetch enquiries" });
+    }
+  });
+
+  app.get("/api/enquiries/:id", async (req, res) => {
+    try {
+      const enquiry = await storage.getEnquiry(req.params.id);
+      if (!enquiry) {
+        return res.status(404).json({ message: "Enquiry not found" });
+      }
+      res.json(enquiry);
+    } catch (error) {
+      console.error("Error fetching enquiry:", error);
+      res.status(500).json({ message: "Failed to fetch enquiry" });
+    }
+  });
+
+  app.post("/api/enquiries", async (req, res) => {
+    try {
+      const validatedData = insertEnquirySchema.parse(req.body);
+      const enquiry = await storage.createEnquiry(validatedData);
+      res.status(201).json(enquiry);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+      }
+      console.error("Error creating enquiry:", error);
+      res.status(500).json({ message: "Failed to create enquiry" });
+    }
+  });
+
+  app.put("/api/enquiries/:id", async (req, res) => {
+    try {
+      const validatedData = insertEnquirySchema.partial().parse(req.body);
+      const enquiry = await storage.updateEnquiry(req.params.id, validatedData);
+      res.json(enquiry);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+      }
+      console.error("Error updating enquiry:", error);
+      res.status(500).json({ message: "Failed to update enquiry" });
+    }
+  });
+
+  app.delete("/api/enquiries/:id", async (req, res) => {
+    try {
+      await storage.deleteEnquiry(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting enquiry:", error);
+      res.status(500).json({ message: "Failed to delete enquiry" });
+    }
+  });
+
+  // Service Partners
+  app.get("/api/service-partners", async (req, res) => {
+    try {
+      const { search } = req.query;
+      let partners;
+      if (search && typeof search === 'string') {
+        partners = await storage.searchServicePartners(search);
+      } else {
+        partners = await storage.getServicePartners();
+      }
+      res.json(partners);
+    } catch (error) {
+      console.error("Error fetching service partners:", error);
+      res.status(500).json({ message: "Failed to fetch service partners" });
+    }
+  });
+
+  app.post("/api/service-partners", async (req, res) => {
+    try {
+      const validatedData = insertServicePartnerSchema.parse(req.body);
+      const partner = await storage.createServicePartner(validatedData);
+      res.status(201).json(partner);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+      }
+      console.error("Error creating service partner:", error);
+      res.status(500).json({ message: "Failed to create service partner" });
+    }
+  });
+
+  app.put("/api/service-partners/:id", async (req, res) => {
+    try {
+      const validatedData = insertServicePartnerSchema.partial().parse(req.body);
+      const partner = await storage.updateServicePartner(req.params.id, validatedData);
+      res.json(partner);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+      }
+      console.error("Error updating service partner:", error);
+      res.status(500).json({ message: "Failed to update service partner" });
+    }
+  });
+
+  app.delete("/api/service-partners/:id", async (req, res) => {
+    try {
+      await storage.deleteServicePartner(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting service partner:", error);
+      res.status(500).json({ message: "Failed to delete service partner" });
+    }
+  });
+
+  // Active Clients
+  app.get("/api/active-clients", async (req, res) => {
+    try {
+      const { search } = req.query;
+      let clients;
+      if (search && typeof search === 'string') {
+        clients = await storage.searchActiveClients(search);
+      } else {
+        clients = await storage.getActiveClients();
+      }
+      res.json(clients);
+    } catch (error) {
+      console.error("Error fetching active clients:", error);
+      res.status(500).json({ message: "Failed to fetch active clients" });
+    }
+  });
+
+  app.post("/api/active-clients", async (req, res) => {
+    try {
+      const validatedData = insertActiveClientSchema.parse(req.body);
+      const client = await storage.createActiveClient(validatedData);
+      res.status(201).json(client);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+      }
+      console.error("Error creating active client:", error);
+      res.status(500).json({ message: "Failed to create active client" });
+    }
+  });
+
+  app.put("/api/active-clients/:id", async (req, res) => {
+    try {
+      const validatedData = insertActiveClientSchema.partial().parse(req.body);
+      const client = await storage.updateActiveClient(req.params.id, validatedData);
+      res.json(client);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+      }
+      console.error("Error updating active client:", error);
+      res.status(500).json({ message: "Failed to update active client" });
+    }
+  });
+
+  app.delete("/api/active-clients/:id", async (req, res) => {
+    try {
+      await storage.deleteActiveClient(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting active client:", error);
+      res.status(500).json({ message: "Failed to delete active client" });
+    }
+  });
+
+  // Service Tickets
+  app.get("/api/service-tickets", async (req, res) => {
+    try {
+      const tickets = await storage.getServiceTickets();
+      res.json(tickets);
+    } catch (error) {
+      console.error("Error fetching service tickets:", error);
+      res.status(500).json({ message: "Failed to fetch service tickets" });
+    }
+  });
+
+  app.post("/api/service-tickets", async (req, res) => {
+    try {
+      const validatedData = insertServiceTicketSchema.parse(req.body);
+      const ticket = await storage.createServiceTicket(validatedData);
+      res.status(201).json(ticket);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+      }
+      console.error("Error creating service ticket:", error);
+      res.status(500).json({ message: "Failed to create service ticket" });
+    }
+  });
+
+  app.put("/api/service-tickets/:id", async (req, res) => {
+    try {
+      const validatedData = insertServiceTicketSchema.partial().parse(req.body);
+      const ticket = await storage.updateServiceTicket(req.params.id, validatedData);
+      res.json(ticket);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+      }
+      console.error("Error updating service ticket:", error);
+      res.status(500).json({ message: "Failed to update service ticket" });
+    }
+  });
+
+  app.delete("/api/service-tickets/:id", async (req, res) => {
+    try {
+      await storage.deleteServiceTicket(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting service ticket:", error);
+      res.status(500).json({ message: "Failed to delete service ticket" });
+    }
+  });
+
+  // Car Rentals
+  app.get("/api/car-rentals", async (req, res) => {
+    try {
+      const { search } = req.query;
+      let rentals;
+      if (search && typeof search === 'string') {
+        rentals = await storage.searchCarRentals(search);
+      } else {
+        rentals = await storage.getCarRentals();
+      }
+      res.json(rentals);
+    } catch (error) {
+      console.error("Error fetching car rentals:", error);
+      res.status(500).json({ message: "Failed to fetch car rentals" });
+    }
+  });
+
+  app.post("/api/car-rentals", async (req, res) => {
+    try {
+      const validatedData = insertCarRentalSchema.parse(req.body);
+      const rental = await storage.createCarRental(validatedData);
+      res.status(201).json(rental);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+      }
+      console.error("Error creating car rental:", error);
+      res.status(500).json({ message: "Failed to create car rental" });
+    }
+  });
+
+  app.put("/api/car-rentals/:id", async (req, res) => {
+    try {
+      const validatedData = insertCarRentalSchema.partial().parse(req.body);
+      const rental = await storage.updateCarRental(req.params.id, validatedData);
+      res.json(rental);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+      }
+      console.error("Error updating car rental:", error);
+      res.status(500).json({ message: "Failed to update car rental" });
+    }
+  });
+
+  app.delete("/api/car-rentals/:id", async (req, res) => {
+    try {
+      await storage.deleteCarRental(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting car rental:", error);
+      res.status(500).json({ message: "Failed to delete car rental" });
+    }
+  });
+
+  // Generate auto booking ID
+  app.get("/api/car-rentals/generate-booking-id", (req, res) => {
+    const prefix = 'CR-';
+    const randomNum = Math.floor(1000000 + Math.random() * 9000000);
+    const bookingId = prefix + randomNum;
+    res.json({ bookingId });
+  });
+
+  // Client Billing
+  app.get("/api/client-billing", async (req, res) => {
+    try {
+      const billing = await storage.getClientBilling();
+      res.json(billing);
+    } catch (error) {
+      console.error("Error fetching client billing:", error);
+      res.status(500).json({ message: "Failed to fetch client billing" });
+    }
+  });
+
+  app.post("/api/client-billing", async (req, res) => {
+    try {
+      const validatedData = insertClientBillingSchema.parse(req.body);
+      const billing = await storage.createClientBilling(validatedData);
+      res.status(201).json(billing);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+      }
+      console.error("Error creating client billing:", error);
+      res.status(500).json({ message: "Failed to create client billing" });
+    }
+  });
+
+  // Vendor Billing
+  app.get("/api/vendor-billing", async (req, res) => {
+    try {
+      const billing = await storage.getVendorBilling();
+      res.json(billing);
+    } catch (error) {
+      console.error("Error fetching vendor billing:", error);
+      res.status(500).json({ message: "Failed to fetch vendor billing" });
+    }
+  });
+
+  app.post("/api/vendor-billing", async (req, res) => {
+    try {
+      const validatedData = insertVendorBillingSchema.parse(req.body);
+      const billing = await storage.createVendorBilling(validatedData);
+      res.status(201).json(billing);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+      }
+      console.error("Error creating vendor billing:", error);
+      res.status(500).json({ message: "Failed to create vendor billing" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}

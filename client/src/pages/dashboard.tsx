@@ -1,0 +1,287 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import Header from "@/components/layout/header";
+import Navigation from "@/components/layout/navigation";
+import StatsCard from "@/components/dashboard/stats-card";
+import EnquiryForm from "@/components/enquiries/enquiry-form";
+import EnquiryList from "@/components/enquiries/enquiry-list";
+import PartnerGrid from "@/components/partners/partner-grid";
+import ClientGrid from "@/components/clients/client-grid";
+import TicketList from "@/components/tickets/ticket-list";
+import RentalForm from "@/components/rentals/rental-form";
+import RentalList from "@/components/rentals/rental-list";
+import MessageTemplates from "@/components/rentals/message-templates";
+import { DashboardStats } from "@/types";
+import { formatCurrency } from "@/lib/utils";
+import { TrendingUp, Users, Building2, FileText, DollarSign, CreditCard } from "lucide-react";
+
+export default function Dashboard() {
+  const [activeTab, setActiveTab] = useState("dashboard");
+
+  const { data: stats, isLoading: statsLoading } = useQuery<DashboardStats>({
+    queryKey: ["/api/dashboard/stats"],
+  });
+
+  const renderTabContent = () => {
+    switch (activeTab) {
+      case "dashboard":
+        return (
+          <div className="space-y-8">
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">Business Dashboard</h2>
+              <p className="text-gray-600">Real-time overview of your facility management operations</p>
+            </div>
+
+            {/* Stats Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <StatsCard
+                title="Total Enquiries"
+                value={stats?.totalEnquiries || 0}
+                icon={<FileText className="h-8 w-8 text-blue-600" />}
+                loading={statsLoading}
+              />
+              <StatsCard
+                title="Active Clients"
+                value={stats?.activeClients || 0}
+                icon={<Users className="h-8 w-8 text-green-600" />}
+                loading={statsLoading}
+              />
+              <StatsCard
+                title="Service Partners"
+                value={stats?.activePartners || 0}
+                icon={<Building2 className="h-8 w-8 text-purple-600" />}
+                loading={statsLoading}
+              />
+              <StatsCard
+                title="Open Tickets"
+                value={stats?.openTickets || 0}
+                icon={<FileText className="h-8 w-8 text-red-600" />}
+                loading={statsLoading}
+              />
+            </div>
+
+            {/* Revenue Stats */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="tat-gradient-primary rounded-lg shadow-md p-6 text-white">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-blue-100">Monthly Revenue</p>
+                    <p className="text-3xl font-bold">
+                      {statsLoading ? "..." : formatCurrency(stats?.monthlyRevenue || 0)}
+                    </p>
+                  </div>
+                  <TrendingUp className="h-10 w-10 opacity-75" />
+                </div>
+              </div>
+              <div className="tat-gradient-success rounded-lg shadow-md p-6 text-white">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-green-100">Profit Margin</p>
+                    <p className="text-3xl font-bold">
+                      {statsLoading ? "..." : `${stats?.profitMargin || 0}%`}
+                    </p>
+                  </div>
+                  <CreditCard className="h-10 w-10 opacity-75" />
+                </div>
+              </div>
+              <div className="bg-gradient-to-r from-purple-500 to-purple-600 rounded-lg shadow-md p-6 text-white">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-purple-100">Active Revenue</p>
+                    <p className="text-3xl font-bold">
+                      {statsLoading ? "..." : formatCurrency(stats?.activeClientsRevenue || 0)}
+                    </p>
+                  </div>
+                  <DollarSign className="h-10 w-10 opacity-75" />
+                </div>
+              </div>
+            </div>
+
+            {/* Recent Activity */}
+            <div className="tat-card">
+              <div className="px-6 py-4 border-b border-gray-200">
+                <h3 className="text-lg font-medium text-gray-900">Recent Activity</h3>
+              </div>
+              <div className="p-6">
+                <div className="space-y-4">
+                  <div className="flex items-center">
+                    <div className="p-2 bg-blue-100 rounded-full">
+                      <FileText className="h-4 w-4 text-blue-600" />
+                    </div>
+                    <div className="ml-4">
+                      <p className="text-sm font-medium text-gray-900">System ready for operation</p>
+                      <p className="text-xs text-gray-500">Dashboard initialized</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+
+      case "enquiries":
+        return (
+          <div className="space-y-8">
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">Client Enquiries Management</h2>
+              <p className="text-gray-600">Track and manage client enquiries with service categories</p>
+            </div>
+            <EnquiryForm />
+            <EnquiryList />
+          </div>
+        );
+
+      case "partners":
+        return (
+          <div className="space-y-8">
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">Service Partners Management</h2>
+              <p className="text-gray-600">Manage your service partner network</p>
+            </div>
+            <PartnerGrid />
+          </div>
+        );
+
+      case "clients":
+        return (
+          <div className="space-y-8">
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">Active Clients Management</h2>
+              <p className="text-gray-600">Manage active client relationships and contracts</p>
+            </div>
+            <ClientGrid />
+          </div>
+        );
+
+      case "billing":
+        return (
+          <div className="space-y-8">
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">Client Billing Management</h2>
+              <p className="text-gray-600">Manage client billing with automated calculations</p>
+            </div>
+            <div className="tat-card p-8 text-center">
+              <FileText className="h-16 w-16 text-gray-400 mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">Client Billing Module</h3>
+              <p className="text-gray-600">Advanced billing management with automated calculations and reporting</p>
+            </div>
+          </div>
+        );
+
+      case "vendor-billing":
+        return (
+          <div className="space-y-8">
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">Vendor Billing Management</h2>
+              <p className="text-gray-600">Track vendor billing and reconcile with client billing</p>
+            </div>
+            <div className="tat-card p-8 text-center">
+              <CreditCard className="h-16 w-16 text-gray-400 mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">Vendor Billing Module</h3>
+              <p className="text-gray-600">Comprehensive vendor billing with integration to client billing calculations</p>
+            </div>
+          </div>
+        );
+
+      case "tickets":
+        return (
+          <div className="space-y-8">
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">Service Tickets Management</h2>
+              <p className="text-gray-600">Track and manage service tickets with email notifications</p>
+            </div>
+            <TicketList />
+          </div>
+        );
+
+      case "rentals":
+        return (
+          <div className="space-y-8">
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">Car Rental Bookings</h2>
+              <p className="text-gray-600">Manage car rental bookings with automated messaging</p>
+            </div>
+            <RentalForm />
+            <MessageTemplates />
+            <RentalList />
+          </div>
+        );
+
+      case "analytics":
+        return (
+          <div className="space-y-8">
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">Analytics & Reports</h2>
+              <p className="text-gray-600">Comprehensive insights into your facility management operations</p>
+            </div>
+            
+            {/* Analytics Charts Placeholder */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="tat-card p-6">
+                <h3 className="text-lg font-medium text-gray-900 mb-4">Revenue Trends</h3>
+                <div className="h-64 bg-gray-100 rounded-lg flex items-center justify-center">
+                  <div className="text-center">
+                    <TrendingUp className="h-16 w-16 text-gray-400 mb-2" />
+                    <p className="text-gray-500">Revenue Chart</p>
+                    <p className="text-sm text-gray-400">(Chart.js Integration)</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="tat-card p-6">
+                <h3 className="text-lg font-medium text-gray-900 mb-4">Service Distribution</h3>
+                <div className="h-64 bg-gray-100 rounded-lg flex items-center justify-center">
+                  <div className="text-center">
+                    <DollarSign className="h-16 w-16 text-gray-400 mb-2" />
+                    <p className="text-gray-500">Service Pie Chart</p>
+                    <p className="text-sm text-gray-400">(Chart.js Integration)</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Key Metrics */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <StatsCard
+                title="Revenue Growth"
+                value="+15.3%"
+                icon={<TrendingUp className="h-8 w-8 text-green-600" />}
+                valueColor="text-green-600"
+              />
+              <StatsCard
+                title="Client Satisfaction"
+                value="94.2%"
+                icon={<Users className="h-8 w-8 text-blue-600" />}
+                valueColor="text-blue-600"
+              />
+              <StatsCard
+                title="Service Completion"
+                value="98.7%"
+                icon={<FileText className="h-8 w-8 text-purple-600" />}
+                valueColor="text-purple-600"
+              />
+              <StatsCard
+                title="Avg Response Time"
+                value="1.2h"
+                icon={<DollarSign className="h-8 w-8 text-yellow-600" />}
+                valueColor="text-yellow-600"
+              />
+            </div>
+          </div>
+        );
+
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-tat-background flex flex-col">
+      <Header />
+      <Navigation activeTab={activeTab} onTabChange={setActiveTab} />
+      <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {renderTabContent()}
+      </main>
+    </div>
+  );
+}

@@ -1,0 +1,404 @@
+import { useState, useEffect } from "react";
+import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
+import { generateCustomerMessage, generateDriverMessage, copyToClipboard } from "@/lib/utils";
+import { VEHICLE_TYPES, BOOKING_TYPES } from "@/types";
+
+const rentalSchema = z.object({
+  bookingId: z.string().min(1, "Booking ID is required"),
+  companyName: z.string().min(1, "Company name is required"),
+  customerName: z.string().min(1, "Customer name is required"),
+  customerPhone: z.string().min(1, "Customer phone is required"),
+  bookingType: z.enum(BOOKING_TYPES),
+  dateTime: z.string().min(1, "Date & time is required"),
+  vehicleType: z.enum(VEHICLE_TYPES),
+  vehicleRegNo: z.string().min(1, "Vehicle registration number is required"),
+  pickupLocation: z.string().min(1, "Pickup location is required"),
+  dropLocation: z.string().min(1, "Drop location is required"),
+  driverName: z.string().min(1, "Driver name is required"),
+  driverMobile: z.string().min(1, "Driver mobile is required"),
+});
+
+type RentalFormData = z.infer<typeof rentalSchema>;
+
+export default function RentalForm() {
+  const [currentBookingId, setCurrentBookingId] = useState("");
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const form = useForm<RentalFormData>({
+    resolver: zodResolver(rentalSchema),
+    defaultValues: {
+      bookingId: "",
+    },
+  });
+
+  // Generate booking ID on component mount
+  useEffect(() => {
+    generateNewBookingId();
+  }, []);
+
+  const generateNewBookingId = async () => {
+    try {
+      const response = await fetch("/api/car-rentals/generate-booking-id");
+      const data = await response.json();
+      const bookingId = data.bookingId;
+      setCurrentBookingId(bookingId);
+      form.setValue("bookingId", bookingId);
+    } catch (error) {
+      // Fallback to client-side generation
+      const prefix = 'CR-';
+      const randomNum = Math.floor(1000000 + Math.random() * 9000000);
+      const bookingId = prefix + randomNum;
+      setCurrentBookingId(bookingId);
+      form.setValue("bookingId", bookingId);
+    }
+  };
+
+  const createRentalMutation = useMutation({
+    mutationFn: async (data: RentalFormData) => {
+      const response = await apiRequest("POST", "/api/car-rentals", {
+        ...data,
+        dateTime: new Date(data.dateTime).toISOString(),
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Car rental booking created successfully",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/car-rentals"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+      form.reset();
+      generateNewBookingId();
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to create car rental booking",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const onSubmit = (data: RentalFormData) => {
+    createRentalMutation.mutate(data);
+  };
+
+  const handleGenerateCustomerMessage = () => {
+    const formData = form.getValues();
+    if (!formData.customerName || !formData.bookingId) {
+      toast({
+        title: "Error",
+        description: "Please fill in customer details first",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const message = generateCustomerMessage({
+      customerName: formData.customerName,
+      bookingId: formData.bookingId,
+      bookingType: formData.bookingType || "",
+      dateTime: formData.dateTime || "",
+      vehicleType: formData.vehicleType || "",
+      pickupLocation: formData.pickupLocation || "",
+      dropLocation: formData.dropLocation || "",
+      vehicleRegNo: formData.vehicleRegNo || "",
+      driverName: formData.driverName || "",
+      driverMobile: formData.driverMobile || "",
+    });
+
+    copyToClipboard(message).then(() => {
+      toast({
+        title: "Success",
+        description: "Customer message copied to clipboard",
+      });
+    }).catch(() => {
+      toast({
+        title: "Error",
+        description: "Failed to copy message",
+        variant: "destructive",
+      });
+    });
+  };
+
+  const handleGenerateDriverMessage = () => {
+    const formData = form.getValues();
+    if (!formData.companyName || !formData.customerName) {
+      toast({
+        title: "Error",
+        description: "Please fill in booking details first",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const message = generateDriverMessage({
+      companyName: formData.companyName,
+      customerName: formData.customerName,
+      customerPhone: formData.customerPhone || "",
+      bookingId: formData.bookingId,
+      bookingType: formData.bookingType || "",
+      dateTime: formData.dateTime || "",
+      vehicleType: formData.vehicleType || "",
+      pickupLocation: formData.pickupLocation || "",
+      dropLocation: formData.dropLocation || "",
+    });
+
+    copyToClipboard(message).then(() => {
+      toast({
+        title: "Success",
+        description: "Driver message copied to clipboard",
+      });
+    }).catch(() => {
+      toast({
+        title: "Error",
+        description: "Failed to copy message",
+        variant: "destructive",
+      });
+    });
+  };
+
+  return (
+    <div className="tat-card">
+      <div className="px-6 py-4 border-b border-gray-200">
+        <h3 className="text-lg font-medium text-gray-900">New Booking</h3>
+      </div>
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="p-6 space-y-6">
+          {/* Auto-generated Booking ID */}
+          <div className="bg-blue-50 rounded-lg p-4">
+            <div className="flex items-center">
+              <span className="material-icons text-blue-600 mr-2">confirmation_number</span>
+              <span className="text-sm font-medium text-blue-800">Booking ID: </span>
+              <span className="text-sm font-bold text-blue-900 ml-2">{currentBookingId}</span>
+              <Button type="button" variant="ghost" size="sm" onClick={generateNewBookingId} className="ml-auto text-blue-600 hover:text-blue-800">
+                <span className="material-icons">refresh</span>
+              </Button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <FormField
+              control={form.control}
+              name="companyName"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Company Name</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Enter company name" className="tat-form-input" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="customerName"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Customer Name</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Enter customer name" className="tat-form-input" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <FormField
+              control={form.control}
+              name="customerPhone"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Customer Phone</FormLabel>
+                  <FormControl>
+                    <Input type="tel" placeholder="Enter phone number" className="tat-form-input" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="bookingType"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Booking Type</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger className="tat-form-input">
+                        <SelectValue placeholder="Select Type" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {BOOKING_TYPES.map((type) => (
+                        <SelectItem key={type} value={type}>
+                          {type.charAt(0).toUpperCase() + type.slice(1).replace('-', ' ')}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <FormField
+              control={form.control}
+              name="dateTime"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Date & Time</FormLabel>
+                  <FormControl>
+                    <Input type="datetime-local" className="tat-form-input" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="vehicleType"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Vehicle Type</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger className="tat-form-input">
+                        <SelectValue placeholder="Select Vehicle Type" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {VEHICLE_TYPES.map((type) => (
+                        <SelectItem key={type} value={type}>
+                          {type.charAt(0).toUpperCase() + type.slice(1).replace('-', ' ')}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+
+          <FormField
+            control={form.control}
+            name="vehicleRegNo"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Vehicle Registration Number</FormLabel>
+                <FormControl>
+                  <Input placeholder="Enter vehicle reg number" className="tat-form-input" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <FormField
+              control={form.control}
+              name="pickupLocation"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Pickup Location</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Enter pickup location" className="tat-form-input" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="dropLocation"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Drop Location</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Enter drop location" className="tat-form-input" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <FormField
+              control={form.control}
+              name="driverName"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Driver Name</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Enter driver name" className="tat-form-input" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="driverMobile"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Driver Mobile</FormLabel>
+                  <FormControl>
+                    <Input type="tel" placeholder="Enter driver mobile" className="tat-form-input" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+
+          <div className="flex justify-between space-x-3">
+            <div className="flex space-x-3">
+              <Button
+                type="button"
+                onClick={handleGenerateCustomerMessage}
+                className="flex items-center tat-btn-success"
+              >
+                <span className="material-icons mr-2">message</span>
+                Generate Customer Message
+              </Button>
+              <Button
+                type="button"
+                onClick={handleGenerateDriverMessage}
+                className="flex items-center bg-blue-500 hover:bg-blue-600 text-white"
+              >
+                <span className="material-icons mr-2">message</span>
+                Generate Driver Message
+              </Button>
+            </div>
+            <div className="flex space-x-3">
+              <Button type="button" variant="outline" onClick={() => form.reset()}>
+                Cancel
+              </Button>
+              <Button type="submit" className="tat-btn-primary" disabled={createRentalMutation.isPending}>
+                {createRentalMutation.isPending ? "Saving..." : "Save Booking"}
+              </Button>
+            </div>
+          </div>
+        </form>
+      </Form>
+    </div>
+  );
+}

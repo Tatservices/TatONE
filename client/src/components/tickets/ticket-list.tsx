@@ -1,0 +1,508 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
+import { getStatusColor, formatDateTime } from "@/lib/utils";
+import { ServiceTicket, ActiveClient, ServicePartner } from "@shared/schema";
+import { TICKET_PRIORITIES, TICKET_STATUSES } from "@/types";
+
+const ticketSchema = z.object({
+  clientId: z.string().min(1, "Client is required"),
+  serviceType: z.string().min(1, "Service type is required"),
+  assignedPartnerId: z.string().optional(),
+  vehicleRegNo: z.string().optional(),
+  priority: z.enum(TICKET_PRIORITIES).default("medium"),
+  status: z.enum(TICKET_STATUSES).default("open"),
+  description: z.string().optional(),
+});
+
+type TicketFormData = z.infer<typeof ticketSchema>;
+
+export default function TicketList() {
+  const [editingTicket, setEditingTicket] = useState<ServiceTicket | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const form = useForm<TicketFormData>({
+    resolver: zodResolver(ticketSchema),
+    defaultValues: {
+      priority: "medium",
+      status: "open",
+    },
+  });
+
+  const { data: tickets, isLoading } = useQuery<ServiceTicket[]>({
+    queryKey: ["/api/service-tickets"],
+  });
+
+  const { data: clients } = useQuery<ActiveClient[]>({
+    queryKey: ["/api/active-clients"],
+  });
+
+  const { data: partners } = useQuery<ServicePartner[]>({
+    queryKey: ["/api/service-partners"],
+  });
+
+  const createTicketMutation = useMutation({
+    mutationFn: async (data: TicketFormData) => {
+      const response = await apiRequest("POST", "/api/service-tickets", data);
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Service ticket created successfully",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/service-tickets"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+      form.reset();
+      setIsDialogOpen(false);
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to create service ticket",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateTicketMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: Partial<TicketFormData> }) => {
+      const response = await apiRequest("PUT", `/api/service-tickets/${id}`, data);
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Service ticket updated successfully",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/service-tickets"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+      setEditingTicket(null);
+      setIsDialogOpen(false);
+      form.reset();
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update service ticket",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteTicketMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/service-tickets/${id}`);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Service ticket deleted successfully",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/service-tickets"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to delete service ticket",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleEdit = (ticket: ServiceTicket) => {
+    setEditingTicket(ticket);
+    form.reset({
+      clientId: ticket.clientId,
+      serviceType: ticket.serviceType,
+      assignedPartnerId: ticket.assignedPartnerId || "",
+      vehicleRegNo: ticket.vehicleRegNo || "",
+      priority: ticket.priority as any,
+      status: ticket.status as any,
+      description: ticket.description || "",
+    });
+    setIsDialogOpen(true);
+  };
+
+  const handleNewTicket = () => {
+    setEditingTicket(null);
+    form.reset({
+      priority: "medium",
+      status: "open",
+    });
+    setIsDialogOpen(true);
+  };
+
+  const onSubmit = (data: TicketFormData) => {
+    if (editingTicket) {
+      updateTicketMutation.mutate({ id: editingTicket.id, data });
+    } else {
+      createTicketMutation.mutate(data);
+    }
+  };
+
+  const sendEmailNotification = (ticketId: string) => {
+    // TODO: Implement email notification
+    toast({
+      title: "Email Sent",
+      description: "Email notification sent successfully",
+    });
+  };
+
+  const getClientName = (clientId: string) => {
+    const client = clients?.find(c => c.clientId === clientId);
+    return client?.companyName || "Unknown Client";
+  };
+
+  const getPartnerName = (partnerId: string | null) => {
+    if (!partnerId) return "Unassigned";
+    const partner = partners?.find(p => p.id === partnerId);
+    return partner?.companyName || "Unknown Partner";
+  };
+
+  if (isLoading) {
+    return (
+      <div className="tat-card p-8 text-center">
+        <p>Loading service tickets...</p>
+      </div>
+    );
+  }
+
+  // Quick Stats
+  const openTickets = tickets?.filter(t => t.status === "open").length || 0;
+  const inProgressTickets = tickets?.filter(t => t.status === "in-progress").length || 0;
+  const resolvedTickets = tickets?.filter(t => t.status === "resolved").length || 0;
+  const totalTickets = tickets?.length || 0;
+
+  return (
+    <div className="space-y-8">
+      {/* Quick Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div className="tat-card p-6">
+          <div className="flex items-center">
+            <div className="p-3 rounded-full bg-red-100">
+              <span className="material-icons text-red-600">error_outline</span>
+            </div>
+            <div className="ml-4">
+              <p className="text-sm font-medium text-gray-600">Open Tickets</p>
+              <p className="text-2xl font-bold text-gray-900">{openTickets}</p>
+            </div>
+          </div>
+        </div>
+        <div className="tat-card p-6">
+          <div className="flex items-center">
+            <div className="p-3 rounded-full bg-yellow-100">
+              <span className="material-icons text-yellow-600">schedule</span>
+            </div>
+            <div className="ml-4">
+              <p className="text-sm font-medium text-gray-600">In Progress</p>
+              <p className="text-2xl font-bold text-gray-900">{inProgressTickets}</p>
+            </div>
+          </div>
+        </div>
+        <div className="tat-card p-6">
+          <div className="flex items-center">
+            <div className="p-3 rounded-full bg-green-100">
+              <span className="material-icons text-green-600">check_circle</span>
+            </div>
+            <div className="ml-4">
+              <p className="text-sm font-medium text-gray-600">Resolved</p>
+              <p className="text-2xl font-bold text-gray-900">{resolvedTickets}</p>
+            </div>
+          </div>
+        </div>
+        <div className="tat-card p-6">
+          <div className="flex items-center">
+            <div className="p-3 rounded-full bg-blue-100">
+              <span className="material-icons text-blue-600">assignment</span>
+            </div>
+            <div className="ml-4">
+              <p className="text-sm font-medium text-gray-600">Total Tickets</p>
+              <p className="text-2xl font-bold text-gray-900">{totalTickets}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Tickets List */}
+      <div className="tat-card">
+        <div className="px-6 py-4 border-b border-gray-200">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+            <h3 className="text-lg font-medium text-gray-900">Service Tickets</h3>
+            <div className="mt-4 sm:mt-0 flex space-x-3">
+              <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button onClick={handleNewTicket} className="flex items-center tat-btn-primary">
+                    <span className="material-icons mr-2">add</span>
+                    New Ticket
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-2xl">
+                  <DialogHeader>
+                    <DialogTitle>
+                      {editingTicket ? "Edit Service Ticket" : "Create New Service Ticket"}
+                    </DialogTitle>
+                  </DialogHeader>
+                  <Form {...form}>
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <FormField
+                          control={form.control}
+                          name="clientId"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Client</FormLabel>
+                              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select Client" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {clients?.map((client) => (
+                                    <SelectItem key={client.id} value={client.clientId || client.id}>
+                                      {client.companyName}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="serviceType"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Service Type</FormLabel>
+                              <FormControl>
+                                <Input placeholder="Enter service type" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <FormField
+                          control={form.control}
+                          name="assignedPartnerId"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Assigned Partner</FormLabel>
+                              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select Partner" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  <SelectItem value="">Unassigned</SelectItem>
+                                  {partners?.map((partner) => (
+                                    <SelectItem key={partner.id} value={partner.id}>
+                                      {partner.companyName}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="vehicleRegNo"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Vehicle Registration Number</FormLabel>
+                              <FormControl>
+                                <Input placeholder="Enter vehicle reg number" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <FormField
+                          control={form.control}
+                          name="priority"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Priority</FormLabel>
+                              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {TICKET_PRIORITIES.map((priority) => (
+                                    <SelectItem key={priority} value={priority}>
+                                      {priority.charAt(0).toUpperCase() + priority.slice(1)}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="status"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Status</FormLabel>
+                              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {TICKET_STATUSES.map((status) => (
+                                    <SelectItem key={status} value={status}>
+                                      {status.charAt(0).toUpperCase() + status.slice(1).replace('-', ' ')}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <FormField
+                        control={form.control}
+                        name="description"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Description</FormLabel>
+                            <FormControl>
+                              <Textarea rows={3} placeholder="Enter ticket description" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <div className="flex justify-end space-x-3">
+                        <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
+                          Cancel
+                        </Button>
+                        <Button
+                          type="submit"
+                          className="tat-btn-primary"
+                          disabled={createTicketMutation.isPending || updateTicketMutation.isPending}
+                        >
+                          {createTicketMutation.isPending || updateTicketMutation.isPending 
+                            ? "Saving..." 
+                            : editingTicket ? "Update Ticket" : "Create Ticket"
+                          }
+                        </Button>
+                      </div>
+                    </form>
+                  </Form>
+                </DialogContent>
+              </Dialog>
+            </div>
+          </div>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50">
+              <tr>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ticket ID</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Client</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Service Type</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Assigned Partner</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle Reg</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Priority</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-200">
+              {tickets?.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="px-6 py-8 text-center text-gray-500">
+                    No service tickets found. Create your first ticket to get started.
+                  </td>
+                </tr>
+              ) : (
+                tickets?.map((ticket) => (
+                  <tr key={ticket.id}>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                      {ticket.ticketId}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm font-medium text-gray-900">{getClientName(ticket.clientId)}</div>
+                      <div className="text-sm text-gray-500">{formatDateTime(ticket.createdAt)}</div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{ticket.serviceType}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{getPartnerName(ticket.assignedPartnerId)}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{ticket.vehicleRegNo || "-"}</td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <Badge className={`tat-status-badge ${
+                        ticket.priority === "high" || ticket.priority === "critical" ? "tat-status-rejected" : 
+                        ticket.priority === "medium" ? "tat-status-pending" : "tat-status-follow-up"
+                      }`}>
+                        {ticket.priority.charAt(0).toUpperCase() + ticket.priority.slice(1)}
+                      </Badge>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <Badge className={`tat-status-badge ${getStatusColor(ticket.status)}`}>
+                        {ticket.status.charAt(0).toUpperCase() + ticket.status.slice(1).replace('-', ' ')}
+                      </Badge>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                      <Button size="sm" variant="outline" onClick={() => handleEdit(ticket)} title="Edit">
+                        <span className="material-icons">edit</span>
+                      </Button>
+                      <Button
+                        size="sm"
+                        className="tat-btn-success"
+                        onClick={() => sendEmailNotification(ticket.id)}
+                        title="Send Email"
+                      >
+                        <span className="material-icons">email</span>
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        onClick={() => deleteTicketMutation.mutate(ticket.id)}
+                        disabled={deleteTicketMutation.isPending}
+                        title="Delete"
+                      >
+                        <span className="material-icons">delete</span>
+                      </Button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}

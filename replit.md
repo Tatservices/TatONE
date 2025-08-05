@@ -1,0 +1,84 @@
+# TAT Integrated Facility Management System
+
+## Overview
+
+This is a comprehensive facility management system for TAT Integrated Facility Management Service Pvt Ltd. The application is built as a full-stack web application that manages client enquiries, service partners, active clients, service tickets, car rentals, and billing operations. It's designed to streamline business operations and provide real-time insights through a dashboard interface.
+
+The system provides modules for:
+- Client enquiry management with multi-category service selection
+- Service partner management with vendor tracking
+- Active client management with search capabilities
+- Service ticket management with priority and status tracking
+- Car rental booking system with automated messaging
+- Client and vendor billing management with financial tracking
+- Analytics dashboard with business metrics
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+The frontend uses React with TypeScript and follows a component-based architecture. The UI is built with shadcn/ui components using Radix UI primitives and styled with Tailwind CSS. The application uses Wouter for client-side routing and TanStack Query for server state management.
+
+Key frontend decisions:
+- **React + TypeScript**: Provides type safety and component reusability
+- **shadcn/ui + Radix UI**: Ensures accessible, consistent UI components
+- **Tailwind CSS**: Enables rapid styling with a utility-first approach
+- **Wouter**: Lightweight routing solution for single-page application navigation
+- **TanStack Query**: Handles server state, caching, and data synchronization
+
+### Backend Architecture
+The backend is built with Express.js and follows a RESTful API design pattern. It uses a service layer pattern with separate storage abstraction for database operations.
+
+Key backend decisions:
+- **Express.js**: Fast, unopinionated web framework for Node.js
+- **Service Layer Pattern**: Separates business logic from HTTP handling
+- **RESTful API Design**: Provides consistent, predictable endpoints
+- **Storage Abstraction**: Allows for easy database switching and testing
+
+### Data Storage
+The application uses PostgreSQL as the primary database with Drizzle ORM for type-safe database operations. The schema is designed to support complex business relationships and multi-category service tracking.
+
+Key data decisions:
+- **PostgreSQL**: Robust relational database for complex business data
+- **Drizzle ORM**: Type-safe database operations with excellent TypeScript integration
+- **Shared Schema**: Common type definitions between frontend and backend
+- **JSONB Fields**: Flexible storage for service categories and metadata
+
+### State Management
+Client-side state is managed through TanStack Query for server state and React's built-in state for UI state. Form state is handled with React Hook Form and Zod for validation.
+
+Key state management decisions:
+- **TanStack Query**: Manages server state with caching and background updates
+- **React Hook Form**: Handles form state with minimal re-renders
+- **Zod**: Runtime type validation and schema definition
+
+### Authentication & Authorization
+The system uses session-based authentication with PostgreSQL session storage. User management is simplified with username/password authentication.
+
+## External Dependencies
+
+### Database Services
+- **Neon Database**: PostgreSQL hosting service
+- **connect-pg-simple**: PostgreSQL session store for Express sessions
+
+### UI Libraries
+- **Radix UI**: Headless component primitives for accessibility
+- **Lucide React**: Icon library for consistent iconography
+- **Embla Carousel**: Carousel component for content display
+
+### Development Tools
+- **Vite**: Fast build tool and development server
+- **ESBuild**: Fast JavaScript/TypeScript bundler for production
+- **TypeScript**: Type checking and development experience
+- **Drizzle Kit**: Database migration and schema management
+
+### Third-party Integrations
+- **Replit Integration**: Development environment and deployment platform
+- **Chart.js**: Data visualization for analytics dashboard
+- **date-fns**: Date manipulation and formatting utilities
+
+### Communication Features
+The system includes message template generation for customer and driver communications in the car rental module, with clipboard integration for easy sharing.
