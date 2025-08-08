@@ -16,6 +16,11 @@ import TicketList from "@/components/tickets/ticket-list";
 import RentalForm from "@/components/rentals/rental-form";
 import RentalList from "@/components/rentals/rental-list";
 import MessageTemplates from "@/components/rentals/message-templates";
+import CarVendorManagement from "@/components/car-rental/car-vendor-management";
+import CarDriverManagement from "@/components/car-rental/car-driver-management";
+import CarClientManagement from "@/components/car-rental/car-client-management";
+import CarRateManagement from "@/components/car-rental/car-rate-management";
+import CarInvoiceManagement from "@/components/car-rental/car-invoice-management";
 import { DashboardStats } from "@/types";
 import { formatCurrency } from "@/lib/utils";
 import { TrendingUp, Users, Building2, FileText, DollarSign, CreditCard } from "lucide-react";
@@ -209,6 +214,21 @@ export default function Dashboard() {
             <RentalList onEdit={setEditingRental} />
           </div>
         );
+
+      case "car-vendors":
+        return <CarVendorManagement />;
+        
+      case "car-drivers":
+        return <CarDriverManagement />;
+        
+      case "car-clients":
+        return <CarClientManagement />;
+        
+      case "car-rates":
+        return <CarRateManagement />;
+        
+      case "car-invoices":
+        return <CarInvoiceManagement />;
 
       case "analytics":
         return (
