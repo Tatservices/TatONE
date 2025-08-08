@@ -7,7 +7,14 @@ import {
   type CarRental, type InsertCarRental,
   type ClientBilling, type InsertClientBilling,
   type VendorBilling, type InsertVendorBilling,
-  users, enquiries, servicePartners, activeClients, serviceTickets, carRentals, clientBilling, vendorBilling
+  type CarRentalVendor, type InsertCarRentalVendor,
+  type CarRentalDriver, type InsertCarRentalDriver,
+  type CarRentalCorporateClient, type InsertCarRentalCorporateClient,
+  type CarRentalIndividualClient, type InsertCarRentalIndividualClient,
+  type CarRentalRate, type InsertCarRentalRate,
+  type CarRentalInvoice, type InsertCarRentalInvoice,
+  users, enquiries, servicePartners, activeClients, serviceTickets, carRentals, clientBilling, vendorBilling,
+  carRentalVendors, carRentalDrivers, carRentalCorporateClients, carRentalIndividualClients, carRentalRates, carRentalInvoices
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, asc, ilike, or, and, sql } from "drizzle-orm";
@@ -53,6 +60,47 @@ export interface IStorage {
   updateServiceTicket(id: string, ticket: Partial<InsertServiceTicket>): Promise<ServiceTicket>;
   deleteServiceTicket(id: string): Promise<void>;
 
+  // Car Rental Vendors
+  getCarRentalVendors(): Promise<CarRentalVendor[]>;
+  getCarRentalVendor(id: string): Promise<CarRentalVendor | undefined>;
+  createCarRentalVendor(vendor: InsertCarRentalVendor): Promise<CarRentalVendor>;
+  updateCarRentalVendor(id: string, vendor: Partial<InsertCarRentalVendor>): Promise<CarRentalVendor>;
+  deleteCarRentalVendor(id: string): Promise<void>;
+  searchCarRentalVendors(query: string): Promise<CarRentalVendor[]>;
+
+  // Car Rental Drivers
+  getCarRentalDrivers(): Promise<CarRentalDriver[]>;
+  getCarRentalDriver(id: string): Promise<CarRentalDriver | undefined>;
+  getCarRentalDriversByVendor(vendorId: string): Promise<CarRentalDriver[]>;
+  createCarRentalDriver(driver: InsertCarRentalDriver): Promise<CarRentalDriver>;
+  updateCarRentalDriver(id: string, driver: Partial<InsertCarRentalDriver>): Promise<CarRentalDriver>;
+  deleteCarRentalDriver(id: string): Promise<void>;
+  searchCarRentalDrivers(query: string): Promise<CarRentalDriver[]>;
+
+  // Car Rental Corporate Clients
+  getCarRentalCorporateClients(): Promise<CarRentalCorporateClient[]>;
+  getCarRentalCorporateClient(id: string): Promise<CarRentalCorporateClient | undefined>;
+  createCarRentalCorporateClient(client: InsertCarRentalCorporateClient): Promise<CarRentalCorporateClient>;
+  updateCarRentalCorporateClient(id: string, client: Partial<InsertCarRentalCorporateClient>): Promise<CarRentalCorporateClient>;
+  deleteCarRentalCorporateClient(id: string): Promise<void>;
+  searchCarRentalCorporateClients(query: string): Promise<CarRentalCorporateClient[]>;
+
+  // Car Rental Individual Clients
+  getCarRentalIndividualClients(): Promise<CarRentalIndividualClient[]>;
+  getCarRentalIndividualClient(id: string): Promise<CarRentalIndividualClient | undefined>;
+  createCarRentalIndividualClient(client: InsertCarRentalIndividualClient): Promise<CarRentalIndividualClient>;
+  updateCarRentalIndividualClient(id: string, client: Partial<InsertCarRentalIndividualClient>): Promise<CarRentalIndividualClient>;
+  deleteCarRentalIndividualClient(id: string): Promise<void>;
+  searchCarRentalIndividualClients(query: string): Promise<CarRentalIndividualClient[]>;
+
+  // Car Rental Rates
+  getCarRentalRates(): Promise<CarRentalRate[]>;
+  getCarRentalRate(id: string): Promise<CarRentalRate | undefined>;
+  getCarRentalRatesByVehicleAndClient(vehicleType: string, clientType: string): Promise<CarRentalRate[]>;
+  createCarRentalRate(rate: InsertCarRentalRate): Promise<CarRentalRate>;
+  updateCarRentalRate(id: string, rate: Partial<InsertCarRentalRate>): Promise<CarRentalRate>;
+  deleteCarRentalRate(id: string): Promise<void>;
+
   // Car Rentals
   getCarRentals(): Promise<CarRental[]>;
   getCarRental(id: string): Promise<CarRental | undefined>;
@@ -60,6 +108,14 @@ export interface IStorage {
   updateCarRental(id: string, rental: Partial<InsertCarRental>): Promise<CarRental>;
   deleteCarRental(id: string): Promise<void>;
   searchCarRentals(query: string): Promise<CarRental[]>;
+
+  // Car Rental Invoices
+  getCarRentalInvoices(): Promise<CarRentalInvoice[]>;
+  getCarRentalInvoice(id: string): Promise<CarRentalInvoice | undefined>;
+  getCarRentalInvoicesByClient(clientId: string, clientType: string): Promise<CarRentalInvoice[]>;
+  createCarRentalInvoice(invoice: InsertCarRentalInvoice): Promise<CarRentalInvoice>;
+  updateCarRentalInvoice(id: string, invoice: Partial<InsertCarRentalInvoice>): Promise<CarRentalInvoice>;
+  deleteCarRentalInvoice(id: string): Promise<void>;
 
   // Client Billing
   getClientBilling(): Promise<ClientBilling[]>;
@@ -397,6 +453,277 @@ export class DatabaseStorage implements IStorage {
       .where(eq(vendorBilling.id, id))
       .returning();
     return updatedBilling;
+  }
+
+  // Car Rental Vendors
+  async getCarRentalVendors(): Promise<CarRentalVendor[]> {
+    return await db.select().from(carRentalVendors).orderBy(desc(carRentalVendors.createdAt));
+  }
+
+  async getCarRentalVendor(id: string): Promise<CarRentalVendor | undefined> {
+    const [vendor] = await db.select().from(carRentalVendors).where(eq(carRentalVendors.id, id));
+    return vendor || undefined;
+  }
+
+  async createCarRentalVendor(vendor: InsertCarRentalVendor): Promise<CarRentalVendor> {
+    const [newVendor] = await db
+      .insert(carRentalVendors)
+      .values(vendor)
+      .returning();
+    return newVendor;
+  }
+
+  async updateCarRentalVendor(id: string, vendor: Partial<InsertCarRentalVendor>): Promise<CarRentalVendor> {
+    const [updatedVendor] = await db
+      .update(carRentalVendors)
+      .set({ ...vendor, updatedAt: sql`now()` })
+      .where(eq(carRentalVendors.id, id))
+      .returning();
+    return updatedVendor;
+  }
+
+  async deleteCarRentalVendor(id: string): Promise<void> {
+    await db.delete(carRentalVendors).where(eq(carRentalVendors.id, id));
+  }
+
+  async searchCarRentalVendors(query: string): Promise<CarRentalVendor[]> {
+    return await db.select().from(carRentalVendors)
+      .where(
+        or(
+          ilike(carRentalVendors.vendorName, `%${query}%`),
+          ilike(carRentalVendors.contactPerson, `%${query}%`),
+          ilike(carRentalVendors.email, `%${query}%`),
+          ilike(carRentalVendors.phone, `%${query}%`)
+        )
+      )
+      .orderBy(desc(carRentalVendors.createdAt));
+  }
+
+  // Car Rental Drivers
+  async getCarRentalDrivers(): Promise<CarRentalDriver[]> {
+    return await db.select().from(carRentalDrivers).orderBy(desc(carRentalDrivers.createdAt));
+  }
+
+  async getCarRentalDriver(id: string): Promise<CarRentalDriver | undefined> {
+    const [driver] = await db.select().from(carRentalDrivers).where(eq(carRentalDrivers.id, id));
+    return driver || undefined;
+  }
+
+  async getCarRentalDriversByVendor(vendorId: string): Promise<CarRentalDriver[]> {
+    return await db.select().from(carRentalDrivers)
+      .where(eq(carRentalDrivers.vendorId, vendorId))
+      .orderBy(asc(carRentalDrivers.driverName));
+  }
+
+  async createCarRentalDriver(driver: InsertCarRentalDriver): Promise<CarRentalDriver> {
+    const [newDriver] = await db
+      .insert(carRentalDrivers)
+      .values(driver)
+      .returning();
+    return newDriver;
+  }
+
+  async updateCarRentalDriver(id: string, driver: Partial<InsertCarRentalDriver>): Promise<CarRentalDriver> {
+    const [updatedDriver] = await db
+      .update(carRentalDrivers)
+      .set({ ...driver, updatedAt: sql`now()` })
+      .where(eq(carRentalDrivers.id, id))
+      .returning();
+    return updatedDriver;
+  }
+
+  async deleteCarRentalDriver(id: string): Promise<void> {
+    await db.delete(carRentalDrivers).where(eq(carRentalDrivers.id, id));
+  }
+
+  async searchCarRentalDrivers(query: string): Promise<CarRentalDriver[]> {
+    return await db.select().from(carRentalDrivers)
+      .where(
+        or(
+          ilike(carRentalDrivers.driverName, `%${query}%`),
+          ilike(carRentalDrivers.licenseNumber, `%${query}%`),
+          ilike(carRentalDrivers.phone, `%${query}%`)
+        )
+      )
+      .orderBy(desc(carRentalDrivers.createdAt));
+  }
+
+  // Car Rental Corporate Clients
+  async getCarRentalCorporateClients(): Promise<CarRentalCorporateClient[]> {
+    return await db.select().from(carRentalCorporateClients).orderBy(desc(carRentalCorporateClients.createdAt));
+  }
+
+  async getCarRentalCorporateClient(id: string): Promise<CarRentalCorporateClient | undefined> {
+    const [client] = await db.select().from(carRentalCorporateClients).where(eq(carRentalCorporateClients.id, id));
+    return client || undefined;
+  }
+
+  async createCarRentalCorporateClient(client: InsertCarRentalCorporateClient): Promise<CarRentalCorporateClient> {
+    const [newClient] = await db
+      .insert(carRentalCorporateClients)
+      .values(client)
+      .returning();
+    return newClient;
+  }
+
+  async updateCarRentalCorporateClient(id: string, client: Partial<InsertCarRentalCorporateClient>): Promise<CarRentalCorporateClient> {
+    const [updatedClient] = await db
+      .update(carRentalCorporateClients)
+      .set({ ...client, updatedAt: sql`now()` })
+      .where(eq(carRentalCorporateClients.id, id))
+      .returning();
+    return updatedClient;
+  }
+
+  async deleteCarRentalCorporateClient(id: string): Promise<void> {
+    await db.delete(carRentalCorporateClients).where(eq(carRentalCorporateClients.id, id));
+  }
+
+  async searchCarRentalCorporateClients(query: string): Promise<CarRentalCorporateClient[]> {
+    return await db.select().from(carRentalCorporateClients)
+      .where(
+        or(
+          ilike(carRentalCorporateClients.companyName, `%${query}%`),
+          ilike(carRentalCorporateClients.contactPerson, `%${query}%`),
+          ilike(carRentalCorporateClients.email, `%${query}%`),
+          ilike(carRentalCorporateClients.phone, `%${query}%`)
+        )
+      )
+      .orderBy(desc(carRentalCorporateClients.createdAt));
+  }
+
+  // Car Rental Individual Clients
+  async getCarRentalIndividualClients(): Promise<CarRentalIndividualClient[]> {
+    return await db.select().from(carRentalIndividualClients).orderBy(desc(carRentalIndividualClients.createdAt));
+  }
+
+  async getCarRentalIndividualClient(id: string): Promise<CarRentalIndividualClient | undefined> {
+    const [client] = await db.select().from(carRentalIndividualClients).where(eq(carRentalIndividualClients.id, id));
+    return client || undefined;
+  }
+
+  async createCarRentalIndividualClient(client: InsertCarRentalIndividualClient): Promise<CarRentalIndividualClient> {
+    const [newClient] = await db
+      .insert(carRentalIndividualClients)
+      .values(client)
+      .returning();
+    return newClient;
+  }
+
+  async updateCarRentalIndividualClient(id: string, client: Partial<InsertCarRentalIndividualClient>): Promise<CarRentalIndividualClient> {
+    const [updatedClient] = await db
+      .update(carRentalIndividualClients)
+      .set({ ...client, updatedAt: sql`now()` })
+      .where(eq(carRentalIndividualClients.id, id))
+      .returning();
+    return updatedClient;
+  }
+
+  async deleteCarRentalIndividualClient(id: string): Promise<void> {
+    await db.delete(carRentalIndividualClients).where(eq(carRentalIndividualClients.id, id));
+  }
+
+  async searchCarRentalIndividualClients(query: string): Promise<CarRentalIndividualClient[]> {
+    return await db.select().from(carRentalIndividualClients)
+      .where(
+        or(
+          ilike(carRentalIndividualClients.fullName, `%${query}%`),
+          ilike(carRentalIndividualClients.email, `%${query}%`),
+          ilike(carRentalIndividualClients.phone, `%${query}%`)
+        )
+      )
+      .orderBy(desc(carRentalIndividualClients.createdAt));
+  }
+
+  // Car Rental Rates
+  async getCarRentalRates(): Promise<CarRentalRate[]> {
+    return await db.select().from(carRentalRates).orderBy(desc(carRentalRates.createdAt));
+  }
+
+  async getCarRentalRate(id: string): Promise<CarRentalRate | undefined> {
+    const [rate] = await db.select().from(carRentalRates).where(eq(carRentalRates.id, id));
+    return rate || undefined;
+  }
+
+  async getCarRentalRatesByVehicleAndClient(vehicleType: string, clientType: string): Promise<CarRentalRate[]> {
+    return await db.select().from(carRentalRates)
+      .where(
+        and(
+          eq(carRentalRates.vehicleType, vehicleType),
+          eq(carRentalRates.clientType, clientType),
+          eq(carRentalRates.status, 'active')
+        )
+      )
+      .orderBy(desc(carRentalRates.effectiveFrom));
+  }
+
+  async createCarRentalRate(rate: InsertCarRentalRate): Promise<CarRentalRate> {
+    const [newRate] = await db
+      .insert(carRentalRates)
+      .values(rate)
+      .returning();
+    return newRate;
+  }
+
+  async updateCarRentalRate(id: string, rate: Partial<InsertCarRentalRate>): Promise<CarRentalRate> {
+    const [updatedRate] = await db
+      .update(carRentalRates)
+      .set({ ...rate, updatedAt: sql`now()` })
+      .where(eq(carRentalRates.id, id))
+      .returning();
+    return updatedRate;
+  }
+
+  async deleteCarRentalRate(id: string): Promise<void> {
+    await db.delete(carRentalRates).where(eq(carRentalRates.id, id));
+  }
+
+  // Car Rental Invoices
+  async getCarRentalInvoices(): Promise<CarRentalInvoice[]> {
+    return await db.select().from(carRentalInvoices).orderBy(desc(carRentalInvoices.createdAt));
+  }
+
+  async getCarRentalInvoice(id: string): Promise<CarRentalInvoice | undefined> {
+    const [invoice] = await db.select().from(carRentalInvoices).where(eq(carRentalInvoices.id, id));
+    return invoice || undefined;
+  }
+
+  async getCarRentalInvoicesByClient(clientId: string, clientType: string): Promise<CarRentalInvoice[]> {
+    const condition = clientType === 'corporate' 
+      ? eq(carRentalInvoices.corporateClientId, clientId)
+      : eq(carRentalInvoices.individualClientId, clientId);
+    
+    return await db.select().from(carRentalInvoices)
+      .where(condition)
+      .orderBy(desc(carRentalInvoices.createdAt));
+  }
+
+  async createCarRentalInvoice(invoice: InsertCarRentalInvoice): Promise<CarRentalInvoice> {
+    // Generate invoice number if not provided
+    if (!invoice.invoiceNumber) {
+      const year = new Date().getFullYear();
+      const timestamp = Date.now().toString().slice(-6);
+      invoice.invoiceNumber = `CR-${year}-${timestamp}`;
+    }
+
+    const [newInvoice] = await db
+      .insert(carRentalInvoices)
+      .values(invoice)
+      .returning();
+    return newInvoice;
+  }
+
+  async updateCarRentalInvoice(id: string, invoice: Partial<InsertCarRentalInvoice>): Promise<CarRentalInvoice> {
+    const [updatedInvoice] = await db
+      .update(carRentalInvoices)
+      .set({ ...invoice, updatedAt: sql`now()` })
+      .where(eq(carRentalInvoices.id, id))
+      .returning();
+    return updatedInvoice;
+  }
+
+  async deleteCarRentalInvoice(id: string): Promise<void> {
+    await db.delete(carRentalInvoices).where(eq(carRentalInvoices.id, id));
   }
 
   // Dashboard Stats
