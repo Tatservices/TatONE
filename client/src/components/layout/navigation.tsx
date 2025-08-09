@@ -9,12 +9,7 @@ import {
   Ticket, 
   Car, 
   BarChart3,
-  Shield,
-  Truck,
-  UserCheck,
-  UserPlus,
-  DollarSign,
-  FileCheck
+  Shield
 } from "lucide-react";
 import { Link } from "wouter";
 
@@ -31,12 +26,7 @@ const tabs = [
   { id: "billing", label: "Client Billing", icon: Receipt },
   { id: "vendor-billing", label: "Vendor Billing", icon: CreditCard },
   { id: "tickets", label: "Service Tickets", icon: Ticket },
-  { id: "rentals", label: "Car Bookings", icon: Car },
-  { id: "car-vendors", label: "Car Vendors", icon: Truck },
-  { id: "car-drivers", label: "Car Drivers", icon: UserCheck },
-  { id: "car-clients", label: "Car Clients", icon: UserPlus },
-  { id: "car-rates", label: "Car Rates", icon: DollarSign },
-  { id: "car-invoices", label: "Car Invoices", icon: FileCheck },
+  { id: "rentals", label: "Car Rentals", icon: Car },
   { id: "analytics", label: "Analytics", icon: BarChart3 },
 ];
 

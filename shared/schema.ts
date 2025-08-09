@@ -134,189 +134,22 @@ export const serviceTickets = pgTable("service_tickets", {
   updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
 });
 
-// Car Rental Vendors table
-export const carRentalVendors = pgTable("car_rental_vendors", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  vendorName: text("vendor_name").notNull(),
-  contactPerson: text("contact_person").notNull(),
-  email: text("email"),
-  phone: text("phone").notNull(),
-  address: text("address"),
-  gstNumber: text("gst_number"),
-  panNumber: text("pan_number"),
-  fleetSize: integer("fleet_size").default(0),
-  serviceAreas: jsonb("service_areas"), // Array of cities/areas
-  paymentTerms: text("payment_terms"),
-  status: text("status").notNull().default("active"), // active, inactive
-  rating: decimal("rating"),
-  notes: text("notes"),
-  createdAt: timestamp("created_at").notNull().default(sql`now()`),
-  updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
-});
-
-// Car Rental Drivers table
-export const carRentalDrivers = pgTable("car_rental_drivers", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  vendorId: varchar("vendor_id").references(() => carRentalVendors.id),
-  driverName: text("driver_name").notNull(),
-  licenseNumber: text("license_number").notNull().unique(),
-  phone: text("phone").notNull(),
-  address: text("address"),
-  emergencyContact: text("emergency_contact"),
-  emergencyPhone: text("emergency_phone"),
-  vehicleTypes: jsonb("vehicle_types"), // Array of vehicle types they can drive
-  licenseExpiry: timestamp("license_expiry"),
-  experienceYears: integer("experience_years"),
-  status: text("status").notNull().default("available"), // available, busy, inactive
-  rating: decimal("rating"),
-  totalTrips: integer("total_trips").default(0),
-  notes: text("notes"),
-  createdAt: timestamp("created_at").notNull().default(sql`now()`),
-  updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
-});
-
-// Car Rental Corporate Clients table
-export const carRentalCorporateClients = pgTable("car_rental_corporate_clients", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  companyName: text("company_name").notNull(),
-  contactPerson: text("contact_person").notNull(),
-  designation: text("designation"),
-  email: text("email"),
-  phone: text("phone").notNull(),
-  address: text("address"),
-  gstNumber: text("gst_number"),
-  panNumber: text("pan_number"),
-  creditLimit: decimal("credit_limit"),
-  paymentTerms: text("payment_terms").default("30 days"),
-  billingAddress: text("billing_address"),
-  contractStartDate: timestamp("contract_start_date"),
-  contractEndDate: timestamp("contract_end_date"),
-  discountPercentage: decimal("discount_percentage").default("0"),
-  status: text("status").notNull().default("active"), // active, inactive, suspended
-  totalBookings: integer("total_bookings").default(0),
-  totalAmount: decimal("total_amount").default("0"),
-  notes: text("notes"),
-  createdAt: timestamp("created_at").notNull().default(sql`now()`),
-  updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
-});
-
-// Car Rental Individual Clients table
-export const carRentalIndividualClients = pgTable("car_rental_individual_clients", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  fullName: text("full_name").notNull(),
-  email: text("email"),
-  phone: text("phone").notNull(),
-  address: text("address"),
-  idProofType: text("id_proof_type"), // Aadhar, PAN, Passport, DL
-  idProofNumber: text("id_proof_number"),
-  emergencyContact: text("emergency_contact"),
-  emergencyPhone: text("emergency_phone"),
-  preferredVehicleType: text("preferred_vehicle_type"),
-  totalBookings: integer("total_bookings").default(0),
-  totalAmount: decimal("total_amount").default("0"),
-  rating: decimal("rating"),
-  status: text("status").notNull().default("active"), // active, inactive, blacklisted
-  notes: text("notes"),
-  createdAt: timestamp("created_at").notNull().default(sql`now()`),
-  updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
-});
-
-// Car Rental Rates table
-export const carRentalRates = pgTable("car_rental_rates", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  vehicleType: text("vehicle_type").notNull(),
-  clientType: text("client_type").notNull(), // corporate, individual
-  baseRatePerKm: decimal("base_rate_per_km").notNull(),
-  minimumCharge: decimal("minimum_charge").notNull(),
-  extraHourRate: decimal("extra_hour_rate"),
-  nightChargePercentage: decimal("night_charge_percentage").default("0"),
-  outStationRatePerKm: decimal("outstation_rate_per_km"),
-  driverAllowancePerDay: decimal("driver_allowance_per_day"),
-  tollCharges: text("toll_charges").default("actual"), // actual, included
-  parkingCharges: text("parking_charges").default("actual"), // actual, included
-  fuelCharges: text("fuel_charges").default("included"), // actual, included
-  effectiveFrom: timestamp("effective_from").notNull(),
-  effectiveTo: timestamp("effective_to"),
-  status: text("status").notNull().default("active"), // active, inactive
-  notes: text("notes"),
-  createdAt: timestamp("created_at").notNull().default(sql`now()`),
-  updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
-});
-
-// Enhanced Car Rental Bookings table
 export const carRentals = pgTable("car_rentals", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   bookingId: varchar("booking_id").unique().notNull(),
-  clientType: text("client_type").notNull(), // corporate, individual
-  corporateClientId: varchar("corporate_client_id").references(() => carRentalCorporateClients.id),
-  individualClientId: varchar("individual_client_id").references(() => carRentalIndividualClients.id),
-  vendorId: varchar("vendor_id").references(() => carRentalVendors.id),
-  driverId: varchar("driver_id").references(() => carRentalDrivers.id),
-  rateId: varchar("rate_id").references(() => carRentalRates.id),
+  companyName: text("company_name").notNull(),
+  customerName: text("customer_name").notNull(),
+  customerPhone: text("customer_phone").notNull(),
   bookingType: text("booking_type").notNull(),
+  dateTime: text("date_time").notNull(),
   vehicleType: text("vehicle_type").notNull(),
   acOption: text("ac_option").notNull(),
-  vehicleRegNo: text("vehicle_reg_no"),
-  pickupDateTime: timestamp("pickup_date_time").notNull(),
-  dropDateTime: timestamp("drop_date_time"),
+  vehicleRegNo: text("vehicle_reg_no").notNull(),
   pickupLocation: text("pickup_location").notNull(),
-  dropLocation: text("drop_location"),
-  estimatedKm: integer("estimated_km"),
-  actualKm: integer("actual_km"),
-  estimatedHours: integer("estimated_hours"),
-  actualHours: integer("actual_hours"),
-  baseAmount: decimal("base_amount"),
-  extraCharges: decimal("extra_charges").default("0"),
-  discountAmount: decimal("discount_amount").default("0"),
-  tollCharges: decimal("toll_charges").default("0"),
-  parkingCharges: decimal("parking_charges").default("0"),
-  totalAmount: decimal("total_amount"),
-  advanceAmount: decimal("advance_amount").default("0"),
-  balanceAmount: decimal("balance_amount").default("0"),
-  paymentStatus: text("payment_status").default("pending"), // pending, partial, paid
-  tripStatus: text("trip_status").default("open"), // open, assigned, in-progress, completed, cancelled
-  specialInstructions: text("special_instructions"),
-  customerRating: integer("customer_rating"), // 1-5 stars
-  driverRating: integer("driver_rating"), // 1-5 stars
-  feedback: text("feedback"),
-  cancellationReason: text("cancellation_reason"),
-  invoiceGenerated: boolean("invoice_generated").default(false),
-  notes: text("notes"),
-  createdAt: timestamp("created_at").notNull().default(sql`now()`),
-  updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
-  completedAt: timestamp("completed_at"),
-});
-
-// Car Rental Invoices table
-export const carRentalInvoices = pgTable("car_rental_invoices", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  invoiceNumber: text("invoice_number").notNull().unique(),
-  clientType: text("client_type").notNull(), // corporate, individual
-  corporateClientId: varchar("corporate_client_id").references(() => carRentalCorporateClients.id),
-  individualClientId: varchar("individual_client_id").references(() => carRentalIndividualClients.id),
-  invoiceDate: timestamp("invoice_date").notNull(),
-  dueDate: timestamp("due_date").notNull(),
-  billingPeriodFrom: timestamp("billing_period_from"),
-  billingPeriodTo: timestamp("billing_period_to"),
-  bookingIds: jsonb("booking_ids"), // Array of booking IDs included in this invoice
-  subtotal: decimal("subtotal").notNull(),
-  discountAmount: decimal("discount_amount").default("0"),
-  taxableAmount: decimal("taxable_amount").notNull(),
-  cgstRate: decimal("cgst_rate").default("9"),
-  cgstAmount: decimal("cgst_amount").default("0"),
-  sgstRate: decimal("sgst_rate").default("9"),
-  sgstAmount: decimal("sgst_amount").default("0"),
-  igstRate: decimal("igst_rate").default("18"),
-  igstAmount: decimal("igst_amount").default("0"),
-  totalAmount: decimal("total_amount").notNull(),
-  paidAmount: decimal("paid_amount").default("0"),
-  balanceAmount: decimal("balance_amount").notNull(),
-  paymentStatus: text("payment_status").default("pending"), // pending, partial, paid, overdue
-  paymentMethod: text("payment_method"), // cash, cheque, bank_transfer, upi
-  transactionReference: text("transaction_reference"),
-  paidDate: timestamp("paid_date"),
-  notes: text("notes"),
-  status: text("status").notNull().default("active"), // active, cancelled, void
+  dropLocation: text("drop_location").notNull(),
+  driverName: text("driver_name").notNull(),
+  driverMobile: text("driver_mobile").notNull(),
+  status: text("status").notNull().default("pending"),
   createdAt: timestamp("created_at").notNull().default(sql`now()`),
   updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
 });
@@ -348,68 +181,6 @@ export const serviceTicketsRelations = relations(serviceTickets, ({ one }) => ({
   assignedPartner: one(servicePartners, {
     fields: [serviceTickets.assignedPartnerId],
     references: [servicePartners.id],
-  }),
-}));
-
-// Car Rental Relations
-export const carRentalVendorsRelations = relations(carRentalVendors, ({ many }) => ({
-  drivers: many(carRentalDrivers),
-  bookings: many(carRentals),
-}));
-
-export const carRentalDriversRelations = relations(carRentalDrivers, ({ one, many }) => ({
-  vendor: one(carRentalVendors, {
-    fields: [carRentalDrivers.vendorId],
-    references: [carRentalVendors.id],
-  }),
-  bookings: many(carRentals),
-}));
-
-export const carRentalCorporateClientsRelations = relations(carRentalCorporateClients, ({ many }) => ({
-  bookings: many(carRentals),
-  invoices: many(carRentalInvoices),
-}));
-
-export const carRentalIndividualClientsRelations = relations(carRentalIndividualClients, ({ many }) => ({
-  bookings: many(carRentals),
-  invoices: many(carRentalInvoices),
-}));
-
-export const carRentalRatesRelations = relations(carRentalRates, ({ many }) => ({
-  bookings: many(carRentals),
-}));
-
-export const carRentalsRelations = relations(carRentals, ({ one }) => ({
-  corporateClient: one(carRentalCorporateClients, {
-    fields: [carRentals.corporateClientId],
-    references: [carRentalCorporateClients.id],
-  }),
-  individualClient: one(carRentalIndividualClients, {
-    fields: [carRentals.individualClientId],
-    references: [carRentalIndividualClients.id],
-  }),
-  vendor: one(carRentalVendors, {
-    fields: [carRentals.vendorId],
-    references: [carRentalVendors.id],
-  }),
-  driver: one(carRentalDrivers, {
-    fields: [carRentals.driverId],
-    references: [carRentalDrivers.id],
-  }),
-  rate: one(carRentalRates, {
-    fields: [carRentals.rateId],
-    references: [carRentalRates.id],
-  }),
-}));
-
-export const carRentalInvoicesRelations = relations(carRentalInvoices, ({ one }) => ({
-  corporateClient: one(carRentalCorporateClients, {
-    fields: [carRentalInvoices.corporateClientId],
-    references: [carRentalCorporateClients.id],
-  }),
-  individualClient: one(carRentalIndividualClients, {
-    fields: [carRentalInvoices.individualClientId],
-    references: [carRentalIndividualClients.id],
   }),
 }));
 
@@ -452,45 +223,7 @@ export const insertServiceTicketSchema = createInsertSchema(serviceTickets).omit
   updatedAt: true,
 });
 
-// Car Rental Insert Schemas
-export const insertCarRentalVendorSchema = createInsertSchema(carRentalVendors).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-});
-
-export const insertCarRentalDriverSchema = createInsertSchema(carRentalDrivers).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-});
-
-export const insertCarRentalCorporateClientSchema = createInsertSchema(carRentalCorporateClients).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-});
-
-export const insertCarRentalIndividualClientSchema = createInsertSchema(carRentalIndividualClients).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-});
-
-export const insertCarRentalRateSchema = createInsertSchema(carRentalRates).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-});
-
 export const insertCarRentalSchema = createInsertSchema(carRentals).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-  completedAt: true,
-});
-
-export const insertCarRentalInvoiceSchema = createInsertSchema(carRentalInvoices).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
@@ -606,14 +339,6 @@ export type InsertClientBilling = z.infer<typeof insertClientBillingSchema>;
 export type InsertVendorBilling = z.infer<typeof insertVendorBillingSchema>;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 
-// Car Rental Types
-export type InsertCarRentalVendor = z.infer<typeof insertCarRentalVendorSchema>;
-export type InsertCarRentalDriver = z.infer<typeof insertCarRentalDriverSchema>;
-export type InsertCarRentalCorporateClient = z.infer<typeof insertCarRentalCorporateClientSchema>;
-export type InsertCarRentalIndividualClient = z.infer<typeof insertCarRentalIndividualClientSchema>;
-export type InsertCarRentalRate = z.infer<typeof insertCarRentalRateSchema>;
-export type InsertCarRentalInvoice = z.infer<typeof insertCarRentalInvoiceSchema>;
-
 export type User = typeof users.$inferSelect;
 export type Enquiry = typeof enquiries.$inferSelect;
 export type ServicePartner = typeof servicePartners.$inferSelect;
@@ -622,11 +347,3 @@ export type ServiceTicket = typeof serviceTickets.$inferSelect;
 export type CarRental = typeof carRentals.$inferSelect;
 export type ClientBilling = typeof clientBilling.$inferSelect;
 export type VendorBilling = typeof vendorBilling.$inferSelect;
-
-// Car Rental Select Types
-export type CarRentalVendor = typeof carRentalVendors.$inferSelect;
-export type CarRentalDriver = typeof carRentalDrivers.$inferSelect;
-export type CarRentalCorporateClient = typeof carRentalCorporateClients.$inferSelect;
-export type CarRentalIndividualClient = typeof carRentalIndividualClients.$inferSelect;
-export type CarRentalRate = typeof carRentalRates.$inferSelect;
-export type CarRentalInvoice = typeof carRentalInvoices.$inferSelect;

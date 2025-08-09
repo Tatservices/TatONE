@@ -99,7 +99,7 @@ export default function RentalList({ onEdit }: RentalListProps) {
         <SelectTrigger className={`w-32 border ${getStatusColor(rental.status)}`}>
           <SelectValue>
             <span className="font-medium">
-              {(rental.status || 'pending').charAt(0).toUpperCase() + (rental.status || 'pending').slice(1)}
+              {rental.status.charAt(0).toUpperCase() + rental.status.slice(1)}
             </span>
           </SelectValue>
         </SelectTrigger>
