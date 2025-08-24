@@ -384,17 +384,13 @@ export default function Dashboard() {
     <div className="flex bg-gradient-to-r from-blue-50 to-blue-100 min-h-screen">
       {/* Sidebar - Fixed */}
       <aside className="fixed left-0 top-0 w-64 h-screen bg-gradient-to-b from-blue-900 to-blue-700 text-white shadow-lg p-6 space-y-6 border-r border-blue-800 overflow-y-auto z-40">
-        <div className="flex items-center space-x-3">
+        <div className="flex justify-center">
           <img 
             src={logoImage} 
             alt="Company Logo" 
-            className="w-12 h-12 rounded-full border-2 border-white object-contain"
+            className="w-20 h-20 rounded-full border-2 border-white object-contain"
             data-testid="img-logo"
           />
-          <div>
-            <h1 className="text-lg font-bold">TAT IFM Services</h1>
-            <p className="text-xs opacity-80">Pvt Ltd</p>
-          </div>
         </div>
         <nav className="space-y-3 pt-4">
           {menuItems.map((item, i) => (

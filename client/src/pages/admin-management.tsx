@@ -14,7 +14,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Plus, Upload, Download, Edit, Trash2, Key, Users, Shield, FileSpreadsheet, Settings, Building, Phone, Mail, MapPin, DollarSign, Clock } from "lucide-react";
+import { Plus, Upload, Download, Edit, Trash2, Key, Users, Shield, FileSpreadsheet, Settings, Building, Phone, Mail, MapPin, DollarSign, Clock, ArrowLeft } from "lucide-react";
+import { Link } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 import type { User } from "@shared/schema";
 
@@ -310,9 +311,17 @@ export default function AdminManagement() {
       <div className="fixed top-0 left-0 right-0 bg-gradient-to-r from-blue-800 to-blue-600 text-white p-6 shadow-lg z-30">
         <div className="max-w-7xl mx-auto">
           <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold">Admin Management</h1>
-              <p className="text-blue-100 mt-1">Manage user accounts and system access</p>
+            <div className="flex items-center gap-4">
+              <Link href="/">
+                <Button variant="outline" size="sm" className="bg-white/10 border-white/20 text-white hover:bg-white/20" data-testid="button-back">
+                  <ArrowLeft className="h-4 w-4 mr-2" />
+                  Back
+                </Button>
+              </Link>
+              <div>
+                <h1 className="text-3xl font-bold">Admin Management</h1>
+                <p className="text-blue-100 mt-1">Manage user accounts and system access</p>
+              </div>
             </div>
             <div className="flex items-center gap-2">
               <Button onClick={downloadTemplate} variant="outline" size="sm" className="bg-white/10 border-white/20 text-white hover:bg-white/20" data-testid="button-download-template">
