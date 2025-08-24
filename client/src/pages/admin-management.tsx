@@ -305,31 +305,38 @@ export default function AdminManagement() {
   }
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">Admin Management</h1>
-          <p className="text-gray-600 mt-1">Manage user accounts and system access</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button onClick={downloadTemplate} variant="outline" size="sm">
-            <Download className="h-4 w-4 mr-2" />
-            Template
-          </Button>
-          <Button onClick={() => document.getElementById('excel-upload')?.click()} variant="outline" size="sm">
-            <Upload className="h-4 w-4 mr-2" />
-            Upload Excel
-          </Button>
-          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-            <DialogTrigger asChild>
-              <Button>
-                <Plus className="h-4 w-4 mr-2" />
-                Add User
+    <div className="min-h-screen bg-gradient-to-r from-blue-50 to-blue-100">
+      {/* Header */}
+      <div className="bg-gradient-to-r from-blue-800 to-blue-600 text-white p-6 shadow-lg">
+        <div className="max-w-7xl mx-auto">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-bold">Admin Management</h1>
+              <p className="text-blue-100 mt-1">Manage user accounts and system access</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button onClick={downloadTemplate} variant="outline" size="sm" className="bg-white/10 border-white/20 text-white hover:bg-white/20" data-testid="button-download-template">
+                <Download className="h-4 w-4 mr-2" />
+                Template
               </Button>
-            </DialogTrigger>
-          </Dialog>
+              <Button onClick={() => document.getElementById('excel-upload')?.click()} variant="outline" size="sm" className="bg-white/10 border-white/20 text-white hover:bg-white/20" data-testid="button-upload-excel">
+                <Upload className="h-4 w-4 mr-2" />
+                Upload Excel
+              </Button>
+              <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button className="bg-orange-500 hover:bg-orange-600" data-testid="button-add-user">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add User
+                  </Button>
+                </DialogTrigger>
+              </Dialog>
+            </div>
+          </div>
         </div>
       </div>
+
+      <div className="max-w-7xl mx-auto p-6 space-y-6">
 
       <input
         id="excel-upload"
@@ -339,33 +346,33 @@ export default function AdminManagement() {
         style={{ display: 'none' }}
       />
 
-      <Tabs defaultValue="users" className="space-y-6">
-        <TabsList>
-          <TabsTrigger value="users">
-            <Users className="h-4 w-4 mr-2" />
-            User Management
-          </TabsTrigger>
-          <TabsTrigger value="permissions">
-            <Shield className="h-4 w-4 mr-2" />
-            Permissions
-          </TabsTrigger>
-          <TabsTrigger value="settings">
-            <Settings className="h-4 w-4 mr-2" />
-            System Settings
-          </TabsTrigger>
-        </TabsList>
+        <Tabs defaultValue="users" className="space-y-6">
+          <TabsList className="bg-white shadow-md rounded-xl p-1">
+            <TabsTrigger value="users" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white rounded-lg" data-testid="tab-users">
+              <Users className="h-4 w-4 mr-2" />
+              User Management
+            </TabsTrigger>
+            <TabsTrigger value="permissions" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white rounded-lg" data-testid="tab-permissions">
+              <Shield className="h-4 w-4 mr-2" />
+              Permissions
+            </TabsTrigger>
+            <TabsTrigger value="settings" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white rounded-lg" data-testid="tab-settings">
+              <Settings className="h-4 w-4 mr-2" />
+              System Settings
+            </TabsTrigger>
+          </TabsList>
 
-        <TabsContent value="users">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Users className="h-5 w-5" />
-                System Users
-              </CardTitle>
-              <CardDescription>
-                Manage user accounts, roles, and access permissions
-              </CardDescription>
-            </CardHeader>
+          <TabsContent value="users">
+            <Card className="rounded-2xl shadow-lg border-none bg-white" data-testid="card-system-users">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Users className="h-5 w-5 text-blue-600" />
+                  System Users
+                </CardTitle>
+                <CardDescription>
+                  Manage user accounts, roles, and access permissions
+                </CardDescription>
+              </CardHeader>
             <CardContent>
               <Table>
                 <TableHeader>
@@ -400,10 +407,10 @@ export default function AdminManagement() {
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
-                          <Button size="sm" variant="outline" onClick={() => openEditDialog(user)}>
+                          <Button size="sm" variant="outline" onClick={() => openEditDialog(user)} data-testid={`button-edit-${user.username}`}>
                             <Edit className="h-4 w-4" />
                           </Button>
-                          <Button size="sm" variant="outline" onClick={() => openPasswordDialog(user)}>
+                          <Button size="sm" variant="outline" onClick={() => openPasswordDialog(user)} data-testid={`button-password-${user.username}`}>
                             <Key className="h-4 w-4" />
                           </Button>
                           {user.isActive && (
@@ -411,6 +418,7 @@ export default function AdminManagement() {
                               size="sm" 
                               variant="outline"
                               onClick={() => deactivateUserMutation.mutate(user.id)}
+                              data-testid={`button-deactivate-${user.username}`}
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
@@ -425,20 +433,20 @@ export default function AdminManagement() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="permissions">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Shield className="h-5 w-5" />
-                Role Permissions
-              </CardTitle>
-              <CardDescription>
-                View and understand role-based access control
-              </CardDescription>
-            </CardHeader>
+          <TabsContent value="permissions">
+            <Card className="rounded-2xl shadow-lg border-none bg-white" data-testid="card-role-permissions">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Shield className="h-5 w-5 text-blue-600" />
+                  Role Permissions
+                </CardTitle>
+                <CardDescription>
+                  View and understand role-based access control
+                </CardDescription>
+              </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <Card>
+                <Card className="rounded-xl shadow-md border border-red-200 bg-red-50" data-testid="card-super-admin-permissions">
                   <CardHeader>
                     <CardTitle className="text-red-600">Super Admin</CardTitle>
                     <CardDescription>Full system access</CardDescription>
@@ -455,7 +463,7 @@ export default function AdminManagement() {
                   </CardContent>
                 </Card>
 
-                <Card>
+                <Card className="rounded-xl shadow-md border border-blue-200 bg-blue-50" data-testid="card-manager-permissions">
                   <CardHeader>
                     <CardTitle className="text-blue-600">Manager</CardTitle>
                     <CardDescription>Business operations</CardDescription>
@@ -472,7 +480,7 @@ export default function AdminManagement() {
                   </CardContent>
                 </Card>
 
-                <Card>
+                <Card className="rounded-xl shadow-md border border-green-200 bg-green-50" data-testid="card-user-permissions">
                   <CardHeader>
                     <CardTitle className="text-green-600">User</CardTitle>
                     <CardDescription>Limited access</CardDescription>
@@ -496,7 +504,7 @@ export default function AdminManagement() {
         <TabsContent value="settings">
           <div className="grid gap-6 lg:grid-cols-2">
             {/* Company Information */}
-            <Card>
+            <Card className="rounded-2xl shadow-lg border-none bg-white" data-testid="card-company-info">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Building className="h-5 w-5 text-blue-600" />
@@ -537,7 +545,8 @@ export default function AdminManagement() {
                 </div>
                 <Button 
                   onClick={() => setIsSettingsDialogOpen(true)}
-                  className="w-full"
+                  className="w-full bg-blue-600 hover:bg-blue-700"
+                  data-testid="button-edit-company-info"
                 >
                   <Edit className="h-4 w-4 mr-2" />
                   Edit Company Information
@@ -546,7 +555,7 @@ export default function AdminManagement() {
             </Card>
 
             {/* Banking Information */}
-            <Card>
+            <Card className="rounded-2xl shadow-lg border-none bg-white" data-testid="card-banking-info">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <DollarSign className="h-5 w-5 text-green-600" />
@@ -581,7 +590,7 @@ export default function AdminManagement() {
             </Card>
 
             {/* System Configuration */}
-            <Card>
+            <Card className="rounded-2xl shadow-lg border-none bg-white" data-testid="card-system-config">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Settings className="h-5 w-5 text-purple-600" />
@@ -624,7 +633,7 @@ export default function AdminManagement() {
             </Card>
 
             {/* System Status */}
-            <Card>
+            <Card className="rounded-2xl shadow-lg border-none bg-white" data-testid="card-system-status">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Clock className="h-5 w-5 text-orange-600" />
@@ -1166,6 +1175,7 @@ export default function AdminManagement() {
           </Form>
         </DialogContent>
       </Dialog>
+      </div>
     </div>
   );
 }

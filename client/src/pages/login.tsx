@@ -35,7 +35,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-blue-900 to-slate-900">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-r from-blue-50 to-blue-100">
       <div className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md mx-4">
         {/* Company Logo and Header */}
         <div className="text-center mb-8">
@@ -47,10 +47,10 @@ export default function LoginPage() {
             />
           </div>
           <h1 className="text-2xl font-bold text-gray-800 mb-2">
-            TAT INTEGRATED FACILITY MANAGEMENT
+            TAT IFM Services Pvt Ltd
           </h1>
-          <p className="text-sm text-gray-600 mb-1">SERVICES PRIVATE LIMITED</p>
-          <div className="w-16 h-1 bg-gradient-to-r from-emerald-500 to-blue-500 mx-auto rounded-full"></div>
+          <p className="text-sm text-gray-600 mb-1">Integrated Facility Management</p>
+          <div className="w-16 h-1 bg-gradient-to-r from-blue-500 to-blue-700 mx-auto rounded-full"></div>
         </div>
 
         {/* Login Form */}
@@ -64,9 +64,10 @@ export default function LoginPage() {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               onKeyPress={handleKeyPress}
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors"
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
               placeholder="Enter your username"
               disabled={isLoading}
+              data-testid="input-username"
             />
           </div>
           
@@ -79,9 +80,10 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               onKeyPress={handleKeyPress}
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors"
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
               placeholder="Enter your password"
               disabled={isLoading}
+              data-testid="input-password"
             />
           </div>
           
@@ -91,8 +93,9 @@ export default function LoginPage() {
             className={`w-full py-3 px-4 rounded-lg font-semibold text-white transition-all duration-200 ${
               isLoading 
                 ? 'bg-gray-400 cursor-not-allowed' 
-                : 'bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 transform hover:scale-[1.02] active:scale-[0.98]'
+                : 'bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 transform hover:scale-[1.02] active:scale-[0.98]'
             }`}
+            data-testid="button-login"
           >
             {isLoading ? (
               <div className="flex items-center justify-center">
@@ -109,11 +112,11 @@ export default function LoginPage() {
         {status && (
           <div className={`mt-4 p-3 rounded-lg text-sm ${
             status.includes('successful') 
-              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' 
+              ? 'bg-green-50 text-green-700 border border-green-200' 
               : status.includes('failed')
               ? 'bg-red-50 text-red-700 border border-red-200'
               : 'bg-blue-50 text-blue-700 border border-blue-200'
-          }`}>
+          }`} data-testid="text-status">
             {status}
           </div>
         )}

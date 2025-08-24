@@ -27,14 +27,20 @@
   --ring: hsl(220, 98%, 61%);
   --radius: 0.5rem;
   
-  /* TAT Brand Colors - matching logo */
+  /* TAT Brand Colors - Blue Gradient Theme */
   --tat-primary: hsl(220, 98%, 61%);  /* TAT Blue */
-  --tat-secondary: hsl(0, 100%, 50%); /* TAT Red */
+  --tat-secondary: hsl(220, 98%, 45%); /* Darker Blue */
   --tat-surface: hsl(0, 0%, 100%);
-  --tat-background: hsl(0, 0%, 97%);
+  --tat-background: hsl(210, 40%, 98%);
   --tat-success: hsl(142, 71%, 45%);
   --tat-warning: hsl(38, 92%, 50%);
   --tat-error: hsl(0, 84%, 60%);
+  
+  /* Blue Gradient Theme */
+  --blue-gradient-light: hsl(210, 100%, 95%);
+  --blue-gradient-dark: hsl(220, 98%, 15%);
+  --sidebar-gradient-start: hsl(220, 98%, 25%);
+  --sidebar-gradient-end: hsl(220, 98%, 35%);
 }
 
 .dark {
@@ -200,7 +206,28 @@
   }
   
   .tat-card {
-    @apply bg-white rounded-lg shadow-md border border-border;
+    @apply bg-white rounded-2xl shadow-lg border-none;
+  }
+  
+  /* Blue Gradient Theme Components */
+  .blue-gradient-bg {
+    background: linear-gradient(to right, hsl(210, 100%, 95%), hsl(210, 100%, 90%));
+  }
+  
+  .blue-sidebar {
+    background: linear-gradient(to bottom, hsl(220, 98%, 25%), hsl(220, 98%, 35%));
+  }
+  
+  .blue-header {
+    background: linear-gradient(to right, hsl(220, 98%, 25%), hsl(220, 98%, 35%));
+  }
+  
+  .card-modern {
+    @apply rounded-2xl shadow-lg border-none bg-white;
+  }
+  
+  .card-colored {
+    @apply rounded-xl shadow-md border;
   }
   
   .tat-nav-tab {
