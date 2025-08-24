@@ -57,131 +57,202 @@ export default function ClientGrid() {
     );
   }
 
+  const totalClients = clients?.length || 0;
+  const agreementSigned = clients?.filter(c => c.agreementSigned)?.length || 0;
+  const gstVerified = clients?.filter(c => c.gstVerified)?.length || 0;
+  const pendingClients = clients?.filter(c => !c.agreementSigned || !c.gstVerified)?.length || 0;
+
   return (
     <div className="space-y-6">
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="bg-white rounded-2xl shadow-lg p-6 border-none" data-testid="card-total-clients">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-600">Total Clients</p>
+              <p className="text-2xl font-bold text-gray-900">{totalClients}</p>
+            </div>
+            <div className="p-3 bg-blue-100 rounded-full">
+              <span className="material-icons text-blue-600">people</span>
+            </div>
+          </div>
+        </div>
+        
+        <div className="bg-white rounded-2xl shadow-lg p-6 border-none" data-testid="card-agreement-signed">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-600">Agreement Signed</p>
+              <p className="text-2xl font-bold text-green-600">{agreementSigned}</p>
+            </div>
+            <div className="p-3 bg-green-100 rounded-full">
+              <span className="material-icons text-green-600">assignment_turned_in</span>
+            </div>
+          </div>
+        </div>
+        
+        <div className="bg-white rounded-2xl shadow-lg p-6 border-none" data-testid="card-gst-verified">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-600">GST Verified</p>
+              <p className="text-2xl font-bold text-purple-600">{gstVerified}</p>
+            </div>
+            <div className="p-3 bg-purple-100 rounded-full">
+              <span className="material-icons text-purple-600">verified</span>
+            </div>
+          </div>
+        </div>
+        
+        <div className="bg-white rounded-2xl shadow-lg p-6 border-none" data-testid="card-pending-clients">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-600">Pending Setup</p>
+              <p className="text-2xl font-bold text-orange-600">{pendingClients}</p>
+            </div>
+            <div className="p-3 bg-orange-100 rounded-full">
+              <span className="material-icons text-orange-600">pending_actions</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Search Bar */}
-      <div className="tat-card p-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex-1 mr-4">
+      <div className="bg-white rounded-2xl shadow-lg p-6 border-none">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="flex-1">
             <form onSubmit={handleSearch} className="relative">
               <Input
                 type="text"
                 placeholder="Search clients by name, contact, location..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="tat-search-input"
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                data-testid="input-search-clients"
               />
               <span className="material-icons absolute left-3 top-2.5 text-gray-400">search</span>
             </form>
           </div>
-          <Button className="mt-4 sm:mt-0 flex items-center tat-btn-primary">
-            <span className="material-icons mr-2">add</span>
-            Add Client
-          </Button>
+          <div className="flex gap-2">
+            <Button className="bg-blue-600 hover:bg-blue-700 text-white" data-testid="button-add-client">
+              <span className="material-icons mr-2">add</span>
+              Add Client
+            </Button>
+            <Button variant="outline" className="border-gray-300" data-testid="button-export-clients">
+              <span className="material-icons mr-2">download</span>
+              Export
+            </Button>
+          </div>
         </div>
       </div>
 
-      {/* Clients List */}
-      <div className="tat-card">
+      {/* Clients Table */}
+      <div className="bg-white rounded-2xl shadow-lg border-none overflow-hidden">
         {clients?.length === 0 ? (
-          <div className="p-8 text-center">
-            <span className="material-icons text-4xl text-gray-400 mb-4">people</span>
+          <div className="p-12 text-center">
+            <div className="p-4 bg-gray-100 rounded-full w-16 h-16 mx-auto mb-4">
+              <span className="material-icons text-4xl text-gray-400">people</span>
+            </div>
             <h3 className="text-lg font-medium text-gray-900 mb-2">No Active Clients</h3>
-            <p className="text-gray-600">Convert enquiries to active clients or add clients directly.</p>
+            <p className="text-gray-600 mb-6">Convert enquiries to active clients or add clients directly.</p>
+            <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+              <span className="material-icons mr-2">add</span>
+              Add Client
+            </Button>
           </div>
         ) : (
-          <div className="divide-y divide-gray-200">
-            {clients?.map((client) => (
-              <div key={client.id} className="p-6" data-testid={`client-${client.id}`}>
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-3">
-                      <div className="p-2 bg-green-100 rounded-lg">
-                        <span className="material-icons text-green-600">business</span>
-                      </div>
-                      <div>
-                        <h3 className="text-lg font-semibold text-gray-900">{client.companyName}</h3>
-                        <Badge className="tat-status-badge tat-status-active">
-                          Active
-                        </Badge>
-                      </div>
-                    </div>
-                    
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                      <div>
-                        <h4 className="text-sm font-medium text-gray-700 mb-2">Contact Information</h4>
-                        <div className="space-y-1 text-sm text-gray-600">
-                          {client.contactPerson && (
-                            <div className="flex items-center">
-                              <span className="material-icons text-gray-400 mr-2 text-sm">person</span>
-                              <span>{client.contactPerson}</span>
-                            </div>
-                          )}
-                          {client.phone && (
-                            <div className="flex items-center">
-                              <span className="material-icons text-gray-400 mr-2 text-sm">phone</span>
-                              <span>{client.phone}</span>
-                            </div>
-                          )}
-                          {client.email && (
-                            <div className="flex items-center">
-                              <span className="material-icons text-gray-400 mr-2 text-sm">email</span>
-                              <span>{client.email}</span>
-                            </div>
-                          )}
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Client Details</th>
+                  <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Contact</th>
+                  <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Billing</th>
+                  <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                  <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-200">
+                {clients?.map((client, index) => (
+                  <tr key={client.id} className={index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} data-testid={`client-row-${client.id}`}>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center">
+                        <div className="p-2 bg-green-100 rounded-lg mr-3">
+                          <span className="material-icons text-green-600">business</span>
+                        </div>
+                        <div>
+                          <div className="text-sm font-medium text-gray-900">{client.companyName}</div>
                           {client.tatSpoc && (
-                            <div className="flex items-center">
-                              <span className="material-icons text-gray-400 mr-2 text-sm">support_agent</span>
-                              <span>SPOC: {client.tatSpoc}</span>
-                            </div>
+                            <div className="text-sm text-gray-500">SPOC: {client.tatSpoc}</div>
                           )}
                         </div>
                       </div>
-                      
-                      <div>
-                        <h4 className="text-sm font-medium text-gray-700 mb-2">Billing & Status</h4>
-                        <div className="space-y-2">
-                          <p className="text-sm text-gray-600">{client.billingType} - {client.billingCycle}</p>
-                          <div className="flex flex-wrap gap-2">
-                            <div className={`text-xs px-2 py-1 rounded ${client.agreementSigned ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-                              {client.agreementSigned ? '✅ Agreement' : '❌ Agreement'}
-                            </div>
-                            <div className={`text-xs px-2 py-1 rounded ${client.gstVerified ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-                              {client.gstVerified ? '✅ GST' : '❌ GST'}
-                            </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="text-sm text-gray-900">{client.contactPerson}</div>
+                      <div className="text-sm text-gray-500">{client.phone}</div>
+                      {client.email && (
+                        <div className="text-sm text-gray-500">{client.email}</div>
+                      )}
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="text-sm text-gray-900">{client.billingType}</div>
+                      <div className="text-sm text-gray-500">{client.billingCycle}</div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex flex-col gap-1">
+                        <Badge className="tat-status-badge tat-status-active w-fit">
+                          Active
+                        </Badge>
+                        <div className="flex gap-1">
+                          <div className={`text-xs px-2 py-1 rounded ${client.agreementSigned ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                            {client.agreementSigned ? '✅ Agreement' : '❌ Agreement'}
+                          </div>
+                          <div className={`text-xs px-2 py-1 rounded ${client.gstVerified ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                            {client.gstVerified ? '✅ GST' : '❌ GST'}
                           </div>
                         </div>
                       </div>
-                    </div>
-                  </div>
-                  
-                  <div className="flex flex-col gap-2 ml-4">
-                    <Button size="sm" variant="outline" data-testid={`button-edit-${client.id}`}>
-                      <span className="material-icons text-sm mr-1">edit</span>
-                      Edit
-                    </Button>
-                    <Button size="sm" className="tat-btn-success" data-testid={`button-billing-${client.id}`}>
-                      <span className="material-icons text-sm mr-1">receipt</span>
-                      Billing
-                    </Button>
-                    <Button size="sm" variant="outline" className="text-purple-600" data-testid={`button-assignment-${client.id}`}>
-                      <span className="material-icons text-sm mr-1">assignment</span>
-                      Assignment
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="destructive"
-                      onClick={() => deleteClientMutation.mutate(client.id)}
-                      disabled={deleteClientMutation.isPending}
-                      data-testid={`button-delete-${client.id}`}
-                    >
-                      <span className="material-icons text-sm mr-1">delete</span>
-                      Delete
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            ))}
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center space-x-2">
+                        <Button 
+                          size="sm" 
+                          variant="outline"
+                          className="h-8 w-8 p-0"
+                          data-testid={`button-edit-${client.id}`}
+                        >
+                          <span className="material-icons text-sm">edit</span>
+                        </Button>
+                        <Button 
+                          size="sm" 
+                          className="h-8 w-8 p-0 bg-green-600 hover:bg-green-700"
+                          data-testid={`button-billing-${client.id}`}
+                        >
+                          <span className="material-icons text-sm">receipt</span>
+                        </Button>
+                        <Button 
+                          size="sm" 
+                          variant="outline"
+                          className="h-8 w-8 p-0 text-purple-600 border-purple-600 hover:bg-purple-50"
+                          data-testid={`button-assignment-${client.id}`}
+                        >
+                          <span className="material-icons text-sm">assignment</span>
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          className="h-8 w-8 p-0"
+                          onClick={() => deleteClientMutation.mutate(client.id)}
+                          disabled={deleteClientMutation.isPending}
+                          data-testid={`button-delete-${client.id}`}
+                        >
+                          <span className="material-icons text-sm">delete</span>
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </div>
