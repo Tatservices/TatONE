@@ -306,8 +306,8 @@ export default function AdminManagement() {
 
   return (
     <div className="min-h-screen bg-gradient-to-r from-blue-50 to-blue-100">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-blue-800 to-blue-600 text-white p-6 shadow-lg">
+      {/* Header - Fixed */}
+      <div className="fixed top-0 left-0 right-0 bg-gradient-to-r from-blue-800 to-blue-600 text-white p-6 shadow-lg z-30">
         <div className="max-w-7xl mx-auto">
           <div className="flex items-center justify-between">
             <div>
@@ -336,7 +336,8 @@ export default function AdminManagement() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto p-6 space-y-6">
+      {/* Main Content - With top margin to account for fixed header */}
+      <div className="max-w-7xl mx-auto p-6 space-y-6 pt-32 min-h-screen overflow-y-auto">
 
       <input
         id="excel-upload"

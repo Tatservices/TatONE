@@ -382,8 +382,8 @@ export default function Dashboard() {
 
   return (
     <div className="flex bg-gradient-to-r from-blue-50 to-blue-100 min-h-screen">
-      {/* Sidebar */}
-      <aside className="w-64 bg-gradient-to-b from-blue-900 to-blue-700 text-white shadow-lg p-6 space-y-6 border-r border-blue-800">
+      {/* Sidebar - Fixed */}
+      <aside className="fixed left-0 top-0 w-64 h-screen bg-gradient-to-b from-blue-900 to-blue-700 text-white shadow-lg p-6 space-y-6 border-r border-blue-800 overflow-y-auto z-40">
         <div className="flex items-center space-x-3">
           <img 
             src={logoImage} 
@@ -472,8 +472,8 @@ export default function Dashboard() {
         )}
       </aside>
 
-      {/* Main Content */}
-      <div className="flex-1 p-8 space-y-8">
+      {/* Main Content - With left margin to account for fixed sidebar */}
+      <div className="flex-1 ml-64 p-8 space-y-8 min-h-screen overflow-y-auto">
         {renderTabContent()}
       </div>
     </div>
