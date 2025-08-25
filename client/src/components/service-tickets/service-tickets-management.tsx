@@ -1,5 +1,6 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { useReducedMotion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -37,9 +38,23 @@ interface ServiceTicket {
   clientName?: string;
 }
 
+// Enhanced Badge Component
+function StatusBadge({ tone, children }: { tone: "green"|"yellow"|"orange"|"red"|"blue"|"gray"; children: React.ReactNode }) {
+  const tones = {
+    green: "bg-green-100 text-green-800 border-green-200",
+    yellow: "bg-yellow-100 text-yellow-800 border-yellow-200", 
+    orange: "bg-orange-100 text-orange-800 border-orange-200",
+    red: "bg-red-100 text-red-800 border-red-200",
+    blue: "bg-blue-100 text-blue-800 border-blue-200",
+    gray: "bg-gray-100 text-gray-800 border-gray-200",
+  } as const;
+  return <Badge className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border ${tones[tone]}`}>{children}</Badge>;
+}
+
 export default function ServiceTicketsManagement() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const prefersReducedMotion = useReducedMotion();
   
   // Dialog states
   const [showCreateForm, setShowCreateForm] = useState(false);
@@ -48,13 +63,25 @@ export default function ServiceTicketsManagement() {
   const [showAssignDialog, setShowAssignDialog] = useState(false);
   const [selectedTicket, setSelectedTicket] = useState<ServiceTicket | null>(null);
   
-  // Enhanced filtering and search states
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filterStatus, setFilterStatus] = useState<string>('all');
-  const [filterPriority, setFilterPriority] = useState<string>('all');
-  const [filterSLAStatus, setFilterSLAStatus] = useState<string>('all');
-  const [filterAssignee, setFilterAssignee] = useState<string>('all');
-  const [filterDateRange, setFilterDateRange] = useState<string>('all');
+  // Enhanced filtering and search states with persistence
+  const [searchTerm, setSearchTerm] = useState(() => localStorage.getItem("tickets:q") || "");
+  const [query, setQuery] = useState(searchTerm);
+  const [quickFilters, setQuickFilters] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("tickets:filters") || "{}") || {
+        status: "all", priority: "all", slaStatus: "all", assignee: "all", dateRange: "all"
+      };
+    } catch {
+      return { status: "all", priority: "all", slaStatus: "all", assignee: "all", dateRange: "all" };
+    }
+  });
+  
+  // Individual filter states for backward compatibility
+  const [filterStatus, setFilterStatus] = useState<string>(quickFilters.status || 'all');
+  const [filterPriority, setFilterPriority] = useState<string>(quickFilters.priority || 'all');
+  const [filterSLAStatus, setFilterSLAStatus] = useState<string>(quickFilters.slaStatus || 'all');
+  const [filterAssignee, setFilterAssignee] = useState<string>(quickFilters.assignee || 'all');
+  const [filterDateRange, setFilterDateRange] = useState<string>(quickFilters.dateRange || 'all');
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   
   // Bulk operations states
@@ -66,6 +93,22 @@ export default function ServiceTicketsManagement() {
   
   // Auto-refresh state
   const [autoRefresh, setAutoRefresh] = useState(true);
+
+  // Debounce search input
+  useEffect(() => {
+    const timeoutId = setTimeout(() => setQuery(searchTerm), 250);
+    return () => clearTimeout(timeoutId);
+  }, [searchTerm]);
+
+  // Persist search and filters
+  useEffect(() => {
+    localStorage.setItem("tickets:q", searchTerm);
+  }, [searchTerm]);
+
+  useEffect(() => {
+    const filters = { status: filterStatus, priority: filterPriority, slaStatus: filterSLAStatus, assignee: filterAssignee, dateRange: filterDateRange };
+    localStorage.setItem("tickets:filters", JSON.stringify(filters));
+  }, [filterStatus, filterPriority, filterSLAStatus, filterAssignee, filterDateRange]);
 
   // Fetch tickets from API with auto-refresh
   const { data: tickets = [], refetch: refetchTickets, isLoading } = useQuery({
@@ -149,12 +192,12 @@ export default function ServiceTicketsManagement() {
     };
   }, [calculateAge]);
 
-  // Enhanced filtering logic
+  // Enhanced filtering logic with memoization
   const filteredAndSearchedTickets = useMemo(() => {
     let filtered = (tickets as ServiceTicket[]).filter((ticket: ServiceTicket) => {
-      // Text search
-      const searchLower = searchTerm.toLowerCase();
-      const matchesSearch = !searchTerm || 
+      // Text search using debounced query
+      const searchLower = query.toLowerCase();
+      const matchesSearch = !query || 
         (ticket.ticketId || ticket.id).toLowerCase().includes(searchLower) ||
         getClientName(ticket.clientId).toLowerCase().includes(searchLower) ||
         (ticket.description || '').toLowerCase().includes(searchLower) ||
@@ -194,7 +237,7 @@ export default function ServiceTicketsManagement() {
     });
 
     return filtered;
-  }, [tickets, searchTerm, filterStatus, filterPriority, filterSLAStatus, filterAssignee, filterDateRange, getSLAStatus, getClientName]);
+  }, [tickets, query, filterStatus, filterPriority, filterSLAStatus, filterAssignee, filterDateRange, getSLAStatus, getClientName]);
 
   // Calculate enhanced SLA statistics with trends
   const slaStats = useMemo(() => {
@@ -223,14 +266,14 @@ export default function ServiceTicketsManagement() {
     return { stats, trends, changes };
   }, [filteredAndSearchedTickets, getSLAStatus]);
 
-  // Bulk operations handlers
-  const handleSelectAll = useCallback((checked: boolean) => {
-    if (checked) {
-      setSelectedTicketIds(new Set(filteredAndSearchedTickets.map(t => t.id)));
-    } else {
-      setSelectedTicketIds(new Set());
-    }
-  }, [filteredAndSearchedTickets]);
+  // Enhanced bulk operations with indeterminate state
+  const allTicketIds = useMemo(() => filteredAndSearchedTickets.map(t => t.id), [filteredAndSearchedTickets]);
+  const allSelected = selectedTicketIds.size === allTicketIds.length && allTicketIds.length > 0;
+  const someSelected = selectedTicketIds.size > 0 && !allSelected;
+
+  const handleSelectAll = useCallback(() => {
+    setSelectedTicketIds(allSelected ? new Set() : new Set(allTicketIds));
+  }, [allSelected, allTicketIds]);
 
   const handleSelectTicket = useCallback((ticketId: string, checked: boolean) => {
     const newSelected = new Set(selectedTicketIds);
@@ -326,38 +369,56 @@ export default function ServiceTicketsManagement() {
     completeTicketMutation.mutate(ticket.id);
   };
 
-  // Badge components
+  // Enhanced badge components using the StatusBadge helper
   const getPriorityBadge = (priority: string) => {
-    const config = {
-      critical: { class: 'bg-red-100 text-red-800 border-red-300', label: 'Critical' },
-      high: { class: 'bg-orange-100 text-orange-800 border-orange-300', label: 'High' },
-      medium: { class: 'bg-blue-100 text-blue-800 border-blue-300', label: 'Medium' },
-      low: { class: 'bg-green-100 text-green-800 border-green-300', label: 'Low' }
+    const toneMap = {
+      critical: 'red' as const,
+      high: 'orange' as const, 
+      medium: 'blue' as const,
+      low: 'green' as const
     };
-    const item = config[priority as keyof typeof config] || { class: 'bg-gray-100 text-gray-800', label: priority };
-    return <Badge className={item.class}>{item.label}</Badge>;
+    const tone = toneMap[priority as keyof typeof toneMap] || 'gray' as const;
+    const label = priority.charAt(0).toUpperCase() + priority.slice(1);
+    return <StatusBadge tone={tone}>{label}</StatusBadge>;
   };
 
   const getStatusBadge = (status: string) => {
-    const config = {
-      open: { class: 'bg-yellow-100 text-yellow-800 border-yellow-300', label: 'Open' },
-      'in-progress': { class: 'bg-blue-100 text-blue-800 border-blue-300', label: 'In Progress' },
-      resolved: { class: 'bg-green-100 text-green-800 border-green-300', label: 'Resolved' },
-      closed: { class: 'bg-gray-100 text-gray-800 border-gray-300', label: 'Closed' }
+    const toneMap = {
+      open: 'yellow' as const,
+      'in-progress': 'blue' as const,
+      resolved: 'green' as const,
+      closed: 'gray' as const
     };
-    const item = config[status as keyof typeof config] || { class: 'bg-gray-100 text-gray-800', label: status };
-    return <Badge className={item.class}>{item.label}</Badge>;
+    const tone = toneMap[status as keyof typeof toneMap] || 'gray' as const;
+    const label = status === 'in-progress' ? 'In Progress' : 
+                  status.charAt(0).toUpperCase() + status.slice(1);
+    return <StatusBadge tone={tone}>{label}</StatusBadge>;
   };
 
-  // Clear all filters
+  const getSLABadge = (ticket: ServiceTicket) => {
+    const slaStatus = getSLAStatus(ticket);
+    const toneMap = {
+      0: 'green' as const, // On Track
+      1: 'yellow' as const, // At Risk
+      2: 'orange' as const, // Critical
+      3: 'red' as const     // Breached
+    };
+    const tone = toneMap[slaStatus.severity as keyof typeof toneMap] || 'gray' as const;
+    return <StatusBadge tone={tone}>{slaStatus.label}</StatusBadge>;
+  };
+
+  // Clear all filters and reset persistence
   const clearAllFilters = () => {
     setSearchTerm('');
+    setQuery('');
     setFilterStatus('all');
     setFilterPriority('all');
     setFilterSLAStatus('all');
     setFilterAssignee('all');
     setFilterDateRange('all');
     setShowAdvancedFilters(false);
+    localStorage.removeItem("tickets:q");
+    localStorage.removeItem("tickets:filters");
   };
 
   return (
@@ -635,11 +696,18 @@ export default function ServiceTicketsManagement() {
             <CardTitle className="flex items-center justify-between">
               <span className="text-lg font-semibold">Service Tickets ({filteredAndSearchedTickets.length})</span>
               <div className="flex items-center gap-2">
-                <Checkbox
-                  checked={selectedTicketIds.size === filteredAndSearchedTickets.length && filteredAndSearchedTickets.length > 0}
-                  onCheckedChange={handleSelectAll}
-                />
-                <span className="text-sm text-gray-500">Select All</span>
+                <div className="relative">
+                  <input
+                    type="checkbox"
+                    ref={(el) => { if (el) el.indeterminate = someSelected; }}
+                    checked={allSelected}
+                    onChange={handleSelectAll}
+                    className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 focus:ring-2"
+                    aria-label={`Select all tickets. ${selectedTicketIds.size} of ${allTicketIds.length} tickets selected`}
+                    data-testid="checkbox-select-all"
+                  />
+                </div>
+                <span className="text-sm text-gray-500">Select All ({selectedTicketIds.size}/{allTicketIds.length})</span>
               </div>
             </CardTitle>
           </CardHeader>
@@ -689,6 +757,8 @@ export default function ServiceTicketsManagement() {
                             <Checkbox
                               checked={isSelected}
                               onCheckedChange={(checked) => handleSelectTicket(ticket.id, checked as boolean)}
+                              aria-label={`Select ticket ${ticket.ticketId || ticket.id}`}
+                              data-testid={`checkbox-ticket-${ticket.id}`}
                             />
                           </td>
                           <td className="px-4 py-4">
@@ -698,6 +768,10 @@ export default function ServiceTicketsManagement() {
                                 size="sm"
                                 onClick={() => toggleRowExpansion(ticket.id)}
                                 className="p-1"
+                                aria-expanded={isExpanded}
+                                aria-controls={`ticket-details-${ticket.id}`}
+                                aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ticket details for ${ticket.ticketId || ticket.id}`}
+                                data-testid={`button-expand-ticket-${ticket.id}`}
                               >
                                 {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                               </Button>
@@ -729,18 +803,7 @@ export default function ServiceTicketsManagement() {
                           </td>
                           <td className="px-4 py-4">
                             <div className="flex items-center gap-2">
-                              <slaStatus.icon className={`h-4 w-4 ${
-                                slaStatus.severity === 0 ? 'text-green-600' :
-                                slaStatus.severity === 1 ? 'text-yellow-600' :
-                                slaStatus.severity === 2 ? 'text-orange-600' : 'text-red-600'
-                              }`} />
-                              <span className={`text-sm font-medium ${
-                                slaStatus.severity === 0 ? 'text-green-600' :
-                                slaStatus.severity === 1 ? 'text-yellow-600' :
-                                slaStatus.severity === 2 ? 'text-orange-600' : 'text-red-600'
-                              }`}>
-                                {slaStatus.label}
-                              </span>
+                              {getSLABadge(ticket)}
                               {slaStatus.remainingHours > 0 && (
                                 <span className="text-xs text-gray-500">
                                   ({slaStatus.remainingHours}h left)
@@ -764,6 +827,8 @@ export default function ServiceTicketsManagement() {
                                 variant="ghost" 
                                 size="sm"
                                 onClick={() => handleViewTicket(ticket)}
+                                aria-label={`View ticket ${ticket.ticketId || ticket.id}`}
+                                data-testid={`button-view-ticket-${ticket.id}`}
                               >
                                 <Eye className="h-4 w-4" />
                               </Button>
@@ -771,6 +836,8 @@ export default function ServiceTicketsManagement() {
                                 variant="ghost" 
                                 size="sm"
                                 onClick={() => handleEditTicket(ticket)}
+                                aria-label={`Edit ticket ${ticket.ticketId || ticket.id}`}
+                                data-testid={`button-edit-ticket-${ticket.id}`}
                               >
                                 <Edit className="h-4 w-4" />
                               </Button>
@@ -778,6 +845,8 @@ export default function ServiceTicketsManagement() {
                                 variant="ghost" 
                                 size="sm"
                                 onClick={() => handleAssignTicket(ticket)}
+                                aria-label={`Assign ticket ${ticket.ticketId || ticket.id}`}
+                                data-testid={`button-assign-ticket-${ticket.id}`}
                               >
                                 <UserPlus className="h-4 w-4" />
                               </Button>
@@ -786,6 +855,8 @@ export default function ServiceTicketsManagement() {
                                   variant="ghost" 
                                   size="sm"
                                   onClick={() => handleCompleteTicket(ticket)}
+                                  aria-label={`Complete ticket ${ticket.ticketId || ticket.id}`}
+                                  data-testid={`button-complete-ticket-${ticket.id}`}
                                 >
                                   <Check className="h-4 w-4" />
                                 </Button>
@@ -798,10 +869,13 @@ export default function ServiceTicketsManagement() {
                         <AnimatePresence>
                           {isExpanded && (
                             <motion.tr
-                              initial={{ opacity: 0, height: 0 }}
-                              animate={{ opacity: 1, height: 'auto' }}
-                              exit={{ opacity: 0, height: 0 }}
-                              transition={{ duration: 0.3, ease: 'easeInOut' }}
+                              id={`ticket-details-${ticket.id}`}
+                              role="region"
+                              aria-label={`Ticket ${ticket.ticketId || ticket.id} details`}
+                              initial={prefersReducedMotion ? false : { opacity: 0, height: 0 }}
+                              animate={prefersReducedMotion ? {} : { opacity: 1, height: 'auto' }}
+                              exit={prefersReducedMotion ? {} : { opacity: 0, height: 0 }}
+                              transition={prefersReducedMotion ? {} : { duration: 0.3, ease: 'easeInOut' }}
                             >
                               <td colSpan={7} className="px-4 py-4 bg-gray-50 dark:bg-gray-800">
                                 <div className="space-y-4">
