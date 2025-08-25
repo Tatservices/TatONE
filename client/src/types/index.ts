@@ -14,7 +14,7 @@ export interface ServiceCategory {
 }
 
 export const SERVICE_CATEGORIES = {
-  "🔧 Technical Engineering": [
+  "Technical Engineering": [
     "Electrical Systems Management",
     "Power Generation Solutions",
     "HVAC Systems",
@@ -23,20 +23,20 @@ export const SERVICE_CATEGORIES = {
     "Water Treatment Solutions",
     "Renewable Energy Systems"
   ],
-  "🛡 Security & Safety Services": [
+  "Security & Safety Services": [
     "Integrated Security Solutions",
     "Risk Management",
     "Parking Management",
     "Visitor Management"
   ],
-  "🧹 Facility Support Services": [
+  "Facility Support Services": [
     "Professional Housekeeping",
     "Facade & Window Cleaning",
     "Integrated Pest Management",
     "Landscaping & Horticulture",
     "Waste Management"
   ],
-  "🚗 Corporate Transportation Services": [
+  "Corporate Transportation Services": [
     "Employee Transportation",
     "Executive Transport",
     "Shuttle Services",
@@ -44,7 +44,7 @@ export const SERVICE_CATEGORIES = {
     "Event Transportation",
     "Custom Travel Solutions"
   ],
-  "⚙ Specialized Solutions": [
+  "Specialized Solutions": [
     "Common Area Maintenance",
     "Annual Maintenance Contracts",
     "Planned Shutdowns",
@@ -52,7 +52,7 @@ export const SERVICE_CATEGORIES = {
     "Customer Relations Support - liaison services",
     "Event Management"
   ],
-  "🎁 Corporate Gifting Solutions": [
+  "Corporate Gifting Solutions": [
     "Employee Welcome Packages",
     "Corporate Branding Solutions",
     "Sustainable Gift Options",
@@ -61,6 +61,21 @@ export const SERVICE_CATEGORIES = {
     "Custom Packaging Solutions"
   ]
 } as const;
+
+// Car Rental Service Types (matching TatGO format from attached images)
+export const CAR_RENTAL_SERVICE_TYPES = [
+  "Select Service",
+  "Custom Entry",
+  "4 Hrs / 80 Km",
+  "8 Hrs / 80 Km", 
+  "12 Hrs / 120 Km",
+  "Airport Pickup",
+  "Airport Drop",
+  "Airport Escort",
+  "Outstation",
+  "ETS",
+  "ETS - Ex"
+] as const;
 
 export const ENQUIRY_MODES = [
   "Referral",

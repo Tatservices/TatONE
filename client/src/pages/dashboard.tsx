@@ -20,18 +20,35 @@ import { DashboardStats } from "@/types";
 import { formatCurrency } from "@/lib/utils";
 import { useSimpleAuth } from "@/components/auth/SimpleAuthProvider";
 
-// KPI Cards Component for Partners
+// KPI Cards Component for Partners - Positioned at the very top
 function PartnerKPICards() {
   const { data: partners, isLoading } = useQuery<any[]>({
     queryKey: ["/api/service-partners"],
     queryFn: async () => {
-      const response = await fetch("/api/service-partners");
+      const token = localStorage.getItem("tat_access_token");
+      const headers: Record<string, string> = { "accept": "application/json" };
+      if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
+      }
+      
+      const response = await fetch("/api/service-partners", { 
+        headers,
+        credentials: "include" 
+      });
       if (!response.ok) throw new Error("Failed to fetch service partners");
       return response.json();
     },
   });
 
-  if (isLoading) return <div className="h-32 bg-gray-100 rounded-lg animate-pulse"></div>;
+  if (isLoading) {
+    return (
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+        {[1,2,3,4].map(i => (
+          <div key={i} className="h-24 bg-gray-100 rounded-2xl animate-pulse"></div>
+        ))}
+      </div>
+    );
+  }
 
   const activePartners = partners?.filter(p => p.status === 'active')?.length || 0;
   const pendingPartners = partners?.filter(p => p.status === 'pending')?.length || 0;
@@ -39,25 +56,26 @@ function PartnerKPICards() {
   const totalPartners = partners?.length || 0;
 
   const kpiData = [
-    { title: "Total Partners", value: totalPartners, color: "bg-blue-600", bgColor: "bg-blue-100", icon: "business" },
-    { title: "Active", value: activePartners, color: "bg-green-600", bgColor: "bg-green-100", icon: "check_circle" },
-    { title: "Pending", value: pendingPartners, color: "bg-orange-600", bgColor: "bg-orange-100", icon: "pending" },
-    { title: "Inactive", value: inactivePartners, color: "bg-red-600", bgColor: "bg-red-100", icon: "cancel" }
+    { title: "Total Partners", value: totalPartners, bgColor: "bg-blue-100", textColor: "text-blue-600", icon: Building2 },
+    { title: "Active", value: activePartners, bgColor: "bg-green-100", textColor: "text-green-600", icon: Users },
+    { title: "Pending", value: pendingPartners, bgColor: "bg-orange-100", textColor: "text-orange-600", icon: Activity },
+    { title: "Inactive", value: inactivePartners, bgColor: "bg-red-100", textColor: "text-red-600", icon: FileText }
   ];
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" data-testid="top-kpi-cards">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6" data-testid="top-level-kpi-cards">
       {kpiData.map((kpi, index) => (
         <motion.div 
           key={index} 
           initial={{ opacity: 0, y: 20 }} 
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: index * 0.1 }}
+          className="w-full"
         >
-          <Card className="shadow-md rounded-2xl border-none bg-white hover:shadow-lg transition-all duration-300">
+          <Card className="shadow-lg rounded-2xl border-none bg-white hover:shadow-xl transition-all duration-300">
             <CardContent className="flex items-center gap-4 p-6">
               <div className={`p-3 rounded-full ${kpi.bgColor}`}>
-                <span className={`material-icons text-2xl ${kpi.color.replace('bg-', 'text-')}`}>{kpi.icon}</span>
+                <kpi.icon className={`h-6 w-6 ${kpi.textColor}`} />
               </div>
               <div>
                 <p className="text-gray-500 text-xs font-medium">{kpi.title}</p>
@@ -224,12 +242,18 @@ export default function Dashboard() {
       try {
         setApiError(null);
         
-        // Get auth token from localStorage
+        // Get auth token from localStorage  
         const token = localStorage.getItem("tat_access_token");
-        const headers: Record<string, string> = { "accept": "application/json" };
-        if (token) {
-          headers["Authorization"] = `Bearer ${token}`;
+        if (!token) {
+          setApiError("No authentication token found");
+          setLoading(false);
+          return;
         }
+
+        const headers: Record<string, string> = { 
+          "accept": "application/json",
+          "Authorization": `Bearer ${token}`
+        };
         
         const res = await fetch("/api/dashboard", { 
           headers,
@@ -237,7 +261,9 @@ export default function Dashboard() {
         });
         
         if (res.status === 401) {
-          setApiError("Authentication required - please log in");
+          // Token might be expired, try to refresh or redirect to login
+          localStorage.removeItem("tat_access_token");
+          setApiError("Session expired - please log in again");
           setLoading(false);
           return;
         }
