@@ -169,6 +169,7 @@ export default function TatgoRateCard() {
         serviceType: row.serviceType,
         vehicleType: row.vehicleType,
         baseRate: row.baseRate,
+        extraKmsRate: row.extraKmsRate || undefined,
         extraHourRate: row.extraHourRate || undefined,
         dayAllowanceRate: row.dayAllowanceRate || undefined,
         nightAllowanceRate: row.nightAllowanceRate || undefined,

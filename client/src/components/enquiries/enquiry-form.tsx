@@ -43,9 +43,7 @@ const steps = ["Client Details", "Address", "Services", "Notes & Status"];
 
 export default function EnquiryForm() {
   const [step, setStep] = useState(0);
-  const [serviceCategories, setServiceCategories] = useState<ServiceCategory[]>([
-    { category: "", subCategory: "" }
-  ]);
+  // Remove separate state - use form field directly
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -96,27 +94,27 @@ export default function EnquiryForm() {
   });
 
   const addServiceCategory = () => {
-    const updated = [...serviceCategories, { category: "", subCategory: "" }];
-    setServiceCategories(updated);
+    const current = form.getValues("serviceCategories") || [];
+    const updated = [...current, { category: "", subCategory: "" }];
     form.setValue("serviceCategories", updated);
   };
 
   const removeServiceCategory = (index: number) => {
-    if (serviceCategories.length > 1) {
-      const updated = serviceCategories.filter((_, i) => i !== index);
-      setServiceCategories(updated);
+    const current = form.getValues("serviceCategories") || [];
+    if (current.length > 1) {
+      const updated = current.filter((_, i) => i !== index);
       form.setValue("serviceCategories", updated);
     }
   };
 
   const updateServiceCategory = (index: number, field: keyof ServiceCategory, value: string) => {
-    const updated = [...serviceCategories];
+    const current = form.getValues("serviceCategories") || [];
+    const updated = [...current];
     updated[index] = { ...updated[index], [field]: value };
     // Clear subcategory when category changes
     if (field === 'category') {
       updated[index].subCategory = '';
     }
-    setServiceCategories(updated);
     form.setValue("serviceCategories", updated);
     // Clear form errors when user makes a selection
     form.clearErrors("serviceCategories");
@@ -491,7 +489,7 @@ export default function EnquiryForm() {
               {step === 2 && (
                 <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
                   <div className="space-y-4">
-                    {serviceCategories.map((serviceCategory, index) => (
+                    {(form.watch("serviceCategories") || []).map((serviceCategory, index) => (
                       <div key={index} className="border border-gray-200 rounded-lg p-4">
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                           <div>
@@ -533,7 +531,7 @@ export default function EnquiryForm() {
                             </Select>
                           </div>
                         </div>
-                        {serviceCategories.length > 1 && (
+                        {(form.watch("serviceCategories") || []).length > 1 && (
                           <div className="mt-4 flex justify-end">
                             <Button
                               type="button"
