@@ -3,13 +3,19 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { formatDate, getStatusColor } from "@/lib/utils";
 import { Enquiry } from "@shared/schema";
+import { Eye, Edit } from "lucide-react";
+import SimpleEnquiryForm from "./simple-enquiry-form";
 
 export default function EnquiryList() {
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedEnquiry, setSelectedEnquiry] = useState<Enquiry | null>(null);
+  const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -166,10 +172,25 @@ export default function EnquiryList() {
                       size="sm" 
                       variant="outline" 
                       className="text-xs px-2" 
-                      title="Edit"
-                      onClick={() => alert(`Edit functionality for ${enquiry.companyName} will be implemented soon!`)}
+                      title="View Details"
+                      onClick={() => {
+                        setSelectedEnquiry(enquiry);
+                        setIsViewDialogOpen(true);
+                      }}
                     >
-                      <span className="material-icons text-sm">edit</span>
+                      <Eye className="h-4 w-4" />
+                    </Button>
+                    <Button 
+                      size="sm" 
+                      variant="outline" 
+                      className="text-xs px-2" 
+                      title="Edit"
+                      onClick={() => {
+                        setSelectedEnquiry(enquiry);
+                        setIsEditDialogOpen(true);
+                      }}
+                    >
+                      <Edit className="h-4 w-4" />
                     </Button>
                     <Button
                       size="sm"
@@ -197,6 +218,102 @@ export default function EnquiryList() {
           </tbody>
         </table>
       </div>
+
+      {/* View Dialog */}
+      <Dialog open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Enquiry Details</DialogTitle>
+          </DialogHeader>
+          {selectedEnquiry && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="text-sm font-medium text-gray-600">Company Name</label>
+                  <p className="text-lg font-semibold">{selectedEnquiry.companyName}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-600">Contact Person</label>
+                  <p className="text-lg">{selectedEnquiry.contactPerson}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-600">Email</label>
+                  <p className="text-lg">{selectedEnquiry.email}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-600">Phone</label>
+                  <p className="text-lg">{selectedEnquiry.phone}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-600">Date</label>
+                  <p className="text-lg">{formatDate(selectedEnquiry.date)}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-600">Status</label>
+                  <Badge className={`tat-status-badge ${getStatusColor(selectedEnquiry.status)}`}>
+                    {selectedEnquiry.status.charAt(0).toUpperCase() + selectedEnquiry.status.slice(1)}
+                  </Badge>
+                </div>
+              </div>
+              
+              {selectedEnquiry.address && (
+                <div>
+                  <label className="text-sm font-medium text-gray-600">Address</label>
+                  <p className="text-lg">{selectedEnquiry.address}</p>
+                  {selectedEnquiry.city && selectedEnquiry.state && (
+                    <p className="text-lg">{selectedEnquiry.city}, {selectedEnquiry.state} {selectedEnquiry.pinCode}</p>
+                  )}
+                </div>
+              )}
+              
+              {selectedEnquiry.expectedBudget && (
+                <div>
+                  <label className="text-sm font-medium text-gray-600">Expected Budget</label>
+                  <p className="text-lg">₹{selectedEnquiry.expectedBudget}</p>
+                </div>
+              )}
+              
+              <div>
+                <label className="text-sm font-medium text-gray-600">Service Categories</label>
+                <div className="space-y-2">
+                  {Array.isArray(selectedEnquiry.serviceCategories) &&
+                    selectedEnquiry.serviceCategories.map((service: any, index: number) => (
+                      <div key={index} className="p-2 bg-gray-50 rounded">
+                        <p className="font-medium">{service.category}</p>
+                        <p className="text-sm text-gray-600">{service.subCategory}</p>
+                      </div>
+                    ))}
+                </div>
+              </div>
+              
+              {selectedEnquiry.requirements && (
+                <div>
+                  <label className="text-sm font-medium text-gray-600">Requirements</label>
+                  <p className="text-lg whitespace-pre-wrap">{selectedEnquiry.requirements}</p>
+                </div>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Dialog */}
+      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Edit Enquiry</DialogTitle>
+          </DialogHeader>
+          {selectedEnquiry && (
+            <SimpleEnquiryForm 
+              enquiry={selectedEnquiry} 
+              onSuccess={() => {
+                setIsEditDialogOpen(false);
+                setSelectedEnquiry(null);
+              }} 
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

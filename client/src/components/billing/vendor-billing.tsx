@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Search, FileText, Download, Eye, CreditCard } from "lucide-react";
+import { Search, FileText, Download, Eye, CreditCard, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
+import BillingImport from "./billing-import";
+import VendorBillingForm from "./vendor-billing-form";
 
 interface VendorBilling {
   id: number;
@@ -164,8 +167,67 @@ export default function VendorBilling() {
           />
         </div>
         <div className="flex space-x-2">
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button className="tat-btn-success">
+                <Plus className="h-4 w-4 mr-2" />
+                Add Billing
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>Add Vendor Billing Record</DialogTitle>
+              </DialogHeader>
+              <VendorBillingForm />
+            </DialogContent>
+          </Dialog>
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="outline">
+                <FileText className="h-4 w-4 mr-2" />
+                Import Data
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl">
+              <DialogHeader>
+                <DialogTitle>Import Vendor Billing Data</DialogTitle>
+              </DialogHeader>
+              <BillingImport type="vendor" />
+            </DialogContent>
+          </Dialog>
           <Button 
-            className="tat-btn-success"
+            variant="outline" 
+            onClick={() => {
+              const link = document.createElement('a');
+              link.href = '/api/vendor-billing/template';
+              link.download = 'vendor-billing-template.xlsx';
+              document.body.appendChild(link);
+              link.click();
+              document.body.removeChild(link);
+              toast({
+                title: "Template Downloaded",
+                description: "Excel template has been downloaded successfully.",
+              });
+            }}
+          >
+            <Download className="h-4 w-4 mr-2" />
+            Download Template
+          </Button>
+          <Button 
+            variant="outline" 
+            onClick={() => {
+              window.location.href = '/api/vendor-billing/export';
+              toast({
+                title: "Export Started",
+                description: "Downloading vendor billing data as Excel file",
+              });
+            }}
+          >
+            <Download className="h-4 w-4 mr-2" />
+            Export Data
+          </Button>
+          <Button 
+            className="tat-btn-primary"
             onClick={() => {
               toast({
                 title: "Bulk Payment",
@@ -175,10 +237,6 @@ export default function VendorBilling() {
           >
             <CreditCard className="h-4 w-4 mr-2" />
             Process Payment
-          </Button>
-          <Button variant="outline">
-            <Download className="h-4 w-4 mr-2" />
-            Export Report
           </Button>
         </div>
       </div>

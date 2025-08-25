@@ -1,0 +1,111 @@
+usiness Dashboard Ui
+· typescript
+  </div>; } return this.props.children as any; }
+}
+
+
+// --- Command Palette (Ctrl/Cmd+K) ---
+function CommandPalette({ open, onClose }: { open:boolean; onClose:()=>void }){
+  const nav = useNavigate();
+  const [q,setQ] = useState("");
+  const items = [
+    { label:"Dashboard", path:"/" },
+    { label:"Client Enquiries", path:"/client-enquiries" },
+    { label:"Service Partners", path:"/service-partners" },
+    { label:"Active Clients", path:"/active-clients" },
+    { label:"Client Billing", path:"/client-billing" },
+    { label:"Vendor Billing", path:"/vendor-billing" },
+    { label:"Service Tickets", path:"/service-tickets" },
+    { label:"Car Rentals", path:"/car-rentals" },
+    { label:"Analytics", path:"/analytics" },
+    { label:"Admin", path:"/admin" },
+    { label:"Profile", path:"/profile" },
+  ];
+  const filtered = items.filter(i => i.label.toLowerCase().includes(q.toLowerCase()));
+  if(!open) return null;
+  return (
+    <div className="fixed inset-0 z-[100] bg-black/30 backdrop-blur-sm" onClick={onClose}>
+      <div className="mx-auto mt-24 w-full max-w-lg" onClick={(e)=>e.stopPropagation()}>
+        <div className="rounded-2xl overflow-hidden shadow-2xl">
+          <div className="bg-white dark:bg-neutral-800 p-3 border-b border-black/5">
+            <Input autoFocus value={q} onChange={(e)=>setQ(e.target.value)} placeholder="Search… (e.g., tickets)"/>
+          </div>
+          <div className="bg-white dark:bg-neutral-800 max-h-80 overflow-auto">
+            {filtered.length===0 && <div className="p-4 text-sm text-gray-500">No matches</div>}
+            {filtered.map((i,idx)=> (
+              <button key={idx} className="w-full text-left px-4 py-3 hover:bg-black/5 dark:hover:bg-white/10 text-sm" onClick={()=>{ nav(i.path); onClose(); }}>
+                {i.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+// --- Stub pages to land routes ---
+function Stub({ title }: { title:string }){ return (
+  <div className="min-h-screen p-10 bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-100">
+    <h1 className="text-2xl font-semibold mb-2">{title}</h1>
+    <p className="text-sm opacity-70">Build the {title} module here.</p>
+  </div>
+);} 
+
+
+export default function App(){
+  const [cmd, setCmd] = useState(false);
+  useEffect(()=>{
+    const handler = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setCmd(true); }
+      if (e.key === 'Escape') setCmd(false);
+    };
+    window.addEventListener('keydown', handler);
+    return ()=> window.removeEventListener('keydown', handler);
+  },[]);
+
+
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <ErrorBoundary>
+          <Routes>
+            <Route path="/login" element={<LoginPage/>}/>
+            <Route path="/forgot-password" element={<ForgotPasswordPage/>}/>
+            {/* module stubs so navigation works now */}
+            <Route path="/client-enquiries" element={<PrivateRoute><Stub title="Client Enquiries"/></PrivateRoute>}/>
+            <Route path="/service-partners" element={<PrivateRoute><Stub title="Service Partners"/></PrivateRoute>}/>
+            <Route path="/active-clients" element={<PrivateRoute><Stub title="Active Clients"/></PrivateRoute>}/>
+            <Route path="/client-billing" element={<PrivateRoute><Stub title="Client Billing"/></PrivateRoute>}/>
+            <Route path="/vendor-billing" element={<PrivateRoute><Stub title="Vendor Billing"/></PrivateRoute>}/>
+            <Route path="/service-tickets" element={<PrivateRoute><Stub title="Service Tickets"/></PrivateRoute>}/>
+            <Route path="/car-rentals" element={<PrivateRoute><Stub title="Car Rentals"/></PrivateRoute>}/>
+            <Route path="/analytics" element={<PrivateRoute><Stub title="Analytics"/></PrivateRoute>}/>
+            <Route path="/admin" element={<PrivateRoute><Stub title="Admin"/></PrivateRoute>}/>
+            <Route path="/profile" element={<PrivateRoute><Stub title="Profile"/></PrivateRoute>}/>
+            <Route path="/" element={<PrivateRoute><EnterpriseDashboard/></PrivateRoute>}/>
+          </Routes>
+          <CommandPalette open={cmd} onClose={()=>setCmd(false)}/>
+        </ErrorBoundary>
+      </AuthProvider>
+    </BrowserRouter>
+  );
+}
+
+
+Thought for 9s
+
+Awesome set of upgrades — here’s a clean, ready-to-paste set of code patches that add everything you asked for:
+
+Step-scoped validation in the Client Enquiry wizard (inline, no cross-step toasts)
+
+Rate Master versioning with Effective From for Car Rentals
+
+Ticket SLA timers with badges + age-based sorting
+
+Profile dropdown 2.0 (theme toggle inside + Settings/Profile)
+
+Server-side table utility with persistent filters + CSV export
+
+I didn’t overwrite your canvas automatically because your file had inline edits that made an automatic patch risky. The snippets below are modular—drop them in exactly where noted and they’ll work with your current setup.

@@ -13,14 +13,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 
-const SERVICE_CATEGORIES = {
-  "Housekeeping": ["Regular Cleaning", "Deep Cleaning", "Window Cleaning", "Carpet Cleaning"],
-  "Security": ["Manned Security", "CCTV Monitoring", "Access Control", "Patrol Services"],
-  "Maintenance": ["Electrical", "Plumbing", "HVAC", "General Repairs"],
-  "Landscaping": ["Garden Maintenance", "Lawn Care", "Tree Trimming", "Pest Control"],
-  "Catering": ["Office Catering", "Event Catering", "Vending Services", "Pantry Management"],
-  "Transport": ["Employee Transport", "Goods Transport", "Logistics", "TatGo Services"]
-};
+import { SERVICE_CATEGORIES } from '@/types';
 
 const STATES = [
   "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh", "Goa", "Gujarat",
@@ -53,14 +46,37 @@ const enquirySchema = z.object({
 
 type EnquiryFormData = z.infer<typeof enquirySchema>;
 
-export default function SimpleEnquiryForm() {
-  const [serviceRows, setServiceRows] = useState([{ category: '', subCategory: '' }]);
+interface SimpleEnquiryFormProps {
+  enquiry?: any;
+  onSuccess?: () => void;
+}
+
+export default function SimpleEnquiryForm({ enquiry, onSuccess }: SimpleEnquiryFormProps) {
+  const [serviceRows, setServiceRows] = useState(
+    enquiry?.serviceCategories || [{ category: '', subCategory: '' }]
+  );
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const form = useForm<EnquiryFormData>({
     resolver: zodResolver(enquirySchema),
-    defaultValues: {
+    defaultValues: enquiry ? {
+      clientId: enquiry.clientId || "",
+      date: enquiry.date ? new Date(enquiry.date).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+      companyName: enquiry.companyName || "",
+      contactPerson: enquiry.contactPerson || "",
+      phone: enquiry.phone || "",
+      email: enquiry.email || "",
+      enquiryMode: enquiry.enquiryMode || "Referral",
+      address: enquiry.address || "",
+      state: enquiry.state || "Karnataka",
+      city: enquiry.city || "Bangalore",
+      pinCode: enquiry.pinCode || "",
+      expectedBudget: enquiry.expectedBudget || "",
+      requirements: enquiry.requirements || "",
+      status: enquiry.status || "pending",
+      serviceCategories: enquiry.serviceCategories || [{ category: "", subCategory: "" }],
+    } : {
       clientId: "",
       date: new Date().toISOString().split('T')[0],
       companyName: "",
@@ -81,22 +97,32 @@ export default function SimpleEnquiryForm() {
 
   const createEnquiryMutation = useMutation({
     mutationFn: async (data: EnquiryFormData) => {
-      const response = await apiRequest("POST", "/api/enquiries", data);
-      return response.json();
+      if (enquiry) {
+        const response = await apiRequest("PUT", `/api/enquiries/${enquiry.id}`, data);
+        return response.json();
+      } else {
+        const response = await apiRequest("POST", "/api/enquiries", data);
+        return response.json();
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/enquiries'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/dashboard/stats'] });
       toast({
         title: "Success",
-        description: "Enquiry created successfully!",
+        description: enquiry ? "Enquiry updated successfully!" : "Enquiry created successfully!",
       });
-      form.reset();
-      setServiceRows([{ category: '', subCategory: '' }]);
+      if (!enquiry) {
+        form.reset();
+        setServiceRows([{ category: '', subCategory: '' }]);
+      } else if (onSuccess) {
+        onSuccess();
+      }
     },
     onError: (error: any) => {
       toast({
         title: "Error",
-        description: error.message || "Failed to create enquiry",
+        description: error.message || (enquiry ? "Failed to update enquiry" : "Failed to create enquiry"),
         variant: "destructive",
       });
     },

@@ -1,0 +1,100 @@
+5) Tickets – SLA timers & escalation badges
+
+Add this component:
+
+function ServiceTickets() {
+  const now = Date.now();
+  const rows = [
+    { id: 'T-1001', subject: 'AC not cooling', created: new Date(now - 6  * 3600 * 1000).toISOString(), slaHours: 8  },
+    { id: 'T-1002', subject: 'Cleaning request', created: new Date(now - 26 * 3600 * 1000).toISOString(), slaHours: 24 },
+    { id: 'T-1003', subject: 'Lift service',     created: new Date(now - 55 * 3600 * 1000).toISOString(), slaHours: 48 },
+  ];
+
+  const ageH = (iso: string) => Math.floor((now - new Date(iso).getTime()) / 3600000);
+  const status = (iso: string, sla: number) => {
+    const h = ageH(iso);
+    if (h > sla) return { label: 'Breached', cls: 'bg-red-100 text-red-700' };
+    if (h > sla * 0.8) return { label: 'At Risk', cls: 'bg-amber-100 text-amber-800' };
+    return { label: 'On Track', cls: 'bg-green-100 text-green-700' };
+  };
+
+  return (
+    <div className="min-h-screen p-8 bg-gray-50 dark:bg-gray-900">
+      <div className="max-w-6xl mx-auto space-y-6">
+        <DataTable
+          endpoint="/api/tickets"
+          title="Tickets"
+          columns={[{ key:'id', label:'ID' }, { key:'subject', label:'Subject' }, { key:'created', label:'Created' }]}
+        />
+
+        <div className="bg-white dark:bg-neutral-800 rounded-2xl p-4 shadow">
+          <h3 className="font-semibold mb-3">SLA Status (sample)</h3>
+          <table className="min-w-full text-sm">
+            <thead><tr className="bg-gray-50 dark:bg-neutral-700">
+              <th className="text-left px-3 py-2">ID</th>
+              <th className="text-left px-3 py-2">Subject</th>
+              <th className="text-left px-3 py-2">Age (h)</th>
+              <th className="text-left px-3 py-2">SLA</th>
+              <th className="text-left px-3 py-2">Status</th>
+            </tr></thead>
+            <tbody>
+              {rows.sort((a,b)=> ageH(b.created) - ageH(a.created)).map(r => {
+                const s = status(r.created, r.slaHours);
+                return (
+                  <tr key={r.id} className="border-t border-black/5 dark:border-white/10">
+                    <td className="px-3 py-2">{r.id}</td>
+                    <td className="px-3 py-2">{r.subject}</td>
+                    <td className="px-3 py-2">{ageH(r.created)}</td>
+                    <td className="px-3 py-2">{r.slaHours}h</td>
+                    <td className="px-3 py-2"><span className={`px-2 py-0.5 rounded-full ${s.cls}`}>{s.label}</span></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+6) Settings / Profile page (account settings)
+
+Add:
+
+function SettingsPage() {
+  const [name, setName] = useState('Admin');
+  const [email, setEmail] = useState('admin@example.com');
+  const [tz, setTz] = useState('Asia/Kolkata');
+
+  return (
+    <div className="min-h-screen p-8 bg-gray-50 dark:bg-gray-900">
+      <div className="max-w-3xl mx-auto bg-white dark:bg-neutral-800 rounded-2xl p-6 shadow space-y-4">
+        <h1 className="text-xl font-semibold">Account Settings</h1>
+        <div className="grid gap-3">
+          <div><Label>Name</Label><Input value={name} onChange={e=>setName(e.target.value)} /></div>
+          <div><Label>Email</Label><Input value={email} onChange={e=>setEmail(e.target.value)} /></div>
+          <div><Label>Time Zone</Label><Input value={tz} onChange={e=>setTz(e.target.value)} /></div>
+          <div className="pt-2"><Button>Save Changes</Button></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+7) Hook up routes
+
+In your App routes, replace the stubs with real components:
+
+<Route path="/client-enquiries" element={<PrivateRoute><EnquiryWizard/></PrivateRoute>} />
+<Route path="/service-tickets"  element={<PrivateRoute><ServiceTickets/></PrivateRoute>} />
+<Route path="/car-rentals"      element={<PrivateRoute><CarRateMaster/></PrivateRoute>} />
+<Route path="/settings"         element={<PrivateRoute><SettingsPage/></PrivateRoute>} />
+<Route path="/profile"          element={<PrivateRoute><SettingsPage/></PrivateRoute>} />
+
+
+(Leave Dashboard route as-is.)
+
+Final tip: silence the Radix a11y warning
+
+Add a <DialogDescription> or set aria-describedby={undefined} on each DialogContent, as I outlined earlier.

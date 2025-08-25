@@ -1,0 +1,62 @@
+1) Profile dropdown 2.0 (replace the existing header menu)
+
+Find the header actions in EnterpriseDashboard (the div where the profile button sits) and replace that block with this:
+
+<div className="flex items-center gap-3">
+  <div className="relative">
+    <button
+      onClick={() => setProfileOpen(o => !o)}
+      className="flex items-center gap-2 px-3 py-2 bg-gray-200 dark:bg-gray-700 rounded-full"
+    >
+      <User size={16} />
+      <span className="text-sm hidden sm:inline">{user?.name || "Admin"}</span>
+    </button>
+
+    <AnimatePresence>
+      {profileOpen && (
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -10 }}
+          className="absolute right-0 mt-2 w-56 bg-white dark:bg-gray-800 rounded shadow overflow-hidden"
+        >
+          <button
+            onClick={() => { nav('/profile'); setProfileOpen(false); }}
+            className="w-full flex items-center gap-2 px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700"
+          >
+            <User size={14} /> Profile
+          </button>
+          <button
+            onClick={() => { nav('/settings'); setProfileOpen(false); }}
+            className="w-full text-left px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700"
+          >
+            Settings
+          </button>
+
+          {/* Theme toggle INSIDE dropdown */}
+          <div className="px-3 py-2 flex items-center justify-between text-sm border-t border-black/5 dark:border-white/10">
+            <span>Theme</span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setDark(d => !d)}
+              className="gap-2"
+            >
+              {dark ? <Sun size={14} /> : <Moon size={14} />} {dark ? 'Light' : 'Dark'}
+            </Button>
+          </div>
+
+          <button
+            onClick={logout}
+            className="w-full flex items-center gap-2 px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 border-t border-black/5 dark:border-white/10"
+          >
+            <LogOut size={14} /> Logout
+          </button>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  </div>
+</div>
+
+
+(You already have dark state + setDark, profileOpen, AnimatePresence, motion etc. in your dashboard, so this just swaps the menu.)
