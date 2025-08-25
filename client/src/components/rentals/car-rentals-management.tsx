@@ -150,7 +150,7 @@ export default function CarRentalsManagement({ activeTab = "bookings" }: CarRent
                   className="data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-600 rounded-none py-4 px-6 border-b-2 border-transparent"
                 >
                   <Calculator className="h-4 w-4 mr-2" />
-                  Rate Management
+                  TatGO Rate Cards
                 </TabsTrigger>
               </TabsList>
             </div>
@@ -191,7 +191,16 @@ export default function CarRentalsManagement({ activeTab = "bookings" }: CarRent
             </TabsContent>
 
             <TabsContent value="rates" className="m-0 p-6">
-              <RateManagement />
+              <div className="space-y-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-lg font-semibold text-gray-900">TatGO Style Rate Management</h3>
+                    <p className="text-gray-500 text-sm">Manage client rate cards with TatGO tabular format</p>
+                  </div>
+                  <TatgoRateCard />
+                </div>
+                <RateManagement />
+              </div>
             </TabsContent>
           </Tabs>
         </CardContent>

@@ -176,27 +176,20 @@ export default function EnquiryForm() {
       return;
     }
     
-    // Transform form data to match backend schema expectations
-    const transformedData = {
-      ...data,
-      // Convert date string to ISO timestamp for backend
-      date: new Date(data.date).toISOString(),
-      // Convert expectedBudget to decimal string or undefined
-      expectedBudget: data.expectedBudget && data.expectedBudget.trim() ? data.expectedBudget : undefined,
-      // Convert followUpDate to ISO timestamp if provided
-      followUpDate: data.followUpDate && data.followUpDate.trim() ? new Date(data.followUpDate).toISOString() : undefined,
-      // Ensure serviceCategories is properly formatted
-      serviceCategories: validCategories,
-      // Clean up empty strings to undefined for optional fields
-      address: data.address?.trim() || undefined,
-      state: data.state?.trim() || undefined,
-      city: data.city?.trim() || undefined,
-      pinCode: data.pinCode?.trim() || undefined,
-      requirements: data.requirements?.trim() || undefined,
-      email: data.email?.trim() || undefined,
-    };
+    // Basic data validation to ensure required fields
+    if (!data.companyName || !data.contactPerson || !data.phone) {
+      toast({
+        title: "Error",
+        description: "Please fill in all required fields",
+        variant: "destructive",
+      });
+      return;
+    }
     
-    createEnquiryMutation.mutate(transformedData);
+    createEnquiryMutation.mutate({
+      ...data,
+      serviceCategories: validCategories,
+    });
   };
 
   return (

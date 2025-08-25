@@ -358,9 +358,7 @@ export default function Dashboard() {
               <span className="text-xs text-red-600">{apiError}</span>
             ) : loading ? (
               <span className="text-xs text-gray-400">Loading…</span>
-            ) : (
-              <span className="text-xs text-green-600">Live</span>
-            )}
+            ) : null}
           </div>
 
           <div className="flex items-center justify-between">
