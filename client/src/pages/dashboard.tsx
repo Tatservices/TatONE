@@ -122,12 +122,19 @@ import {
 } from "lucide-react";
 import { motion } from "framer-motion";
 import React from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 export default function Dashboard() {
-  const [activeTab, setActiveTab] = useState("dashboard");
+  const [location] = useLocation();
+  const [activeTab, setActiveTab] = useState(() => {
+    // Set active tab based on current URL
+    if (location.includes('/service-tickets') || location.includes('/tickets')) {
+      return 'tickets';
+    }
+    return 'dashboard';
+  });
   const [editingRental, setEditingRental] = useState<any>(null);
   const [isDarkMode, setIsDarkMode] = useState(false);
   const { user, logout } = useSimpleAuth();
@@ -158,6 +165,13 @@ export default function Dashboard() {
       document.documentElement.classList.remove('dark');
     }
   }, []);
+
+  // Update active tab when URL changes
+  useEffect(() => {
+    if (location.includes('/service-tickets') || location.includes('/tickets')) {
+      setActiveTab('tickets');
+    }
+  }, [location]);
 
   const { data: stats, isLoading: statsLoading } = useQuery<DashboardStats>({
     queryKey: ["/api/dashboard/stats"],

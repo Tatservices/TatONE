@@ -66,6 +66,9 @@ function Router() {
     <>
       <Switch>
         <Route path="/" component={Dashboard} />
+        <Route path="/service-tickets">
+          <Dashboard />
+        </Route>
         <Route path="/admin" component={AdminManagement} />
         <Route path="/gst-invoice">
           <ProtectedRoute requirePermission="view_client_billing">
@@ -89,7 +92,7 @@ function Router() {
           <PlaceholderPage title="Vendor Billing" />
         </Route>
         <Route path="/tickets">
-          <PlaceholderPage title="Service Tickets" />
+          <Dashboard />
         </Route>
         <Route path="/tatgo">
           <PlaceholderPage title="TatGo Services" />
