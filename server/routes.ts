@@ -65,7 +65,7 @@ export function registerRoutes(app: express.Application) {
         id: user.id,
         username: user.username,
         role: user.role,
-        permissions: user.permissions || []
+        permissions: Array.isArray(user.permissions) ? user.permissions : []
       });
 
       res.json({
@@ -75,7 +75,7 @@ export function registerRoutes(app: express.Application) {
           id: user.id,
           username: user.username,
           role: user.role,
-          permissions: user.permissions || []
+          permissions: Array.isArray(user.permissions) ? user.permissions : []
         }
       });
     } catch (error) {

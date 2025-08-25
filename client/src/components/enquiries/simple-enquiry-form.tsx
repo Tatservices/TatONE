@@ -76,6 +76,7 @@ export default function SimpleEnquiryForm({ enquiry, onSuccess }: SimpleEnquiryF
       expectedBudget: enquiry.expectedBudget || "",
       requirements: enquiry.requirements || "",
       status: enquiry.status || "pending",
+      followUpDate: enquiry.followUpDate ? new Date(enquiry.followUpDate).toISOString().split('T')[0] : "",
       serviceCategories: enquiry.serviceCategories || [{ category: "", subCategory: "" }],
     } : {
       clientId: "",
@@ -92,6 +93,7 @@ export default function SimpleEnquiryForm({ enquiry, onSuccess }: SimpleEnquiryF
       expectedBudget: "",
       requirements: "",
       status: "pending",
+      followUpDate: "",
       serviceCategories: [{ category: "", subCategory: "" }],
     },
   });
