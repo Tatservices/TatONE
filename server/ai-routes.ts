@@ -88,23 +88,54 @@ If confidence < 0.7, provide 2-3 alternative suggestions to help the user.`
       }
 
       try {
-        // Clean up response - remove markdown formatting if present
+        // Clean up response - remove all markdown formatting and quotes
         let cleanResponse = response.trim();
-        if (cleanResponse.startsWith('```json')) {
-          cleanResponse = cleanResponse.replace(/```json\s*/, '').replace(/```\s*$/, '');
-        }
-        if (cleanResponse.startsWith('```')) {
-          cleanResponse = cleanResponse.replace(/```\s*/, '').replace(/```\s*$/, '');
+        
+        // Remove markdown code blocks
+        cleanResponse = cleanResponse.replace(/```json\s*/g, '').replace(/```\s*$/g, '');
+        cleanResponse = cleanResponse.replace(/```\s*/g, '');
+        
+        // Remove leading/trailing quotes
+        cleanResponse = cleanResponse.replace(/^["']/, '').replace(/["']$/, '');
+        
+        // Remove "json" prefix if present
+        cleanResponse = cleanResponse.replace(/^json\s*/, '');
+        
+        // Try to find JSON in the response
+        const jsonMatch = cleanResponse.match(/\{.*\}/s);
+        if (jsonMatch) {
+          cleanResponse = jsonMatch[0];
         }
         
         const parsed = JSON.parse(cleanResponse);
-        res.json(parsed);
-      } catch {
+        
+        // Ensure we have the required structure
+        if (parsed && typeof parsed === 'object') {
+          res.json({
+            action: parsed.action || "Navigate",
+            path: parsed.path || null,
+            explanation: parsed.explanation || cleanResponse,
+            confidence: parsed.confidence || 0.8,
+            alternatives: parsed.alternatives || []
+          });
+        } else {
+          throw new Error('Invalid JSON structure');
+        }
+      } catch (error) {
+        console.log('JSON parsing failed for response:', response);
         // Fallback to simple text response
+        const cleanText = response
+          .replace(/```json\s*/g, '')
+          .replace(/```\s*/g, '')
+          .replace(/^["']/, '')
+          .replace(/["']$/, '')
+          .replace(/^json\s*/, '');
+          
         res.json({
-          explanation: response.replace(/```json\s*/, '').replace(/```\s*$/, ''),
+          explanation: cleanText || "I'm having trouble processing that request.",
           action: null,
-          path: null
+          path: null,
+          confidence: 0.5
         });
       }
 
