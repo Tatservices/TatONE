@@ -70,7 +70,14 @@ export default function EnquiryForm() {
 
   const createEnquiryMutation = useMutation({
     mutationFn: async (data: EnquiryFormData) => {
-      const response = await apiRequest("POST", "/api/enquiries", data);
+      // Transform data to ensure proper date handling
+      const transformedData = {
+        ...data,
+        date: data.date ? new Date(data.date) : new Date(),
+        followUpDate: data.followUpDate ? new Date(data.followUpDate) : undefined,
+      };
+      
+      const response = await apiRequest("POST", "/api/enquiries", transformedData);
       return response.json();
     },
     onSuccess: () => {

@@ -102,7 +102,7 @@ If confidence < 0.7, provide 2-3 alternative suggestions to help the user.`
         cleanResponse = cleanResponse.replace(/^json\s*/, '');
         
         // Try to find JSON in the response
-        const jsonMatch = cleanResponse.match(/\{.*\}/s);
+        const jsonMatch = cleanResponse.match(/\{[\s\S]*\}/);
         if (jsonMatch) {
           cleanResponse = jsonMatch[0];
         }
