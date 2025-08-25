@@ -115,6 +115,446 @@ export function registerRoutes(app: express.Application) {
       res.status(500).json({ message: "Internal server error" });
     }
   });
+
+  // Enquiries CRUD routes
+  app.get("/api/enquiries", async (req: Request, res: Response) => {
+    try {
+      const enquiries = await storage.getEnquiries();
+      res.json(enquiries);
+    } catch (error) {
+      console.error("Get enquiries error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/enquiries", async (req: Request, res: Response) => {
+    try {
+      const enquiry = await storage.createEnquiry(req.body);
+      res.json(enquiry);
+    } catch (error) {
+      console.error("Create enquiry error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.put("/api/enquiries/:id", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const enquiry = await storage.updateEnquiry(id, req.body);
+      res.json(enquiry);
+    } catch (error) {
+      console.error("Update enquiry error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.delete("/api/enquiries/:id", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteEnquiry(id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete enquiry error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Service Partners CRUD routes
+  app.get("/api/service-partners", async (req: Request, res: Response) => {
+    try {
+      const partners = await storage.getServicePartners();
+      res.json(partners);
+    } catch (error) {
+      console.error("Get service partners error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/service-partners", async (req: Request, res: Response) => {
+    try {
+      const partner = await storage.createServicePartner(req.body);
+      res.json(partner);
+    } catch (error) {
+      console.error("Create service partner error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.put("/api/service-partners/:id", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const partner = await storage.updateServicePartner(id, req.body);
+      res.json(partner);
+    } catch (error) {
+      console.error("Update service partner error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.delete("/api/service-partners/:id", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteServicePartner(id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete service partner error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Active Clients CRUD routes
+  app.get("/api/active-clients", async (req: Request, res: Response) => {
+    try {
+      const clients = await storage.getActiveClients();
+      res.json(clients);
+    } catch (error) {
+      console.error("Get active clients error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/active-clients", async (req: Request, res: Response) => {
+    try {
+      const client = await storage.createActiveClient(req.body);
+      res.json(client);
+    } catch (error) {
+      console.error("Create active client error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.put("/api/active-clients/:id", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const client = await storage.updateActiveClient(id, req.body);
+      res.json(client);
+    } catch (error) {
+      console.error("Update active client error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.delete("/api/active-clients/:id", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteActiveClient(id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete active client error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Service Tickets CRUD routes
+  app.get("/api/service-tickets", async (req: Request, res: Response) => {
+    try {
+      const tickets = await storage.getServiceTickets();
+      res.json(tickets);
+    } catch (error) {
+      console.error("Get service tickets error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/service-tickets", async (req: Request, res: Response) => {
+    try {
+      const ticket = await storage.createServiceTicket(req.body);
+      res.json(ticket);
+    } catch (error) {
+      console.error("Create service ticket error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.put("/api/service-tickets/:id", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const ticket = await storage.updateServiceTicket(id, req.body);
+      res.json(ticket);
+    } catch (error) {
+      console.error("Update service ticket error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.delete("/api/service-tickets/:id", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteServiceTicket(id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete service ticket error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Car Rentals CRUD routes
+  app.get("/api/car-rentals", async (req: Request, res: Response) => {
+    try {
+      const rentals = await storage.getCarRentals();
+      res.json(rentals);
+    } catch (error) {
+      console.error("Get car rentals error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/car-rentals", async (req: Request, res: Response) => {
+    try {
+      const rental = await storage.createCarRental(req.body);
+      res.json(rental);
+    } catch (error) {
+      console.error("Create car rental error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.put("/api/car-rentals/:id", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const rental = await storage.updateCarRental(id, req.body);
+      res.json(rental);
+    } catch (error) {
+      console.error("Update car rental error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.delete("/api/car-rentals/:id", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteCarRental(id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete car rental error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Client Billing CRUD routes
+  app.get("/api/client-billing", async (req: Request, res: Response) => {
+    try {
+      const billing = await storage.getClientBilling();
+      res.json(billing);
+    } catch (error) {
+      console.error("Get client billing error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/client-billing", async (req: Request, res: Response) => {
+    try {
+      const billing = await storage.createClientBilling(req.body);
+      res.json(billing);
+    } catch (error) {
+      console.error("Create client billing error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.put("/api/client-billing/:id", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const billing = await storage.updateClientBilling(id, req.body);
+      res.json(billing);
+    } catch (error) {
+      console.error("Update client billing error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Vendor Billing CRUD routes
+  app.get("/api/vendor-billing", async (req: Request, res: Response) => {
+    try {
+      const billing = await storage.getVendorBilling();
+      res.json(billing);
+    } catch (error) {
+      console.error("Get vendor billing error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/vendor-billing", async (req: Request, res: Response) => {
+    try {
+      const billing = await storage.createVendorBilling(req.body);
+      res.json(billing);
+    } catch (error) {
+      console.error("Create vendor billing error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.put("/api/vendor-billing/:id", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const billing = await storage.updateVendorBilling(id, req.body);
+      res.json(billing);
+    } catch (error) {
+      console.error("Update vendor billing error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.delete("/api/vendor-billing/:id", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteVendorBilling(id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete vendor billing error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Dashboard routes
+  app.get("/api/dashboard", async (req: Request, res: Response) => {
+    try {
+      // Return basic dashboard data - you can customize this
+      res.json({ message: "Dashboard data" });
+    } catch (error) {
+      console.error("Dashboard error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.get("/api/dashboard/stats", async (req: Request, res: Response) => {
+    try {
+      const stats = await storage.getDashboardStats();
+      res.json(stats);
+    } catch (error) {
+      console.error("Dashboard stats error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Client Rates CRUD routes
+  app.get("/api/client-rates", async (req: Request, res: Response) => {
+    try {
+      const rates = await storage.getClientRates();
+      res.json(rates);
+    } catch (error) {
+      console.error("Get client rates error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/client-rates", async (req: Request, res: Response) => {
+    try {
+      const rate = await storage.createClientRate(req.body);
+      res.json(rate);
+    } catch (error) {
+      console.error("Create client rate error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.put("/api/client-rates/:id", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const rate = await storage.updateClientRate(id, req.body);
+      res.json(rate);
+    } catch (error) {
+      console.error("Update client rate error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.delete("/api/client-rates/:id", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteClientRate(id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete client rate error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Admin/User Management routes
+  app.get("/api/admin/users", async (req: Request, res: Response) => {
+    try {
+      const users = await storage.getAllUsers();
+      res.json(users);
+    } catch (error) {
+      console.error("Get users error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/admin/users", async (req: Request, res: Response) => {
+    try {
+      // Hash the password
+      const hashedPassword = await bcrypt.hash(req.body.password, 12);
+      const userData = { ...req.body, password: hashedPassword };
+      const user = await storage.createUser(userData);
+      // Don't return password
+      const { password, ...userWithoutPassword } = user;
+      res.json(userWithoutPassword);
+    } catch (error) {
+      console.error("Create user error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.patch("/api/admin/users/:id", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const userData = { ...req.body };
+      
+      // Hash password if provided
+      if (userData.password) {
+        userData.password = await bcrypt.hash(userData.password, 12);
+      }
+      
+      const user = await storage.updateUser(id, userData);
+      // Don't return password
+      const { password, ...userWithoutPassword } = user;
+      res.json(userWithoutPassword);
+    } catch (error) {
+      console.error("Update user error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.patch("/api/admin/users/:id/password", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const { currentPassword, newPassword } = req.body;
+      
+      // Get user to verify current password
+      const user = await storage.getUser(id);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      // Verify current password
+      const isValidPassword = await bcrypt.compare(currentPassword, user.password);
+      if (!isValidPassword) {
+        return res.status(400).json({ message: "Current password is incorrect" });
+      }
+      
+      // Hash new password
+      const hashedPassword = await bcrypt.hash(newPassword, 12);
+      await storage.updateUser(id, { password: hashedPassword });
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Change password error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.patch("/api/admin/users/:id/deactivate", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      await storage.deactivateUser(id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Deactivate user error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   // Import Wizard API Routes
   app.post("/api/import/parse", async (req: Request, res: Response) => {
     try {
