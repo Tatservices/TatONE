@@ -704,14 +704,8 @@ export default function Dashboard() {
       <aside className="fixed left-0 top-0 w-64 h-screen bg-gradient-to-b from-blue-900 via-blue-800 to-blue-700 text-white shadow-2xl overflow-y-auto z-40">
         {/* Logo Header */}
         <div className="p-4 border-b border-blue-600/50">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-white rounded-lg flex items-center justify-center">
-              <img src="/attached_assets/jpg-01_1756109476335.jpg" alt="TAT Logo" className="w-10 h-10 object-contain rounded" />
-            </div>
-            <div>
-              <h1 className="text-lg font-bold">TAT IFM</h1>
-              <p className="text-xs text-blue-200">Facility Management</p>
-            </div>
+          <div className="flex justify-center">
+            <img src="/attached_assets/jpg-01_1756109476335.jpg" alt="TAT Logo" className="w-16 h-16 object-contain bg-white rounded-lg p-2" />
           </div>
         </div>
         

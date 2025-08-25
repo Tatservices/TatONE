@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -27,6 +28,29 @@ export default function CarRentalsManagement({ activeTab = "bookings" }: CarRent
   const [currentTab, setCurrentTab] = useState(activeTab);
   const [editingRental, setEditingRental] = useState<CarRental | null>(null);
   const [showNewBookingForm, setShowNewBookingForm] = useState(false);
+
+  // Real-time data queries
+  const { data: bookings = [] } = useQuery<CarRental[]>({
+    queryKey: ['/api/car-rentals'],
+  });
+
+  const { data: partners = [] } = useQuery<any[]>({
+    queryKey: ['/api/service-partners'],
+  });
+
+  const { data: clients = [] } = useQuery<any[]>({
+    queryKey: ['/api/active-clients'],
+  });
+
+  const { data: rates = [] } = useQuery<any[]>({
+    queryKey: ['/api/client-rates'],
+  });
+
+  // Calculate real-time stats
+  const totalBookings = bookings.length;
+  const activeVendors = partners.length;
+  const availableDrivers = partners.reduce((total, partner) => total + (partner.drivers?.length || 0), 0);
+  const rateCards = rates.length;
 
   const handleEditRental = (rental: CarRental) => {
     setEditingRental(rental);
@@ -66,7 +90,7 @@ export default function CarRentalsManagement({ activeTab = "bookings" }: CarRent
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-blue-600 text-sm font-medium">Total Bookings</p>
-                <p className="text-2xl font-bold text-blue-800">124</p>
+                <p className="text-2xl font-bold text-blue-800">{totalBookings}</p>
               </div>
               <div className="bg-blue-200 p-2 rounded-lg">
                 <Car className="h-6 w-6 text-blue-600" />
@@ -80,7 +104,7 @@ export default function CarRentalsManagement({ activeTab = "bookings" }: CarRent
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-green-600 text-sm font-medium">Active Vendors</p>
-                <p className="text-2xl font-bold text-green-800">12</p>
+                <p className="text-2xl font-bold text-green-800">{activeVendors}</p>
               </div>
               <div className="bg-green-200 p-2 rounded-lg">
                 <Building2 className="h-6 w-6 text-green-600" />
@@ -94,7 +118,7 @@ export default function CarRentalsManagement({ activeTab = "bookings" }: CarRent
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-orange-600 text-sm font-medium">Available Drivers</p>
-                <p className="text-2xl font-bold text-orange-800">28</p>
+                <p className="text-2xl font-bold text-orange-800">{availableDrivers}</p>
               </div>
               <div className="bg-orange-200 p-2 rounded-lg">
                 <Users className="h-6 w-6 text-orange-600" />
@@ -108,7 +132,7 @@ export default function CarRentalsManagement({ activeTab = "bookings" }: CarRent
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-purple-600 text-sm font-medium">Rate Cards</p>
-                <p className="text-2xl font-bold text-purple-800">5</p>
+                <p className="text-2xl font-bold text-purple-800">{rateCards}</p>
               </div>
               <div className="bg-purple-200 p-2 rounded-lg">
                 <Calculator className="h-6 w-6 text-purple-600" />
