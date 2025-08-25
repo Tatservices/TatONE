@@ -68,12 +68,21 @@ Be concise and always provide a helpful action.`
       }
 
       try {
-        const parsed = JSON.parse(response);
+        // Clean up response - remove markdown formatting if present
+        let cleanResponse = response.trim();
+        if (cleanResponse.startsWith('```json')) {
+          cleanResponse = cleanResponse.replace(/```json\s*/, '').replace(/```\s*$/, '');
+        }
+        if (cleanResponse.startsWith('```')) {
+          cleanResponse = cleanResponse.replace(/```\s*/, '').replace(/```\s*$/, '');
+        }
+        
+        const parsed = JSON.parse(cleanResponse);
         res.json(parsed);
       } catch {
         // Fallback to simple text response
         res.json({
-          explanation: response,
+          explanation: response.replace(/```json\s*/, '').replace(/```\s*$/, ''),
           action: null,
           path: null
         });

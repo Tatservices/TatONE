@@ -50,21 +50,29 @@ function AICopilotPanel({ query, onNavigate }: { query: string; onNavigate: (pat
     
     setLoading(true);
     
-    // Call AI backend
-    fetch("/api/ai/interpret", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ query })
-    })
-      .then(res => res.json())
-      .then(data => setResult(data))
-      .catch(error => {
-        console.error('AI request failed:', error);
-        setResult({ 
-          explanation: "I'm having trouble processing that request right now. Try using the quick search instead." 
-        });
+    // Add debouncing to prevent rapid requests
+    const timeoutId = setTimeout(() => {
+      // Call AI backend
+      fetch("/api/ai/interpret", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query })
       })
-      .finally(() => setLoading(false));
+        .then(res => res.json())
+        .then(data => setResult(data))
+        .catch(error => {
+          console.error('AI request failed:', error);
+          setResult({ 
+            explanation: "I'm having trouble processing that request right now. Try using the quick search instead." 
+          });
+        })
+        .finally(() => setLoading(false));
+    }, 800); // 800ms debounce
+
+    return () => {
+      clearTimeout(timeoutId);
+      setLoading(false);
+    };
   }, [query]);
 
   return (
