@@ -162,14 +162,15 @@ export default function EnquiryForm() {
   };
 
   const nextStep = () => {
-    if (!validateStep()) return;
+    // Only validate current step fields, not the entire form
+    if (step < 2 && !validateStep()) return; // Don't validate services until step 2
     setStep((s) => Math.min(s + 1, steps.length - 1));
   };
 
   const prevStep = () => setStep((s) => Math.max(s - 1, 0));
 
   const onSubmit = (data: EnquiryFormData) => {
-    // Use the form data serviceCategories instead of state
+    // Final validation only - don't show service category error if we're not on services step
     const validCategories = data.serviceCategories.filter(sc => sc.category && sc.subCategory);
     if (validCategories.length === 0) {
       toast({
@@ -177,16 +178,18 @@ export default function EnquiryForm() {
         description: "Please select at least one complete service category",
         variant: "destructive",
       });
+      setStep(2); // Go to services step
       return;
     }
     
     // Basic data validation to ensure required fields
     if (!data.companyName || !data.contactPerson || !data.phone) {
       toast({
-        title: "Error",
+        title: "Error", 
         description: "Please fill in all required fields",
         variant: "destructive",
       });
+      setStep(0); // Go to client details step
       return;
     }
     

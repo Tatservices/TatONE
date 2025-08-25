@@ -1,0 +1,155 @@
+1) Console warning: “Missing Description … for {DialogContent}” (Radix UI / shadcn)
+
+Why it happens
+
+You’re rendering a <DialogContent> without a <DialogDescription>, and Radix adds aria-describedby automatically. When it can’t find the description element, it warns.
+
+Fix (pick one)
+
+A. Add a description (best for a11y)
+
+import {
+  Dialog, DialogTrigger, DialogContent,
+  DialogHeader, DialogTitle, DialogDescription
+} from "@/components/ui/dialog";
+
+<Dialog>
+  <DialogTrigger asChild>
+    <Button>Add Service Row</Button>
+  </DialogTrigger>
+
+  <DialogContent>
+    <DialogHeader>
+      <DialogTitle>Add Service Rate</DialogTitle>
+      <DialogDescription id="rate-help">
+        Fill base rate, extra kms/hrs, DA and fees. All values are in INR.
+      </DialogDescription>
+    </DialogHeader>
+    {/* form fields ... */}
+  </DialogContent>
+</Dialog>
+
+
+B. No description? Silence the warning safely
+
+<DialogContent aria-describedby={undefined}>
+  <DialogHeader>
+    <DialogTitle>Add Service Rate</DialogTitle>
+  </DialogHeader>
+  {/* content */}
+</DialogContent>
+
+
+shadcn’s DialogContent forwards props to Radix, so this removes the dangling ARIA attribute when you intentionally have no description.
+
+2) Red toast: “Please select at least one complete service category”
+
+What it means
+
+Your wizard validates the Services step (Step 3) even while you’re on Address (Step 2). Because no service row is fully filled (category + subcategory + required fields), the global validator fails and shows a toast.
+
+Fix the validation scope (validate only the current step)
+
+Validate just the fields of the current step when clicking Next.
+
+Validate the whole form only on final Save.
+
+Here’s a simple pattern (with or without Zod/Yup):
+
+// Example step schemas (pseudo)
+const stepSchemas = {
+  1: clientDetailsSchema,
+  2: addressSchema,         // address, state, city, pin, budget
+  3: servicesSchema,        // at least one complete row
+  4: notesStatusSchema
+};
+
+const validateStep = async (step: number, values: FormValues) => {
+  await stepSchemas[step].parseAsync(values); // if using zod
+};
+
+// on Next
+const handleNext = async () => {
+  try {
+    await validateStep(currentStep, form.getValues());
+    setCurrentStep((s) => s + 1);
+  } catch (e) {
+    // show inline errors per field; avoid generic toast here
+  }
+};
+
+// on Save (final)
+const handleSubmitAll = async () => {
+  await z.object({
+    ...clientDetailsSchema.shape,
+    ...addressSchema.shape,
+    ...servicesSchema.shape,
+    ...notesStatusSchema.shape,
+  }).parseAsync(form.getValues());
+  // proceed save…
+};
+
+
+How to detect a “complete service row”
+
+const isServiceRowComplete = (row) =>
+  row.category && row.subCategory && Number.isFinite(+row.baseRate);
+
+// servicesSchema (zod idea)
+const servicesSchema = z.object({
+  services: z.array(z.object({
+    category: z.string().min(1),
+    subCategory: z.string().min(1),
+    baseRate: z.coerce.number().nonnegative(),
+    extraKms: z.coerce.number().nonnegative().optional(),
+    extraHrs: z.coerce.number().nonnegative().optional(),
+    daDay: z.coerce.number().nonnegative().optional(),
+    daNight: z.coerce.number().nonnegative().optional(),
+    toll: z.coerce.number().nonnegative().optional(),
+    parking: z.coerce.number().nonnegative().optional(),
+  }))
+  .refine(arr => arr.some(isServiceRowComplete), "Select at least one complete service category")
+});
+
+
+UX tweaks to avoid confusion
+
+Disable Next on Address step until Address fields are valid; don’t run Services validation yet.
+
+In the Services step:
+
+Show inline helper text beside the row that’s incomplete (e.g., “select a sub-category”).
+
+Disable Save Rate Cards until at least one row is complete.
+
+If you use a dialog for adding rows, add the DialogDescription (fix #1) and field-level errors instead of a global toast.
+
+3) Numeric inputs in your Rate Structure (bonus hardening)
+
+Set inputMode="numeric" and pattern="[0-9]*" for mobile, and coerce to numbers on change:
+
+<Input
+  inputMode="numeric"
+  pattern="[0-9]*"
+  value={form.watch(`rows.${i}.baseRate`)}
+  onChange={(e)=>form.setValue(`rows.${i}.baseRate`, e.target.value.replace(/[^0-9]/g, ""))}
+/>
+
+
+Use z.coerce.number().nonnegative() in validation so empty strings become numbers safely (or report clean error).
+
+4) The yellow “React DevTools” banner
+
+That’s just a dev notice. You can ignore it in production. In prod builds it won’t show.
+
+Quick checklist to close both issues
+
+ Add <DialogDescription> or aria-describedby={undefined} on every DialogContent.
+
+ Change the wizard so Next validates only the current step.
+
+ Limit the “complete service category” rule to the Services step; show inline validation, not a global toast on other steps.
+
+ Harden numeric inputs and defaults (0 allowed).
+
+ Optionally, disable Save until at least one Services row passes isServiceRowComplete.
