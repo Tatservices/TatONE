@@ -1,5 +1,6 @@
 import { Switch, Route } from "wouter";
 import { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -17,6 +18,7 @@ import DashboardDirect from "@/pages/dashboard-direct";
 import TestAuth from "@/pages/test-auth";
 import NotFound from "@/pages/not-found";
 import ServiceTicketsManagement from "@/components/service-tickets/service-tickets-management";
+import EnhancedTicketsInterface from "@/components/tickets/enhanced-tickets-interface";
 import EnquiriesPage from "@/pages/enquiries";
 import PartnersPage from "@/pages/partners";
 import ClientsPage from "@/pages/clients";
@@ -110,7 +112,7 @@ function Router() {
         </Route>
         <Route path="/tickets">
           <ProtectedRoute>
-            <ServiceTicketsManagement />
+            <EnhancedTicketsInterface />
           </ProtectedRoute>
         </Route>
         <Route path="/tatgo">
