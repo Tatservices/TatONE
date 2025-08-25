@@ -352,6 +352,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(201).json(enquiry);
     } catch (error) {
       if (error instanceof z.ZodError) {
+        console.error("Enquiry validation error:", JSON.stringify(error.errors, null, 2));
+        console.error("Request body:", JSON.stringify(req.body, null, 2));
         return res.status(400).json({ 
           message: "Failed to create enquiry - Please check all required fields", 
           errors: error.errors 
@@ -695,6 +697,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(201).json(newRate);
     } catch (error) {
       if (error instanceof z.ZodError) {
+        console.error("Client rate validation error:", JSON.stringify(error.errors, null, 2));
+        console.error("Request body:", JSON.stringify(req.body, null, 2));
         return res.status(400).json({ message: "Invalid data", errors: error.errors });
       }
       console.error("Error creating client rate:", error);
