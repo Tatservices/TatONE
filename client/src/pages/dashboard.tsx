@@ -706,21 +706,9 @@ export default function Dashboard() {
         <div className="p-4 border-b border-blue-600/50">
           <div className="flex justify-center">
             <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center p-1">
-              <img 
-                src="/attached_assets/jpg-01_1756111154286.jpg" 
-                alt="TAT Logo" 
-                className="w-full h-full object-contain"
-                style={{ maxWidth: '100%', maxHeight: '100%' }}
-                onLoad={() => console.log('Logo loaded')}
-                onError={(e) => {
-                  const img = e.target as HTMLImageElement;
-                  img.style.display = 'none';
-                  const fallback = document.createElement('div');
-                  fallback.className = 'text-blue-900 font-bold text-lg flex items-center justify-center w-full h-full';
-                  fallback.textContent = 'TAT';
-                  img.parentNode?.appendChild(fallback);
-                }}
-              />
+              <div className="w-14 h-14 rounded-full bg-gradient-to-br from-blue-600 to-red-500 flex items-center justify-center">
+                <span className="text-white font-black text-lg tracking-wider">TAT</span>
+              </div>
             </div>
           </div>
         </div>
