@@ -193,7 +193,7 @@ export default function EnquiryForm() {
       city: data.city?.trim() || null,
       pinCode: data.pinCode?.trim() || null,
       requirements: data.requirements?.trim() || null,
-      email: data.email?.trim() || null,
+      email: data.email?.trim() || undefined,
     };
     
     createEnquiryMutation.mutate(transformedData);

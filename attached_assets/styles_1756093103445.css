@@ -1,0 +1,794 @@
+/* Custom Styles for Car Rental Management System */
+
+/* Brand Styling */
+.brand-stack {
+    position: relative;
+}
+
+.trip-track-brand {
+    position: relative;
+    padding-left: 8px;
+}
+
+.trip-track-brand::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 18px;
+    background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%);
+    border-radius: 2px;
+    box-shadow: 0 1px 3px rgba(220, 38, 38, 0.3);
+}
+
+.trip-track-brand:hover {
+    transform: translateX(2px);
+    transition: transform 0.2s ease;
+}
+
+/* Star Rating Styles */
+.star-rating {
+    display: flex;
+    gap: 5px;
+    font-size: 1.5rem;
+}
+
+.star-rating .star {
+    cursor: pointer;
+    transition: color 0.2s ease;
+    color: #dee2e6;
+}
+
+.star-rating .star:hover,
+.star-rating .star.hover {
+    color: #ffc107 !important;
+}
+
+.star-rating .star.active {
+    color: #ffc107 !important;
+}
+
+.star-rating .fas {
+    cursor: pointer;
+    transition: color 0.2s ease;
+}
+
+.star-rating .fas:hover {
+    color: #ffc107 !important;
+}
+
+/* Booking Type Cards */
+.booking-type-card {
+    border: 2px solid #e9ecef;
+    border-radius: 15px;
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+    position: relative;
+    overflow: hidden;
+}
+
+.booking-type-card:hover {
+    border-color: #1e3a8a;
+    transform: translateY(-5px);
+    box-shadow: 0 10px 30px rgba(30, 58, 138, 0.2);
+    background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+    color: white;
+}
+
+.booking-type-card .icon-container {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+    margin: 0 auto 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+}
+
+.booking-type-card:hover .icon-container {
+    background: rgba(255, 255, 255, 0.2);
+    transform: scale(1.1);
+}
+
+.booking-type-card .icon-container i {
+    font-size: 2rem;
+    color: white;
+}
+
+.booking-type-card h6 {
+    font-weight: 600;
+    margin-bottom: 8px;
+    transition: color 0.3s ease;
+}
+
+.booking-type-card:hover h6 {
+    color: white;
+}
+
+.booking-type-card p {
+    margin-bottom: 0;
+    font-size: 0.9rem;
+    transition: color 0.3s ease;
+}
+
+.booking-type-card:hover p {
+    color: rgba(255, 255, 255, 0.8);
+}
+
+/* Enhanced Modal Styles */
+.modal-xl {
+    max-width: 1200px;
+}
+
+.modal-body h6.border-bottom {
+    color: #1e3a8a;
+    font-weight: 600;
+}
+
+.form-label {
+    font-weight: 500;
+    color: #495057;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: #1e3a8a;
+    box-shadow: 0 0 0 0.2rem rgba(30, 58, 138, 0.25);
+}
+
+/* Preview Modal Styles */
+.preview-section {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 15px;
+    border-left: 4px solid #1e3a8a;
+}
+
+.preview-section h6 {
+    color: #1e3a8a;
+    font-weight: 600;
+    margin-bottom: 10px;
+}
+
+.preview-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 5px 0;
+    border-bottom: 1px solid #dee2e6;
+}
+
+.preview-item:last-child {
+    border-bottom: none;
+}
+
+.preview-label {
+    font-weight: 500;
+    color: #6c757d;
+}
+
+.preview-value {
+    font-weight: 600;
+    color: #495057;
+}
+
+:root {
+    --primary-color: #0d6efd;
+    --secondary-color: #6c757d;
+    --success-color: #198754;
+    --danger-color: #dc3545;
+    --warning-color: #ffc107;
+    --info-color: #0dcaf0;
+    --light-color: #f8f9fa;
+    --dark-color: #212529;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f8f9fa;
+}
+
+/* Navigation */
+.navbar-brand {
+    font-weight: bold;
+    font-size: 1.2rem;
+}
+
+.navbar-brand i {
+    margin-right: 0.5rem;
+}
+
+/* Section Management */
+.section {
+    display: none;
+}
+
+.section.active {
+    display: block;
+}
+
+/* Cards */
+.card {
+    border: none;
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    border-radius: 0.5rem;
+}
+
+.card-header {
+    background-color: #fff;
+    border-bottom: 1px solid #dee2e6;
+    font-weight: 600;
+}
+
+/* Dashboard Cards */
+.card-icon {
+    opacity: 0.8;
+}
+
+/* Status Badges */
+.status-badge {
+    padding: 0.375rem 0.75rem;
+    border-radius: 0.25rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.status-open {
+    background-color: #fff3cd;
+    color: #664d03;
+    border: 1px solid #ffecb5;
+}
+
+.status-assigned {
+    background-color: #cff4fc;
+    color: #055160;
+    border: 1px solid #b6effb;
+}
+
+.status-in-progress {
+    background-color: #e2e3e5;
+    color: #41464b;
+    border: 1px solid #c4c8cc;
+}
+
+.status-completed {
+    background-color: #d1e7dd;
+    color: #0f5132;
+    border: 1px solid #badbcc;
+}
+
+/* Tables */
+.table {
+    margin-bottom: 0;
+}
+
+.table th {
+    border-top: none;
+    font-weight: 600;
+    color: #495057;
+    background-color: #f8f9fa;
+}
+
+.table td {
+    vertical-align: middle;
+}
+
+/* Action Buttons */
+.btn-action {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.875rem;
+    margin: 0 0.125rem;
+}
+
+/* Forms */
+.form-label {
+    font-weight: 500;
+    color: #495057;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+}
+
+/* Modal Customizations */
+.modal-header {
+    background-color: var(--primary-color);
+    color: white;
+    border-bottom: none;
+}
+
+.modal-header .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+.modal-title {
+    font-weight: 600;
+}
+
+/* Tabs */
+.nav-tabs .nav-link {
+    color: #495057;
+    font-weight: 500;
+}
+
+.nav-tabs .nav-link.active {
+    color: var(--primary-color);
+    font-weight: 600;
+}
+
+/* Print Styles */
+@media print {
+    .navbar,
+    .btn,
+    .modal {
+        display: none !important;
+    }
+    
+    .card {
+        box-shadow: none !important;
+        border: 1px solid #dee2e6 !important;
+    }
+    
+    .table {
+        font-size: 0.875rem;
+    }
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .card-body {
+        padding: 1rem;
+    }
+    
+    .table-responsive {
+        font-size: 0.875rem;
+    }
+    
+    .btn-action {
+        margin-bottom: 0.25rem;
+    }
+}
+
+/* Loading and Empty States */
+.loading {
+    text-align: center;
+    padding: 2rem;
+    color: #6c757d;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: #6c757d;
+}
+
+.empty-state i {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    opacity: 0.5;
+}
+
+/* Utility Classes */
+.text-truncate {
+    max-width: 200px;
+}
+
+.cursor-pointer {
+    cursor: pointer;
+}
+
+/* Form Validation */
+.is-invalid {
+    border-color: var(--danger-color);
+}
+
+.invalid-feedback {
+    display: block;
+}
+
+/* Success/Error Messages */
+.alert {
+    border: none;
+    border-radius: 0.5rem;
+}
+
+.alert-dismissible .btn-close {
+    padding: 0.75rem 1rem;
+}
+
+/* Vehicle Type Icons */
+.vehicle-icon {
+    width: 24px;
+    height: 24px;
+    margin-right: 0.5rem;
+}
+
+/* Client Type Indicators */
+.client-type-b2b {
+    color: var(--primary-color);
+}
+
+.client-type-b2c {
+    color: var(--info-color);
+}
+
+/* Priority Indicators */
+.priority-high {
+    color: var(--danger-color);
+}
+
+.priority-medium {
+    color: var(--warning-color);
+}
+
+.priority-low {
+    color: var(--success-color);
+}
+
+/* Enhanced Navigation Styles */
+.enhanced-nav-link {
+    position: relative;
+    transition: all 0.3s ease;
+    border-radius: 8px;
+    margin: 0 4px;
+    padding: 10px 16px !important;
+}
+
+.enhanced-nav-link:hover {
+    background: rgba(255,255,255,0.1);
+    transform: translateY(-2px);
+}
+
+.enhanced-nav-link.active {
+    background: rgba(255,255,255,0.2);
+    font-weight: 600;
+}
+
+/* Company Branding Styles */
+.company-header {
+    border-bottom: 3px solid #1e3a8a;
+}
+
+.company-logo {
+    transition: transform 0.3s ease;
+}
+
+.company-logo:hover {
+    transform: scale(1.05);
+}
+
+.company-name {
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+}
+
+.company-tagline {
+    font-family: 'Georgia', serif;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+}
+
+/* Enhanced Card Styles Override */
+.card {
+    border: none !important;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1) !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(0,0,0,0.15) !important;
+}
+
+/* Enhanced Button Styles */
+.btn {
+    border-radius: 8px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+}
+
+/* Enhanced Table Styles Override */
+.table thead th {
+    background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%) !important;
+    color: white !important;
+    border: none !important;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-size: 0.85rem;
+}
+
+.table tbody tr {
+    transition: background-color 0.2s ease;
+}
+
+.table tbody tr:hover {
+    background-color: rgba(59, 130, 246, 0.1) !important;
+}
+
+/* Enhanced Status Badge Styles */
+.badge {
+    font-size: 0.75rem;
+    padding: 0.4em 0.8em;
+    border-radius: 6px;
+}
+
+/* Footer Enhanced Styles */
+footer {
+    background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%) !important;
+    color: white;
+    text-align: center;
+    padding: 20px 0;
+    margin-top: auto;
+    box-shadow: 0 -4px 6px rgba(0,0,0,0.1);
+}
+.priority-high {
+    color: var(--danger-color);
+}
+
+.priority-medium {
+    color: var(--warning-color);
+}
+
+.priority-low {
+    color: var(--success-color);
+}
+
+/* Data Export/Import */
+.export-section {
+    background-color: #f8f9fa;
+    border-radius: 0.5rem;
+    padding: 1rem;
+    margin: 1rem 0;
+}
+
+/* Mobile Optimizations */
+@media (max-width: 576px) {
+    .container-fluid {
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+    }
+    
+    .card-body {
+        padding: 0.75rem;
+    }
+    
+    .navbar-brand {
+        font-size: 1rem;
+    }
+    
+    .table-responsive {
+        border: none;
+    }
+    
+    .btn-sm {
+        font-size: 0.75rem;
+    }
+}
+
+/* Animation for section transitions */
+.section {
+    animation: fadeIn 0.3s ease-in-out;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Status Timeline */
+.status-timeline {
+    display: flex;
+    align-items: center;
+    margin: 1rem 0;
+}
+
+.status-step {
+    flex: 1;
+    text-align: center;
+    position: relative;
+}
+
+.status-step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: 0;
+    width: 100%;
+    height: 2px;
+    background-color: #dee2e6;
+    z-index: 1;
+}
+
+.status-step.active::after {
+    background-color: var(--primary-color);
+}
+
+.status-step-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background-color: #dee2e6;
+    color: #6c757d;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 2;
+}
+
+.status-step.active .status-step-icon {
+    background-color: var(--primary-color);
+    color: white;
+}
+
+.status-step-label {
+    font-size: 0.875rem;
+    margin-top: 0.5rem;
+    color: #6c757d;
+}
+
+.status-step.active .status-step-label {
+    color: var(--primary-color);
+    font-weight: 600;
+}
+
+/* KPI Dashboard Styles */
+.stat-item, .metric-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+    padding: 0.25rem 0;
+    border-bottom: 1px solid #eee;
+}
+
+.stat-label, .metric-label {
+    font-weight: 500;
+    color: #6c757d;
+}
+
+.stat-value, .metric-value {
+    font-weight: 600;
+    color: #495057;
+}
+
+.rating-bar-item {
+    margin-bottom: 0.5rem;
+}
+
+.progress {
+    border-radius: 10px;
+}
+
+.progress-bar {
+    border-radius: 10px;
+}
+
+/* Dashboard KPI Layout Improvements */
+.card.h-100 {
+    height: 280px !important;
+}
+
+.card.h-100 .card-body {
+    padding: 1rem;
+}
+
+/* Rating Analysis Styling */
+.rating-visual {
+    padding: 1rem 0;
+}
+
+.rating-circle {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #4CAF50, #81C784);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 10px;
+    box-shadow: 0 4px 8px rgba(76, 175, 80, 0.3);
+}
+
+.rating-score {
+    font-size: 1.8rem;
+    font-weight: bold;
+    color: white;
+    line-height: 1;
+}
+
+.rating-stars {
+    font-size: 0.7rem;
+    margin-top: 2px;
+}
+
+.rating-breakdown {
+    padding: 10px 0;
+}
+
+.rating-bar-item {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 0.8rem;
+}
+
+.rating-label {
+    width: 25px;
+    font-weight: 500;
+    color: #666;
+}
+
+.rating-progress {
+    flex: 1;
+    height: 8px;
+    margin: 0 8px;
+    background-color: #f0f0f0;
+}
+
+.rating-count {
+    width: 20px;
+    text-align: right;
+    font-weight: 500;
+    color: #666;
+}
+
+/* TAT Performance Styling */
+.tat-visual {
+    padding: 1rem 0;
+}
+
+.tat-speedometer {
+    text-align: center;
+}
+
+.tat-score {
+    margin-top: 10px;
+}
+
+.tat-value {
+    font-size: 1.4rem;
+    font-weight: bold;
+    color: #1e3a8a;
+    display: block;
+}
+
+.tat-metrics {
+    padding: 10px 0;
+}
+
+.metric-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+    font-size: 0.85rem;
+}
+
+.metric-label {
+    color: #6c757d;
+    font-weight: 500;
+}
+
+.metric-value {
+    font-weight: 600;
+}

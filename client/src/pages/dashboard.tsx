@@ -15,6 +15,7 @@ import TicketList from "@/components/tickets/ticket-list";
 import RentalForm from "@/components/rentals/rental-form";
 import RentalList from "@/components/rentals/rental-list";
 import MessageTemplates from "@/components/rentals/message-templates";
+import CarRentalsManagement from "@/components/rentals/car-rentals-management-simple";
 import { DashboardStats } from "@/types";
 import { formatCurrency } from "@/lib/utils";
 import { useSimpleAuth } from "@/components/auth/SimpleAuthProvider";
@@ -273,20 +274,7 @@ export default function Dashboard() {
         );
 
       case "rentals":
-        return (
-          <div className="space-y-8">
-            <div>
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">Car Rental Bookings</h2>
-              <p className="text-gray-600">Manage car rental bookings with automated messaging</p>
-            </div>
-            <RentalForm 
-              editingRental={editingRental} 
-              onCancel={() => setEditingRental(null)} 
-            />
-            <MessageTemplates />
-            <RentalList onEdit={setEditingRental} />
-          </div>
-        );
+        return <CarRentalsManagement />;
 
       case "analytics":
         return (

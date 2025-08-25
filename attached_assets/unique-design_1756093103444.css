@@ -1,0 +1,509 @@
+/* TatGO Version 1 - Unique UI/UX Design */
+/* Creating distinctive design that stands out from industry standards */
+
+:root {
+    /* TatGO Unique Color Palette - Blue-Red Gradient Theme */
+    --tatgo-primary: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 50%, #dc2626 100%);
+    --tatgo-secondary: linear-gradient(45deg, #f1f5f9 0%, #e2e8f0 100%);
+    --tatgo-accent: #dc2626;
+    --tatgo-success: #059669;
+    --tatgo-warning: #d97706;
+    --tatgo-dark: #1f2937;
+    --tatgo-light: #f8fafc;
+    
+    /* Unique Typography */
+    --tatgo-font-primary: 'Trebuchet MS', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --tatgo-font-secondary: 'Georgia', 'Times New Roman', serif;
+    
+    /* Custom Shadows and Effects */
+    --tatgo-shadow-soft: 0 4px 20px rgba(30, 58, 138, 0.15);
+    --tatgo-shadow-bold: 0 8px 30px rgba(220, 38, 38, 0.25);
+    --tatgo-glow: 0 0 20px rgba(59, 130, 246, 0.3);
+}
+
+/* Unique Body Styling */
+body {
+    background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 25%, #f8fafc 75%, #f1f5f9 100%);
+    background-attachment: fixed;
+    font-family: var(--tatgo-font-primary);
+    position: relative;
+    overflow-x: hidden;
+}
+
+/* Animated Background Pattern */
+body::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image: 
+        radial-gradient(circle at 20% 20%, rgba(30, 58, 138, 0.05) 0%, transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(220, 38, 38, 0.05) 0%, transparent 50%),
+        radial-gradient(circle at 40% 60%, rgba(59, 130, 246, 0.03) 0%, transparent 50%);
+    z-index: -1;
+    animation: backgroundShift 30s ease-in-out infinite;
+}
+
+@keyframes backgroundShift {
+    0%, 100% { transform: translateX(0) translateY(0); }
+    25% { transform: translateX(2px) translateY(-2px); }
+    50% { transform: translateX(-1px) translateY(1px); }
+    75% { transform: translateX(1px) translateY(2px); }
+}
+
+/* Unique Header Design */
+.navbar {
+    background: var(--tatgo-primary) !important;
+    backdrop-filter: blur(10px);
+    box-shadow: var(--tatgo-shadow-soft);
+    border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+    position: relative;
+}
+
+.navbar::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(90deg, 
+        rgba(255, 255, 255, 0.1) 0%,
+        rgba(255, 255, 255, 0.05) 50%,
+        rgba(255, 255, 255, 0.1) 100%
+    );
+    animation: shimmer 3s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+    0%, 100% { opacity: 0; }
+    50% { opacity: 1; }
+}
+
+.navbar-brand {
+    font-family: var(--tatgo-font-primary);
+    font-weight: bold;
+    font-size: 1.8rem;
+    color: white !important;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+    position: relative;
+    z-index: 1;
+}
+
+/* Unique Card Design */
+.card {
+    background: rgba(255, 255, 255, 0.95);
+    border: none;
+    border-radius: 20px;
+    box-shadow: var(--tatgo-shadow-soft);
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+}
+
+.card::before {
+    content: '';
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    right: -2px;
+    bottom: -2px;
+    background: var(--tatgo-primary);
+    border-radius: 22px;
+    z-index: -1;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+}
+
+.card:hover {
+    transform: translateY(-8px) scale(1.02);
+    box-shadow: var(--tatgo-shadow-bold);
+}
+
+.card:hover::before {
+    opacity: 1;
+}
+
+/* Unique Button Styling */
+.btn-primary {
+    background: var(--tatgo-primary);
+    border: none;
+    border-radius: 25px;
+    padding: 12px 24px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.btn-primary::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+    transition: left 0.5s ease;
+}
+
+.btn-primary:hover::before {
+    left: 100%;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--tatgo-glow);
+}
+
+/* Unique Form Controls */
+.form-control, .form-select {
+    border-radius: 15px;
+    border: 2px solid rgba(30, 58, 138, 0.1);
+    transition: all 0.3s ease;
+    background: rgba(255, 255, 255, 0.8);
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 0.25rem rgba(59, 130, 246, 0.25);
+    background: white;
+    transform: scale(1.02);
+}
+
+/* Unique Table Design */
+.table {
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: var(--tatgo-shadow-soft);
+}
+
+.table thead th {
+    background: var(--tatgo-primary);
+    color: white;
+    border: none;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    position: relative;
+}
+
+.table tbody tr {
+    transition: all 0.3s ease;
+}
+
+.table tbody tr:hover {
+    background: linear-gradient(45deg, rgba(59, 130, 246, 0.05), rgba(220, 38, 38, 0.05));
+    transform: scale(1.01);
+}
+
+/* Unique Modal Design */
+.modal-content {
+    border-radius: 25px;
+    border: none;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    overflow: hidden;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(248, 250, 252, 0.95));
+}
+
+.modal-header {
+    background: var(--tatgo-primary);
+    color: white;
+    border-bottom: none;
+    padding: 20px 30px;
+}
+
+.modal-title {
+    font-family: var(--tatgo-font-primary);
+    font-weight: bold;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+/* Unique Badge Styling */
+.badge {
+    border-radius: 20px;
+    padding: 8px 15px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+/* Unique Progress Bars */
+.progress {
+    border-radius: 20px;
+    background: rgba(30, 58, 138, 0.1);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.progress-bar {
+    border-radius: 20px;
+    background: var(--tatgo-primary);
+    position: relative;
+    overflow: hidden;
+}
+
+.progress-bar::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+    animation: progressShine 2s ease-in-out infinite;
+}
+
+@keyframes progressShine {
+    0% { left: -100%; }
+    100% { left: 100%; }
+}
+
+/* Unique KPI Card Design */
+.kpi-card {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(248, 250, 252, 0.9));
+    border: 2px solid rgba(30, 58, 138, 0.1);
+    border-radius: 20px;
+    padding: 25px;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+}
+
+.kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 4px;
+    background: var(--tatgo-primary);
+    transform: translateX(-100%);
+    transition: transform 0.4s ease;
+}
+
+.kpi-card:hover::before {
+    transform: translateX(0);
+}
+
+.kpi-card:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--tatgo-shadow-bold);
+    border-color: #3b82f6;
+}
+
+/* Unique Animation for Page Transitions */
+.section {
+    opacity: 0;
+    transform: translateY(20px);
+    animation: sectionAppear 0.6s ease-out forwards;
+}
+
+@keyframes sectionAppear {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Unique Floating Action Elements */
+.floating-element {
+    position: fixed;
+    right: 30px;
+    bottom: 30px;
+    z-index: 1000;
+    animation: float 3s ease-in-out infinite;
+}
+
+@keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-10px); }
+}
+
+/* Unique Loading States */
+.loading-shimmer {
+    background: linear-gradient(90deg, 
+        rgba(30, 58, 138, 0.1) 0%,
+        rgba(59, 130, 246, 0.2) 50%,
+        rgba(30, 58, 138, 0.1) 100%
+    );
+    background-size: 200% 100%;
+    animation: shimmerLoad 1.5s ease-in-out infinite;
+}
+
+@keyframes shimmerLoad {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+}
+
+/* Unique Notification/Toast Style */
+.toast {
+    border-radius: 15px;
+    border: none;
+    box-shadow: var(--tatgo-shadow-bold);
+    backdrop-filter: blur(10px);
+}
+
+.toast-success {
+    background: linear-gradient(135deg, rgba(5, 150, 105, 0.9), rgba(16, 185, 129, 0.9));
+    color: white;
+}
+
+.toast-error {
+    background: linear-gradient(135deg, rgba(220, 38, 38, 0.9), rgba(248, 113, 113, 0.9));
+    color: white;
+}
+
+/* Responsive Design Enhancements */
+@media (max-width: 768px) {
+    .card {
+        margin-bottom: 20px;
+        border-radius: 15px;
+    }
+    
+    .btn-primary {
+        width: 100%;
+        margin-bottom: 10px;
+    }
+    
+    .kpi-card {
+        padding: 20px;
+        margin-bottom: 15px;
+    }
+}
+
+/* Dark Mode Support for Unique Design */
+@media (prefers-color-scheme: dark) {
+    body {
+        background: linear-gradient(135deg, #1f2937 0%, #374151 25%, #1f2937 75%, #111827 100%);
+    }
+    
+    .card {
+        background: rgba(31, 41, 55, 0.95);
+        color: #f9fafb;
+    }
+    
+    .form-control, .form-select {
+        background: rgba(31, 41, 55, 0.8);
+        color: #f9fafb;
+        border-color: rgba(59, 130, 246, 0.3);
+    }
+    
+    .table {
+        background: rgba(31, 41, 55, 0.9);
+        color: #f9fafb;
+    }
+}
+
+/* Unique Logo Integration */
+.tatgo-logo-container {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.tatgo-logo {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    box-shadow: var(--tatgo-glow);
+    transition: transform 0.3s ease;
+}
+
+.tatgo-logo:hover {
+    transform: rotate(360deg) scale(1.1);
+}
+
+/* Unique Data Visualization */
+.chart-container {
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: 20px;
+    padding: 30px;
+    box-shadow: var(--tatgo-shadow-soft);
+    position: relative;
+    overflow: hidden;
+}
+
+.chart-container::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 4px;
+    background: var(--tatgo-primary);
+}
+
+/* KPI Directory Styles */
+.kpi-directory-item {
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    border: 2px solid transparent;
+}
+
+.kpi-directory-item:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.15) !important;
+    border-color: var(--tatgo-accent);
+}
+
+.kpi-directory-item .kpi-icon {
+    transition: transform 0.3s ease;
+}
+
+.kpi-directory-item:hover .kpi-icon {
+    transform: scale(1.1);
+}
+
+.kpi-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.kpi-stats .badge {
+    font-size: 0.75rem;
+    padding: 0.25rem 0.5rem;
+}
+
+.kpi-details-content {
+    max-height: 600px;
+    overflow-y: auto;
+}
+
+.kpi-chart-container {
+    height: 300px;
+    position: relative;
+}
+
+.kpi-metric-card {
+    border-left: 4px solid var(--tatgo-accent);
+    transition: all 0.3s ease;
+}
+
+.kpi-metric-card:hover {
+    border-left-color: var(--tatgo-success);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.kpi-trend-indicator {
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.kpi-trend-up {
+    color: #10b981;
+}
+
+.kpi-trend-down {
+    color: #ef4444;
+}
+
+.kpi-trend-stable {
+    color: #6b7280;
+}
