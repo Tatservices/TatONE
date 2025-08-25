@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { 
   insertEnquirySchema, insertServicePartnerSchema, insertActiveClientSchema,
   insertServiceTicketSchema, insertCarRentalSchema, insertClientBillingSchema,
-  insertVendorBillingSchema, insertUserSchema, loginSchema, ROLE_PERMISSIONS
+  insertVendorBillingSchema, insertClientRateSchema, insertUserSchema, loginSchema, ROLE_PERMISSIONS
 } from "@shared/schema";
 import { z } from "zod";
 import multer from "multer";
@@ -660,6 +660,84 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error generating booking ID:", error);
       res.status(500).json({ message: "Failed to generate booking ID" });
+    }
+  });
+
+  // Client Rates Routes
+  app.get("/api/client-rates", requireAuth, async (req, res) => {
+    try {
+      const clientRates = await storage.getClientRates();
+      res.json(clientRates);
+    } catch (error) {
+      console.error("Error fetching client rates:", error);
+      res.status(500).json({ message: "Failed to fetch client rates" });
+    }
+  });
+
+  app.get("/api/client-rates/client/:clientId", requireAuth, async (req, res) => {
+    try {
+      const { clientId } = req.params;
+      const rates = await storage.getClientRatesByClient(clientId);
+      res.json(rates);
+    } catch (error) {
+      console.error("Error fetching client rates:", error);
+      res.status(500).json({ message: "Failed to fetch client rates" });
+    }
+  });
+
+  app.post("/api/client-rates", requireAuth, async (req, res) => {
+    try {
+      const validatedData = insertClientRateSchema.parse(req.body);
+      const newRate = await storage.createClientRate({
+        ...validatedData,
+        modifiedBy: req.user?.username
+      });
+      res.status(201).json(newRate);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+      }
+      console.error("Error creating client rate:", error);
+      res.status(500).json({ message: "Failed to create client rate" });
+    }
+  });
+
+  app.put("/api/client-rates/:id", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const validatedData = insertClientRateSchema.partial().parse(req.body);
+      const updatedRate = await storage.updateClientRate(id, validatedData, req.user?.username);
+      res.json(updatedRate);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+      }
+      console.error("Error updating client rate:", error);
+      res.status(500).json({ message: "Failed to update client rate" });
+    }
+  });
+
+  app.delete("/api/client-rates/:id", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteClientRate(id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting client rate:", error);
+      res.status(500).json({ message: "Failed to delete client rate" });
+    }
+  });
+
+  // Get active rate for client and service
+  app.get("/api/client-rates/active/:clientId/:serviceType", requireAuth, async (req, res) => {
+    try {
+      const { clientId, serviceType } = req.params;
+      const { vehicleType } = req.query as { vehicleType?: string };
+      const rate = await storage.getActiveRateForClient(clientId, serviceType, vehicleType);
+      res.json(rate);
+    } catch (error) {
+      console.error("Error fetching active rate:", error);
+      res.status(500).json({ message: "Failed to fetch active rate" });
     }
   });
 

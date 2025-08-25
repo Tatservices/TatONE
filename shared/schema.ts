@@ -154,7 +154,26 @@ export const carRentals = pgTable("car_rentals", {
   updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
 });
 
-
+// Client Rate Management Schema - for client-specific rates with modification tracking
+export const clientRates = pgTable("client_rates", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  clientId: varchar("client_id").references(() => activeClients.id),
+  serviceType: text("service_type").notNull(), // Car Rental, Housekeeping, Security, etc.
+  vehicleType: text("vehicle_type"), // sedan, suv, hatchback - for car rentals only
+  baseRate: decimal("base_rate", { precision: 10, scale: 2 }).notNull(),
+  extraHourRate: decimal("extra_hour_rate", { precision: 10, scale: 2 }),
+  dayAllowanceRate: decimal("day_allowance_rate", { precision: 10, scale: 2 }),
+  nightAllowanceRate: decimal("night_allowance_rate", { precision: 10, scale: 2 }),
+  tollFees: decimal("toll_fees", { precision: 10, scale: 2 }),
+  parkingFees: decimal("parking_fees", { precision: 10, scale: 2 }),
+  gstPercentage: decimal("gst_percentage", { precision: 5, scale: 2 }).default("18.00"),
+  effectiveDate: timestamp("effective_date").notNull().default(sql`now()`),
+  lastModified: timestamp("last_modified").notNull().default(sql`now()`),
+  modifiedBy: text("modified_by"), // username who modified
+  isActive: boolean("is_active").default(true),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").notNull().default(sql`now()`),
+});
 
 // Relations
 export const enquiriesRelations = relations(enquiries, ({ one }) => ({
@@ -171,6 +190,14 @@ export const activeClientsRelations = relations(activeClients, ({ many, one }) =
   }),
   tickets: many(serviceTickets),
   clientBilling: many(clientBilling),
+  clientRates: many(clientRates),
+}));
+
+export const clientRatesRelations = relations(clientRates, ({ one }) => ({
+  client: one(activeClients, {
+    fields: [clientRates.clientId],
+    references: [activeClients.id],
+  }),
 }));
 
 export const serviceTicketsRelations = relations(serviceTickets, ({ one }) => ({
@@ -239,6 +266,12 @@ export const insertVendorBillingSchema = createInsertSchema(vendorBilling).omit(
   id: true,
   createdAt: true,
   updatedAt: true,
+});
+
+export const insertClientRateSchema = createInsertSchema(clientRates).omit({
+  id: true,
+  createdAt: true,
+  lastModified: true,
 });
 
 // Permission constants
@@ -337,6 +370,7 @@ export type InsertServiceTicket = z.infer<typeof insertServiceTicketSchema>;
 export type InsertCarRental = z.infer<typeof insertCarRentalSchema>;
 export type InsertClientBilling = z.infer<typeof insertClientBillingSchema>;
 export type InsertVendorBilling = z.infer<typeof insertVendorBillingSchema>;
+export type InsertClientRate = z.infer<typeof insertClientRateSchema>;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 
 export type User = typeof users.$inferSelect;
@@ -347,3 +381,4 @@ export type ServiceTicket = typeof serviceTickets.$inferSelect;
 export type CarRental = typeof carRentals.$inferSelect;
 export type ClientBilling = typeof clientBilling.$inferSelect;
 export type VendorBilling = typeof vendorBilling.$inferSelect;
+export type ClientRate = typeof clientRates.$inferSelect;

@@ -1,441 +1,239 @@
-import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { useToast } from "@/hooks/use-toast";
-import { Calculator, Plus, Edit, Trash2, Search, IndianRupee, Clock, Route } from "lucide-react";
+import React, { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Plus, Edit, Trash2, CalendarDays, User, Star } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { apiRequest } from '@/lib/queryClient';
+import type { SelectActiveClient, SelectClientRate, InsertClientRate } from '@shared/schema';
 
-const rateCardSchema = z.object({
-  name: z.string().min(1, "Rate card name is required"),
-  vehicleType: z.string().min(1, "Vehicle type is required"),
-  baseRate: z.number().min(0, "Base rate must be positive"),
-  perKmRate: z.number().min(0, "Per KM rate must be positive"),
-  perHourRate: z.number().min(0, "Per hour rate must be positive"),
-  minimumFare: z.number().min(0, "Minimum fare must be positive"),
-  waitingCharges: z.number().min(0, "Waiting charges must be positive"),
-  nightCharges: z.number().min(0, "Night charges percentage must be positive"),
-  peakHourMultiplier: z.number().min(1, "Peak hour multiplier must be at least 1"),
-  cancellationCharges: z.number().min(0, "Cancellation charges must be positive"),
-  status: z.enum(["active", "inactive"]),
+const rateFormSchema = z.object({
+  clientId: z.string().min(1, 'Client is required'),
+  serviceType: z.string().min(1, 'Service type is required'),
+  vehicleType: z.string().optional(),
+  baseRate: z.string().min(1, 'Base rate is required'),
+  extraHourRate: z.string().optional(),
+  dayAllowanceRate: z.string().optional(),
+  nightAllowanceRate: z.string().optional(),
+  tollFees: z.string().optional(),
+  parkingFees: z.string().optional(),
+  gstPercentage: z.string().default('18.00'),
+  effectiveDate: z.string().min(1, 'Effective date is required'),
+  isActive: z.boolean().default(true),
+  notes: z.string().optional(),
 });
 
-type RateCardFormData = z.infer<typeof rateCardSchema>;
-
-interface RateCard extends RateCardFormData {
-  id: string;
-  createdDate: string;
-  lastModified: string;
-}
+type RateFormData = z.infer<typeof rateFormSchema>;
 
 export default function RateManagement() {
-  const [searchQuery, setSearchQuery] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editingRateCard, setEditingRateCard] = useState<RateCard | null>(null);
-  const [currentTab, setCurrentTab] = useState("rate-cards");
+  const [editingRate, setEditingRate] = useState<SelectClientRate | null>(null);
   const { toast } = useToast();
+  const queryClient = useQueryClient();
 
-  // Mock data - replace with actual API
-  const rateCards: RateCard[] = [
-    {
-      id: "1",
-      name: "Standard Hatchback Rates",
-      vehicleType: "Hatchback",
-      baseRate: 50,
-      perKmRate: 10,
-      perHourRate: 150,
-      minimumFare: 100,
-      waitingCharges: 2,
-      nightCharges: 25,
-      peakHourMultiplier: 1.5,
-      cancellationCharges: 50,
-      status: "active",
-      createdDate: "2024-01-15",
-      lastModified: "2024-01-20"
-    },
-    {
-      id: "2",
-      name: "Premium Sedan Rates",
-      vehicleType: "Sedan",
-      baseRate: 80,
-      perKmRate: 15,
-      perHourRate: 200,
-      minimumFare: 150,
-      waitingCharges: 3,
-      nightCharges: 30,
-      peakHourMultiplier: 1.8,
-      cancellationCharges: 75,
-      status: "active",
-      createdDate: "2024-01-10",
-      lastModified: "2024-01-25"
-    },
-    {
-      id: "3",
-      name: "SUV Premium Rates",
-      vehicleType: "SUV",
-      baseRate: 120,
-      perKmRate: 20,
-      perHourRate: 300,
-      minimumFare: 200,
-      waitingCharges: 5,
-      nightCharges: 35,
-      peakHourMultiplier: 2.0,
-      cancellationCharges: 100,
-      status: "active",
-      createdDate: "2024-02-01",
-      lastModified: "2024-02-05"
-    }
-  ];
-
-  const form = useForm<RateCardFormData>({
-    resolver: zodResolver(rateCardSchema),
+  const form = useForm<RateFormData>({
+    resolver: zodResolver(rateFormSchema),
     defaultValues: {
-      name: "",
-      vehicleType: "",
-      baseRate: 0,
-      perKmRate: 0,
-      perHourRate: 0,
-      minimumFare: 0,
-      waitingCharges: 0,
-      nightCharges: 0,
-      peakHourMultiplier: 1,
-      cancellationCharges: 0,
-      status: "active",
+      serviceType: 'Car Rental',
+      gstPercentage: '18.00',
+      effectiveDate: new Date().toISOString().split('T')[0],
+      isActive: true,
     },
   });
 
-  const handleEdit = (rateCard: RateCard) => {
-    setEditingRateCard(rateCard);
-    form.reset({
-      name: rateCard.name,
-      vehicleType: rateCard.vehicleType,
-      baseRate: rateCard.baseRate,
-      perKmRate: rateCard.perKmRate,
-      perHourRate: rateCard.perHourRate,
-      minimumFare: rateCard.minimumFare,
-      waitingCharges: rateCard.waitingCharges,
-      nightCharges: rateCard.nightCharges,
-      peakHourMultiplier: rateCard.peakHourMultiplier,
-      cancellationCharges: rateCard.cancellationCharges,
-      status: rateCard.status,
-    });
-    setIsDialogOpen(true);
-  };
-
-  const handleAddNew = () => {
-    setEditingRateCard(null);
-    form.reset();
-    setIsDialogOpen(true);
-  };
-
-  const onSubmit = (data: RateCardFormData) => {
-    console.log("Rate card data:", data);
-    toast({
-      title: "Success",
-      description: `Rate card ${editingRateCard ? 'updated' : 'created'} successfully`,
-    });
-    setIsDialogOpen(false);
-  };
-
-  const getStatusBadgeColor = (status: string) => {
-    switch (status) {
-      case "active": return "bg-green-100 text-green-800 border-green-200";
-      case "inactive": return "bg-gray-100 text-gray-800 border-gray-200";
-      default: return "bg-gray-100 text-gray-800 border-gray-200";
-    }
-  };
-
-  const [fareDetails, setFareDetails] = useState({
-    distance: 10,
-    duration: 60,
-    vehicleType: "Hatchback",
-    isNightTime: false,
-    isPeakHour: false,
-    waitingTime: 0
+  // Fetch active clients
+  const { data: activeClients } = useQuery<SelectActiveClient[]>({
+    queryKey: ['/api/active-clients'],
   });
 
-  const calculateFare = () => {
-    const rateCard = rateCards.find(r => r.vehicleType === fareDetails.vehicleType);
-    if (!rateCard) return 0;
+  // Fetch client rates
+  const { data: clientRates, isLoading } = useQuery<SelectClientRate[]>({
+    queryKey: ['/api/client-rates'],
+  });
 
-    let totalFare = rateCard.baseRate;
-    totalFare += fareDetails.distance * rateCard.perKmRate;
-    totalFare += (fareDetails.duration / 60) * rateCard.perHourRate;
-    
-    if (fareDetails.waitingTime > 0) {
-      totalFare += fareDetails.waitingTime * rateCard.waitingCharges;
+  // Create rate mutation
+  const createRateMutation = useMutation({
+    mutationFn: (data: InsertClientRate) => apiRequest('/api/client-rates', { 
+      method: 'POST', 
+      body: JSON.stringify(data) 
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/client-rates'] });
+      setIsDialogOpen(false);
+      form.reset({
+        serviceType: 'Car Rental',
+        gstPercentage: '18.00',
+        effectiveDate: new Date().toISOString().split('T')[0],
+        isActive: true,
+      });
+      toast({ title: 'Success', description: 'Rate card created successfully' });
+    },
+    onError: () => {
+      toast({ title: 'Error', description: 'Failed to create rate card', variant: 'destructive' });
+    },
+  });
+
+  // Update rate mutation
+  const updateRateMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: Partial<InsertClientRate> }) => 
+      apiRequest(`/api/client-rates/${id}`, { 
+        method: 'PUT', 
+        body: JSON.stringify(data) 
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/client-rates'] });
+      setIsDialogOpen(false);
+      setEditingRate(null);
+      form.reset({
+        serviceType: 'Car Rental',
+        gstPercentage: '18.00',
+        effectiveDate: new Date().toISOString().split('T')[0],
+        isActive: true,
+      });
+      toast({ title: 'Success', description: 'Rate card updated successfully' });
+    },
+    onError: () => {
+      toast({ title: 'Error', description: 'Failed to update rate card', variant: 'destructive' });
+    },
+  });
+
+  // Delete rate mutation
+  const deleteRateMutation = useMutation({
+    mutationFn: (id: string) => apiRequest(`/api/client-rates/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/client-rates'] });
+      toast({ title: 'Success', description: 'Rate card deleted successfully' });
+    },
+    onError: () => {
+      toast({ title: 'Error', description: 'Failed to delete rate card', variant: 'destructive' });
+    },
+  });
+
+  const onSubmit = (data: RateFormData) => {
+    const rateData: InsertClientRate = {
+      clientId: data.clientId,
+      serviceType: data.serviceType,
+      vehicleType: data.vehicleType || null,
+      baseRate: data.baseRate,
+      extraHourRate: data.extraHourRate || null,
+      dayAllowanceRate: data.dayAllowanceRate || null,
+      nightAllowanceRate: data.nightAllowanceRate || null,
+      tollFees: data.tollFees || null,
+      parkingFees: data.parkingFees || null,
+      gstPercentage: data.gstPercentage,
+      effectiveDate: data.effectiveDate,
+      isActive: data.isActive,
+      notes: data.notes || null,
+    };
+
+    if (editingRate) {
+      updateRateMutation.mutate({ id: editingRate.id, data: rateData });
+    } else {
+      createRateMutation.mutate(rateData);
     }
-    
-    if (fareDetails.isNightTime) {
-      totalFare += (totalFare * rateCard.nightCharges) / 100;
+  };
+
+  const handleEdit = (rate: SelectClientRate) => {
+    setEditingRate(rate);
+    form.reset({
+      clientId: rate.clientId || '',
+      serviceType: rate.serviceType,
+      vehicleType: rate.vehicleType || '',
+      baseRate: rate.baseRate || '',
+      extraHourRate: rate.extraHourRate || '',
+      dayAllowanceRate: rate.dayAllowanceRate || '',
+      nightAllowanceRate: rate.nightAllowanceRate || '',
+      tollFees: rate.tollFees || '',
+      parkingFees: rate.parkingFees || '',
+      gstPercentage: rate.gstPercentage || '18.00',
+      effectiveDate: rate.effectiveDate ? new Date(rate.effectiveDate).toISOString().split('T')[0] : '',
+      isActive: rate.isActive || true,
+      notes: rate.notes || '',
+    });
+    setIsDialogOpen(true);
+  };
+
+  const handleDelete = (id: string) => {
+    if (confirm('Are you sure you want to delete this rate card?')) {
+      deleteRateMutation.mutate(id);
     }
-    
-    if (fareDetails.isPeakHour) {
-      totalFare *= rateCard.peakHourMultiplier;
-    }
-    
-    return Math.max(totalFare, rateCard.minimumFare);
+  };
+
+  const getClientName = (clientId: string) => {
+    const client = activeClients?.find(c => c.id === clientId);
+    return client?.companyName || 'Unknown Client';
+  };
+
+  const formatCurrency = (amount: string | null) => {
+    if (!amount) return '₹0.00';
+    return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(parseFloat(amount));
   };
 
   return (
     <div className="space-y-6">
-      <Tabs value={currentTab} onValueChange={setCurrentTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-2 bg-gray-100">
-          <TabsTrigger value="rate-cards" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white">
-            Rate Cards
-          </TabsTrigger>
-          <TabsTrigger value="calculator" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white">
-            Fare Calculator
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="rate-cards" className="space-y-6">
-          {/* Action Bar */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
-              <div className="relative">
-                <Search className="h-4 w-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-                <Input
-                  type="text"
-                  placeholder="Search rate cards..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10 w-64"
-                />
-              </div>
-            </div>
-
-            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-              <DialogTrigger asChild>
-                <Button onClick={handleAddNew} className="bg-blue-600 hover:bg-blue-700">
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Rate Card
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-                <DialogHeader>
-                  <DialogTitle>
-                    {editingRateCard ? 'Edit Rate Card' : 'Create New Rate Card'}
-                  </DialogTitle>
-                </DialogHeader>
-                <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="name"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Rate Card Name</FormLabel>
-                            <FormControl>
-                              <Input placeholder="e.g., Standard Hatchback Rates" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={form.control}
-                        name="vehicleType"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Vehicle Type</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                              <FormControl>
-                                <SelectTrigger>
-                                  <SelectValue placeholder="Select vehicle type" />
-                                </SelectTrigger>
-                              </FormControl>
-                              <SelectContent>
-                                <SelectItem value="Hatchback">Hatchback</SelectItem>
-                                <SelectItem value="Sedan">Sedan</SelectItem>
-                                <SelectItem value="SUV">SUV</SelectItem>
-                                <SelectItem value="Luxury">Luxury</SelectItem>
-                              </SelectContent>
-                            </Select>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="baseRate"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Base Rate (₹)</FormLabel>
-                            <FormControl>
-                              <Input 
-                                type="number" 
-                                placeholder="50" 
-                                {...field} 
-                                onChange={e => field.onChange(parseFloat(e.target.value))} 
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={form.control}
-                        name="perKmRate"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Per KM Rate (₹)</FormLabel>
-                            <FormControl>
-                              <Input 
-                                type="number" 
-                                placeholder="10" 
-                                {...field} 
-                                onChange={e => field.onChange(parseFloat(e.target.value))} 
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={form.control}
-                        name="perHourRate"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Per Hour Rate (₹)</FormLabel>
-                            <FormControl>
-                              <Input 
-                                type="number" 
-                                placeholder="150" 
-                                {...field} 
-                                onChange={e => field.onChange(parseFloat(e.target.value))} 
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="minimumFare"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Minimum Fare (₹)</FormLabel>
-                            <FormControl>
-                              <Input 
-                                type="number" 
-                                placeholder="100" 
-                                {...field} 
-                                onChange={e => field.onChange(parseFloat(e.target.value))} 
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={form.control}
-                        name="waitingCharges"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Waiting Charges (₹/min)</FormLabel>
-                            <FormControl>
-                              <Input 
-                                type="number" 
-                                placeholder="2" 
-                                {...field} 
-                                onChange={e => field.onChange(parseFloat(e.target.value))} 
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="nightCharges"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Night Charges (%)</FormLabel>
-                            <FormControl>
-                              <Input 
-                                type="number" 
-                                placeholder="25" 
-                                {...field} 
-                                onChange={e => field.onChange(parseFloat(e.target.value))} 
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={form.control}
-                        name="peakHourMultiplier"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Peak Hour Multiplier</FormLabel>
-                            <FormControl>
-                              <Input 
-                                type="number" 
-                                step="0.1"
-                                placeholder="1.5" 
-                                {...field} 
-                                onChange={e => field.onChange(parseFloat(e.target.value))} 
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={form.control}
-                        name="cancellationCharges"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Cancellation Charges (₹)</FormLabel>
-                            <FormControl>
-                              <Input 
-                                type="number" 
-                                placeholder="50" 
-                                {...field} 
-                                onChange={e => field.onChange(parseFloat(e.target.value))} 
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-
+      {/* Header */}
+      <div className="bg-gradient-to-r from-blue-600 to-blue-500 text-white p-6 rounded-2xl shadow-lg">
+        <div className="flex justify-between items-center">
+          <div>
+            <h1 className="text-2xl font-bold">Rate Management System</h1>
+            <p className="text-sm opacity-90">Manage client-specific service rates with modification tracking</p>
+          </div>
+          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+            <DialogTrigger asChild>
+              <Button 
+                className="bg-white text-blue-600 hover:bg-blue-50"
+                onClick={() => {
+                  setEditingRate(null);
+                  form.reset({
+                    serviceType: 'Car Rental',
+                    gstPercentage: '18.00',
+                    effectiveDate: new Date().toISOString().split('T')[0],
+                    isActive: true,
+                  });
+                }}
+                data-testid="button-add-rate"
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Add New Service Rate Card
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>
+                  {editingRate ? 'Edit Service Rate Card' : 'Add New Service Rate Card'}
+                </DialogTitle>
+              </DialogHeader>
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Client Selection */}
                     <FormField
                       control={form.control}
-                      name="status"
+                      name="clientId"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Status</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormLabel>Company Name *</FormLabel>
+                          <Select value={field.value} onValueChange={field.onChange}>
                             <FormControl>
                               <SelectTrigger>
-                                <SelectValue placeholder="Select status" />
+                                <SelectValue placeholder="Select company..." />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="active">Active</SelectItem>
-                              <SelectItem value="inactive">Inactive</SelectItem>
+                              {activeClients?.map(client => (
+                                <SelectItem key={client.id} value={client.id}>
+                                  {client.companyName}
+                                </SelectItem>
+                              ))}
                             </SelectContent>
                           </Select>
                           <FormMessage />
@@ -443,233 +241,349 @@ export default function RateManagement() {
                       )}
                     />
 
-                    <div className="flex justify-end space-x-2 pt-4">
-                      <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
-                        Cancel
-                      </Button>
-                      <Button type="submit" className="bg-blue-600 hover:bg-blue-700">
-                        {editingRateCard ? 'Update Rate Card' : 'Create Rate Card'}
-                      </Button>
+                    {/* Effective Date */}
+                    <FormField
+                      control={form.control}
+                      name="effectiveDate"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Effective Date *</FormLabel>
+                          <FormControl>
+                            <Input type="date" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  {/* Service Type Grid */}
+                  <div className="bg-gray-50 p-4 rounded-lg">
+                    <h3 className="font-semibold mb-4 flex items-center gap-2">
+                      <span className="bg-blue-600 text-white px-2 py-1 rounded text-xs">SERVICE TYPE</span>
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="serviceType"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Service Type *</FormLabel>
+                            <Select value={field.value} onValueChange={field.onChange}>
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value="Car Rental">Car Rental</SelectItem>
+                                <SelectItem value="Housekeeping">Housekeeping</SelectItem>
+                                <SelectItem value="Security">Security</SelectItem>
+                                <SelectItem value="Maintenance">Maintenance</SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="vehicleType"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Vehicle Type (Car Rental only)</FormLabel>
+                            <Select value={field.value} onValueChange={field.onChange} disabled={form.watch('serviceType') !== 'Car Rental'}>
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select vehicle type..." />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value="sedan">Sedan</SelectItem>
+                                <SelectItem value="suv">SUV</SelectItem>
+                                <SelectItem value="hatchback">Hatchback</SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
                     </div>
-                  </form>
-                </Form>
-              </DialogContent>
-            </Dialog>
-          </div>
-
-          {/* Rate Cards Table */}
-          <Card>
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Rate Card Details</TableHead>
-                    <TableHead>Base Rates</TableHead>
-                    <TableHead>Additional Charges</TableHead>
-                    <TableHead>Special Rates</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {rateCards.map((rateCard) => (
-                    <TableRow key={rateCard.id}>
-                      <TableCell>
-                        <div>
-                          <div className="font-medium text-gray-900">{rateCard.name}</div>
-                          <div className="text-sm text-gray-500">{rateCard.vehicleType}</div>
-                          <div className="text-xs text-gray-400">
-                            Modified: {new Date(rateCard.lastModified).toLocaleDateString()}
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="space-y-1">
-                          <div className="text-sm">Base: ₹{rateCard.baseRate}</div>
-                          <div className="text-sm">₹{rateCard.perKmRate}/km</div>
-                          <div className="text-sm">₹{rateCard.perHourRate}/hr</div>
-                          <div className="text-xs text-gray-500">Min: ₹{rateCard.minimumFare}</div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="space-y-1">
-                          <div className="text-sm">Waiting: ₹{rateCard.waitingCharges}/min</div>
-                          <div className="text-sm">Cancel: ₹{rateCard.cancellationCharges}</div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="space-y-1">
-                          <div className="text-sm">Night: +{rateCard.nightCharges}%</div>
-                          <div className="text-sm">Peak: x{rateCard.peakHourMultiplier}</div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge className={getStatusBadgeColor(rateCard.status)}>
-                          {rateCard.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center space-x-2">
-                          <Button 
-                            size="sm" 
-                            variant="outline" 
-                            onClick={() => handleEdit(rateCard)}
-                          >
-                            <Edit className="h-3 w-3" />
-                          </Button>
-                          <Button size="sm" variant="outline">
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="calculator" className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Calculator Input */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Calculator className="h-5 w-5" />
-                  Fare Calculator
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-sm font-medium mb-1 block">Distance (KM)</label>
-                    <Input 
-                      type="number" 
-                      value={fareDetails.distance}
-                      onChange={(e) => setFareDetails({...fareDetails, distance: parseFloat(e.target.value) || 0})}
-                      placeholder="10"
-                    />
                   </div>
-                  <div>
-                    <label className="text-sm font-medium mb-1 block">Duration (Minutes)</label>
-                    <Input 
-                      type="number" 
-                      value={fareDetails.duration}
-                      onChange={(e) => setFareDetails({...fareDetails, duration: parseFloat(e.target.value) || 0})}
-                      placeholder="60"
-                    />
+
+                  {/* Rates Grid - Matching TATGO style */}
+                  <div className="bg-gray-50 p-4 rounded-lg">
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 text-center">
+                      <div className="bg-blue-600 text-white p-2 rounded font-semibold text-xs">EXTRA HRS</div>
+                      <div className="bg-blue-600 text-white p-2 rounded font-semibold text-xs">DA - DAY</div>
+                      <div className="bg-blue-600 text-white p-2 rounded font-semibold text-xs">DA - NIGHT</div>
+                      <div className="bg-blue-600 text-white p-2 rounded font-semibold text-xs">TOLL FEES</div>
+                      <div className="bg-blue-600 text-white p-2 rounded font-semibold text-xs">PARKING FEES</div>
+                      <div className="bg-blue-600 text-white p-2 rounded font-semibold text-xs">GST %</div>
+
+                      <FormField
+                        control={form.control}
+                        name="extraHourRate"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <Input {...field} placeholder="₹ Per Hr" className="text-center" />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="dayAllowanceRate"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <Input {...field} placeholder="₹ Per Day" className="text-center" />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="nightAllowanceRate"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <Input {...field} placeholder="₹ Per Night" className="text-center" />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="tollFees"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <Input {...field} placeholder="₹ Amount" className="text-center" />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="parkingFees"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <Input {...field} placeholder="₹ Amount" className="text-center" />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="gstPercentage"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <Input {...field} placeholder="18%" className="text-center" />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+                    </div>
                   </div>
-                </div>
 
-                <div>
-                  <label className="text-sm font-medium mb-1 block">Vehicle Type</label>
-                  <Select 
-                    value={fareDetails.vehicleType} 
-                    onValueChange={(value) => setFareDetails({...fareDetails, vehicleType: value})}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Hatchback">Hatchback</SelectItem>
-                      <SelectItem value="Sedan">Sedan</SelectItem>
-                      <SelectItem value="SUV">SUV</SelectItem>
-                      <SelectItem value="Luxury">Luxury</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <label className="text-sm font-medium mb-1 block">Waiting Time (Minutes)</label>
-                  <Input 
-                    type="number" 
-                    value={fareDetails.waitingTime}
-                    onChange={(e) => setFareDetails({...fareDetails, waitingTime: parseFloat(e.target.value) || 0})}
-                    placeholder="0"
+                  {/* Base Rate */}
+                  <FormField
+                    control={form.control}
+                    name="baseRate"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Base Rate *</FormLabel>
+                        <FormControl>
+                          <Input {...field} placeholder="Enter base rate" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
                   />
-                </div>
 
-                <div className="flex items-center space-x-4">
-                  <label className="flex items-center space-x-2">
-                    <input 
-                      type="checkbox" 
-                      checked={fareDetails.isNightTime}
-                      onChange={(e) => setFareDetails({...fareDetails, isNightTime: e.target.checked})}
-                      className="rounded"
+                  {/* Notes and Active Status */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="notes"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Notes</FormLabel>
+                          <FormControl>
+                            <Textarea {...field} placeholder="Additional notes..." rows={3} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
                     />
-                    <span className="text-sm">Night Time</span>
-                  </label>
-                  <label className="flex items-center space-x-2">
-                    <input 
-                      type="checkbox" 
-                      checked={fareDetails.isPeakHour}
-                      onChange={(e) => setFareDetails({...fareDetails, isPeakHour: e.target.checked})}
-                      className="rounded"
-                    />
-                    <span className="text-sm">Peak Hour</span>
-                  </label>
-                </div>
-              </CardContent>
-            </Card>
 
-            {/* Calculator Result */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <IndianRupee className="h-5 w-5" />
-                  Fare Breakdown
-                </CardTitle>
+                    <FormField
+                      control={form.control}
+                      name="isActive"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-col justify-center">
+                          <FormLabel>Active Status</FormLabel>
+                          <FormControl>
+                            <div className="flex items-center space-x-2">
+                              <Switch
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                              />
+                              <span className="text-sm text-gray-600">
+                                {field.value ? 'Active' : 'Inactive'}
+                              </span>
+                            </div>
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  {/* Form Actions */}
+                  <div className="flex gap-4 justify-end pt-4 border-t">
+                    <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
+                      Cancel
+                    </Button>
+                    <Button 
+                      type="submit" 
+                      className="bg-blue-600 hover:bg-blue-700"
+                      disabled={createRateMutation.isPending || updateRateMutation.isPending}
+                    >
+                      {editingRate ? 'Update Rate Card' : 'Save Rate Card'}
+                    </Button>
+                  </div>
+                </form>
+              </Form>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </div>
+
+      {/* Rate Cards List */}
+      <div className="space-y-4">
+        {isLoading ? (
+          <div className="text-center py-8">Loading rate cards...</div>
+        ) : clientRates && clientRates.length > 0 ? (
+          clientRates.map((rate) => (
+            <Card key={rate.id} className="shadow-md hover:shadow-lg transition-shadow">
+              <CardHeader className="bg-gradient-to-r from-gray-50 to-gray-100 border-b">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <CardTitle className="text-lg font-semibold text-blue-900 flex items-center gap-2">
+                      <Star className="h-5 w-5 text-blue-600" />
+                      {getClientName(rate.clientId!)} - {rate.serviceType}
+                      {rate.vehicleType && ` (${rate.vehicleType})`}
+                    </CardTitle>
+                    <div className="flex items-center gap-4 text-sm text-gray-600 mt-2">
+                      <span className="flex items-center gap-1">
+                        <CalendarDays className="h-4 w-4" />
+                        Effective: {new Date(rate.effectiveDate!).toLocaleDateString()}
+                      </span>
+                      {rate.lastModified && (
+                        <span className="flex items-center gap-1">
+                          <CalendarDays className="h-4 w-4" />
+                          Modified: {new Date(rate.lastModified).toLocaleDateString()}
+                        </span>
+                      )}
+                      {rate.modifiedBy && (
+                        <span className="flex items-center gap-1">
+                          <User className="h-4 w-4" />
+                          By: {rate.modifiedBy}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className={`px-2 py-1 rounded text-xs font-medium ${
+                      rate.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                    }`}>
+                      {rate.isActive ? 'Active' : 'Inactive'}
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleEdit(rate)}
+                    >
+                      <Edit className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleDelete(rate.id)}
+                      className="text-red-600 hover:text-red-800"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
               </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div className="bg-blue-50 p-4 rounded-lg">
-                    <div className="text-center">
-                      <div className="text-3xl font-bold text-blue-600">
-                        ₹{calculateFare().toFixed(2)}
-                      </div>
-                      <div className="text-sm text-gray-600">Total Fare</div>
+              <CardContent className="pt-4">
+                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 text-sm">
+                  <div className="bg-blue-50 p-3 rounded">
+                    <div className="font-medium text-blue-900">Base Rate</div>
+                    <div className="text-lg font-bold text-blue-600">
+                      {formatCurrency(rate.baseRate)}
                     </div>
                   </div>
-
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span>Base Rate</span>
-                      <span>₹{rateCards.find(r => r.vehicleType === fareDetails.vehicleType)?.baseRate || 0}</span>
+                  <div className="bg-gray-50 p-3 rounded">
+                    <div className="font-medium text-gray-700">Extra Hr</div>
+                    <div className="font-semibold">
+                      {formatCurrency(rate.extraHourRate)}
                     </div>
-                    <div className="flex justify-between text-sm">
-                      <span>Distance ({fareDetails.distance} km)</span>
-                      <span>₹{(fareDetails.distance * (rateCards.find(r => r.vehicleType === fareDetails.vehicleType)?.perKmRate || 0)).toFixed(2)}</span>
+                  </div>
+                  <div className="bg-gray-50 p-3 rounded">
+                    <div className="font-medium text-gray-700">DA Day</div>
+                    <div className="font-semibold">
+                      {formatCurrency(rate.dayAllowanceRate)}
                     </div>
-                    <div className="flex justify-between text-sm">
-                      <span>Duration ({fareDetails.duration} min)</span>
-                      <span>₹{((fareDetails.duration / 60) * (rateCards.find(r => r.vehicleType === fareDetails.vehicleType)?.perHourRate || 0)).toFixed(2)}</span>
+                  </div>
+                  <div className="bg-gray-50 p-3 rounded">
+                    <div className="font-medium text-gray-700">DA Night</div>
+                    <div className="font-semibold">
+                      {formatCurrency(rate.nightAllowanceRate)}
                     </div>
-                    {fareDetails.waitingTime > 0 && (
-                      <div className="flex justify-between text-sm">
-                        <span>Waiting ({fareDetails.waitingTime} min)</span>
-                        <span>₹{(fareDetails.waitingTime * (rateCards.find(r => r.vehicleType === fareDetails.vehicleType)?.waitingCharges || 0)).toFixed(2)}</span>
-                      </div>
-                    )}
-                    {fareDetails.isNightTime && (
-                      <div className="flex justify-between text-sm text-orange-600">
-                        <span>Night Charges</span>
-                        <span>+{rateCards.find(r => r.vehicleType === fareDetails.vehicleType)?.nightCharges || 0}%</span>
-                      </div>
-                    )}
-                    {fareDetails.isPeakHour && (
-                      <div className="flex justify-between text-sm text-red-600">
-                        <span>Peak Hour</span>
-                        <span>x{rateCards.find(r => r.vehicleType === fareDetails.vehicleType)?.peakHourMultiplier || 1}</span>
-                      </div>
-                    )}
+                  </div>
+                  <div className="bg-gray-50 p-3 rounded">
+                    <div className="font-medium text-gray-700">Toll</div>
+                    <div className="font-semibold">
+                      {formatCurrency(rate.tollFees)}
+                    </div>
+                  </div>
+                  <div className="bg-gray-50 p-3 rounded">
+                    <div className="font-medium text-gray-700">GST</div>
+                    <div className="font-semibold">
+                      {rate.gstPercentage}%
+                    </div>
                   </div>
                 </div>
+                {rate.notes && (
+                  <div className="mt-4 p-3 bg-yellow-50 border-l-4 border-yellow-200">
+                    <div className="text-sm text-yellow-800">{rate.notes}</div>
+                  </div>
+                )}
               </CardContent>
             </Card>
-          </div>
-        </TabsContent>
-      </Tabs>
+          ))
+        ) : (
+          <Card className="p-8">
+            <div className="text-center text-gray-500">
+              <div className="text-4xl mb-4">📋</div>
+              <div className="text-lg font-medium mb-2">No rate cards found</div>
+              <div className="text-sm">Click "Add New Service Rate Card" to create your first rate card</div>
+            </div>
+          </Card>
+        )}
+      </div>
     </div>
   );
 }

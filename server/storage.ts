@@ -7,7 +7,8 @@ import {
   type CarRental, type InsertCarRental,
   type ClientBilling, type InsertClientBilling,
   type VendorBilling, type InsertVendorBilling,
-  users, enquiries, servicePartners, activeClients, serviceTickets, carRentals, clientBilling, vendorBilling
+  type ClientRate, type InsertClientRate,
+  users, enquiries, servicePartners, activeClients, serviceTickets, carRentals, clientBilling, vendorBilling, clientRates
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, asc, ilike, or, and, sql } from "drizzle-orm";
@@ -70,6 +71,15 @@ export interface IStorage {
   getVendorBilling(): Promise<VendorBilling[]>;
   createVendorBilling(billing: InsertVendorBilling): Promise<VendorBilling>;
   updateVendorBilling(id: string, billing: Partial<InsertVendorBilling>): Promise<VendorBilling>;
+
+  // Client Rates
+  getClientRates(): Promise<ClientRate[]>;
+  getClientRatesByClient(clientId: string): Promise<ClientRate[]>;
+  getClientRate(id: string): Promise<ClientRate | undefined>;
+  createClientRate(rate: InsertClientRate): Promise<ClientRate>;
+  updateClientRate(id: string, rate: Partial<InsertClientRate>, modifiedBy?: string): Promise<ClientRate>;
+  deleteClientRate(id: string): Promise<void>;
+  getActiveRateForClient(clientId: string, serviceType: string, vehicleType?: string): Promise<ClientRate | undefined>;
 
   // Dashboard Stats
   getDashboardStats(): Promise<{
@@ -397,6 +407,60 @@ export class DatabaseStorage implements IStorage {
       .where(eq(vendorBilling.id, id))
       .returning();
     return updatedBilling;
+  }
+
+  // Client Rates
+  async getClientRates(): Promise<ClientRate[]> {
+    return await db.select().from(clientRates).orderBy(desc(clientRates.lastModified));
+  }
+
+  async getClientRatesByClient(clientId: string): Promise<ClientRate[]> {
+    return await db.select().from(clientRates).where(eq(clientRates.clientId, clientId)).orderBy(desc(clientRates.lastModified));
+  }
+
+  async getClientRate(id: string): Promise<ClientRate | undefined> {
+    const result = await db.select().from(clientRates).where(eq(clientRates.id, id));
+    return result[0];
+  }
+
+  async createClientRate(rate: InsertClientRate): Promise<ClientRate> {
+    const result = await db.insert(clientRates).values(rate).returning();
+    return result[0];
+  }
+
+  async updateClientRate(id: string, rate: Partial<InsertClientRate>, modifiedBy?: string): Promise<ClientRate> {
+    const updateData = { 
+      ...rate, 
+      lastModified: sql`now()`,
+      ...(modifiedBy && { modifiedBy })
+    };
+    const result = await db.update(clientRates).set(updateData).where(eq(clientRates.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteClientRate(id: string): Promise<void> {
+    await db.delete(clientRates).where(eq(clientRates.id, id));
+  }
+
+  async getActiveRateForClient(clientId: string, serviceType: string, vehicleType?: string): Promise<ClientRate | undefined> {
+    let query = db.select().from(clientRates)
+      .where(and(
+        eq(clientRates.clientId, clientId),
+        eq(clientRates.serviceType, serviceType),
+        eq(clientRates.isActive, true)
+      ));
+    
+    if (vehicleType) {
+      query = query.where(and(
+        eq(clientRates.clientId, clientId),
+        eq(clientRates.serviceType, serviceType),
+        eq(clientRates.vehicleType, vehicleType),
+        eq(clientRates.isActive, true)
+      ));
+    }
+    
+    const result = await query.orderBy(desc(clientRates.effectiveDate));
+    return result[0];
   }
 
   // Dashboard Stats

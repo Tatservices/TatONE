@@ -172,7 +172,25 @@ export default function Dashboard() {
     const fetchDashboard = async () => {
       try {
         setApiError(null);
-        const res = await fetch("/api/dashboard", { headers: { "accept": "application/json" } });
+        
+        // Get auth token from localStorage
+        const token = localStorage.getItem("tat_access_token");
+        const headers: Record<string, string> = { "accept": "application/json" };
+        if (token) {
+          headers["Authorization"] = `Bearer ${token}`;
+        }
+        
+        const res = await fetch("/api/dashboard", { 
+          headers,
+          credentials: "include"
+        });
+        
+        if (res.status === 401) {
+          setApiError("Authentication required - please log in");
+          setLoading(false);
+          return;
+        }
+        
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data: DashboardApi = await res.json();
 

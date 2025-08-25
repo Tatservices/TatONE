@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Car, Users, Building2, Calculator, Plus, Search, Edit, Trash2, Phone, MapPin, Star, Calendar } from "lucide-react";
 import RentalForm from "./rental-form";
 import RentalList from "./rental-list";
+import RateManagement from "./rate-management";
 import { CarRental } from "@shared/schema";
 
 interface CarRentalsManagementProps {
@@ -189,7 +190,7 @@ export default function CarRentalsManagement({ activeTab = "bookings" }: CarRent
             </TabsContent>
 
             <TabsContent value="rates" className="m-0 p-6">
-              <RateManagementTab />
+              <RateManagement />
             </TabsContent>
           </Tabs>
         </CardContent>

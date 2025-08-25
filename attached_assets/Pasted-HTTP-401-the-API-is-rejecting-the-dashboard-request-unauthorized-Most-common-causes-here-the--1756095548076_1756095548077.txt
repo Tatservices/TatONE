@@ -1,0 +1,172 @@
+HTTP 401 = the API is rejecting the dashboard request (unauthorized).
+Most common causes here:
+
+the UI calls GET /api/dashboard without a token/cookie
+
+the API lives on a different origin (your *.spock.replit.dev app) and isn’t getting cookies (credentials: 'include') or an Authorization: Bearer … header
+
+wrong base URL (calling the UI’s origin instead of your backend)
+
+Below is a drop-in fix that makes the dashboard:
+
+read a token from localStorage (or use cookies),
+
+send it on every call (and include credentials for cookie-based auth),
+
+stop polling on 401 and show a clear “Unauthorized” + Sign-in/Retry,
+
+let you point to the correct API with an env var.
+
+What to change in your canvas file (Business Dashboard Ui)
+1) Add config + helpers near the imports
+// ---- API CONFIG ----
+const API_BASE =
+  (import.meta as any).env?.VITE_API_BASE?.replace(/\/$/, "") || ""; // e.g. https://your-backend.replit.app
+const DASHBOARD_URL = `${API_BASE}/api/dashboard`;
+
+const getAuthHeaders = () => {
+  // adjust the key if you store your token differently
+  const token = localStorage.getItem("tat_access_token");
+  return token ? { Authorization: `Bearer ${token}` } : {};
+};
+
+2) Add a small “stop polling” helper
+
+Put this just above fetchDashboard:
+
+const stopPolling = () => {
+  if (pollRef.current) {
+    clearInterval(pollRef.current);
+    pollRef.current = null;
+  }
+};
+
+3) Replace your fetchDashboard with this version
+const fetchDashboard = async () => {
+  try {
+    setApiError(null);
+
+    const res = await fetch(DASHBOARD_URL, {
+      headers: { accept: "application/json", ...getAuthHeaders() },
+      credentials: "include",  // send cookies if your API uses session auth
+      mode: "cors",
+    });
+
+    if (res.status === 401) {
+      // Unauthorized: stop polling to avoid spamming the API
+      stopPolling();
+      setApiError("HTTP 401 (Unauthorized)");
+      setLoading(false);
+      return;
+    }
+
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    const data: DashboardApi = await res.json();
+
+    // Workflow
+    if (data.workflow?.steps?.length) {
+      setWorkflowSteps(
+        computeWorkflow(
+          data.workflow.steps,
+          Math.max(0, data.workflow.current_index ?? 0)
+        )
+      );
+    }
+
+    // Metrics
+    if (data.metrics) {
+      setMetrics((prev) => ({
+        ...prev,
+        total_enquiries: data.metrics.total_enquiries ?? prev.total_enquiries,
+        active_clients: data.metrics.active_clients ?? prev.active_clients,
+        service_partners: data.metrics.service_partners ?? prev.service_partners,
+        open_tickets: data.metrics.open_tickets ?? prev.open_tickets,
+        monthly_revenue: data.metrics.monthly_revenue ?? prev.monthly_revenue,
+        profit_margin: data.metrics.profit_margin ?? prev.profit_margin,
+        active_revenue: data.metrics.active_revenue ?? prev.active_revenue,
+      }));
+    }
+
+    // Activities
+    if (data.activities?.length) setActivities(data.activities);
+  } catch (e: any) {
+    setApiError(e?.message || "Failed to load data");
+  } finally {
+    setLoading(false);
+  }
+};
+
+4) Improve the workflow card header to show actions on 401
+
+Find the header area that renders apiError and replace it with:
+
+<div className="flex items-center justify-between mb-4">
+  <h2 className="text-lg font-semibold text-gray-700 flex items-center gap-2">
+    <Workflow size={20} /> Workflow Progress
+  </h2>
+
+  {apiError ? (
+    <div className="flex items-center gap-3">
+      <span className="text-xs text-red-600">{apiError}</span>
+      <Button
+        variant="outline"
+        className="h-7"
+        onClick={() => {
+          // if you use a login page, send them there
+          // otherwise try again after login/refresh token
+          window.location.href = "/login";
+        }}
+      >
+        Sign in
+      </Button>
+      <Button
+        className="h-7"
+        onClick={() => {
+          setLoading(true);
+          fetchDashboard();
+          // resume polling after a successful manual retry
+          if (!pollRef.current) pollRef.current = setInterval(fetchDashboard, 15000);
+        }}
+      >
+        Retry
+      </Button>
+    </div>
+  ) : loading ? (
+    <span className="text-xs text-gray-400">Loading…</span>
+  ) : (
+    <span className="text-xs text-gray-400">Live</span>
+  )}
+</div>
+
+Quick checklist to clear the 401
+
+If you use token auth (JWT/OAuth):
+
+After login, store your token: localStorage.setItem('tat_access_token', token).
+
+Ensure the API accepts Authorization: Bearer <token>.
+
+If you use cookie/session auth:
+
+Your API must set cookies with SameSite=None; Secure.
+
+Keep credentials: 'include' in fetch.
+
+CORS must allow:
+
+Access-Control-Allow-Origin: https://<your-ui-domain>
+
+Access-Control-Allow-Credentials: true
+
+Access-Control-Allow-Headers: Authorization, Content-Type
+
+Base URL:
+
+If backend is not the same origin, set VITE_API_BASE (e.g., in Replit “Secrets”):
+
+Key: VITE_API_BASE
+
+Value: https://your-backend.repl.co (no trailing slash)
+
+If you want, tell me which auth you’re using (JWT, session cookie, Supabase/Firebase, etc.), and your API base domain. I’ll tailor the headers/CORS and wire up the login → token storage flow so the 401 disappears.
