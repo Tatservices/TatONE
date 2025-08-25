@@ -74,6 +74,20 @@ process.on('uncaughtException', (error) => {
   console.error('=== UNCAUGHT EXCEPTION ===');
   console.error('Error:', error.message);
   console.error('Stack trace:', error.stack);
+  
+  // Check if this is a database connection error that's recoverable
+  const isDatabaseConnectionError = error.message.includes('terminating connection due to administrator command') ||
+                                   error.message.includes('Connection terminated') ||
+                                   error.message.includes('server closed the connection unexpectedly');
+  
+  if (isDatabaseConnectionError) {
+    console.warn('Database connection terminated - this is normal for serverless databases like Neon');
+    console.warn('The connection will be automatically restored on the next request');
+    console.error('=============================');
+    // Don't exit for normal database connection issues
+    return;
+  }
+  
   console.error('Process will exit now');
   console.error('=============================');
   
@@ -89,6 +103,21 @@ process.on('unhandledRejection', (reason, promise) => {
   console.error('=== UNHANDLED PROMISE REJECTION ===');
   console.error('Promise:', promise);
   console.error('Reason:', reason);
+  
+  // Check if this is a database connection error that's recoverable
+  const reasonString = reason instanceof Error ? reason.message : String(reason);
+  const isDatabaseConnectionError = reasonString.includes('terminating connection due to administrator command') ||
+                                   reasonString.includes('Connection terminated') ||
+                                   reasonString.includes('server closed the connection unexpectedly');
+  
+  if (isDatabaseConnectionError) {
+    console.warn('Database connection issue in promise - this is normal for serverless databases like Neon');
+    console.warn('The connection will be automatically restored on the next request');
+    console.error('===================================');
+    // Don't exit for normal database connection issues
+    return;
+  }
+  
   console.error('Process will exit now');
   console.error('===================================');
   
