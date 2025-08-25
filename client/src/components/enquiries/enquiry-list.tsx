@@ -19,14 +19,15 @@ export default function EnquiryList() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Debug state changes
-  console.log("EnquiryList render - isViewDialogOpen:", isViewDialogOpen, "isEditDialogOpen:", isEditDialogOpen, "selectedEnquiry:", selectedEnquiry?.id);
 
   const { data: enquiries, isLoading } = useQuery<Enquiry[]>({
     queryKey: ["/api/enquiries", searchQuery],
     queryFn: async () => {
       const url = searchQuery ? `/api/enquiries?search=${encodeURIComponent(searchQuery)}` : "/api/enquiries";
-      const response = await fetch(url);
+      const token = localStorage.getItem('auth-token');
+      const response = await fetch(url, {
+        headers: token ? { "Authorization": `Bearer ${token}` } : {}
+      });
       if (!response.ok) throw new Error("Failed to fetch enquiries");
       return response.json();
     },
@@ -177,7 +178,6 @@ export default function EnquiryList() {
                       onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
-                        console.log("View button clicked for enquiry:", enquiry.id);
                         setSelectedEnquiry(enquiry);
                         setIsViewDialogOpen(true);
                       }}
@@ -191,7 +191,6 @@ export default function EnquiryList() {
                       onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
-                        console.log("Edit button clicked for enquiry:", enquiry.id);
                         setSelectedEnquiry(enquiry);
                         setIsEditDialogOpen(true);
                       }}
@@ -205,7 +204,6 @@ export default function EnquiryList() {
                       onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
-                        console.log("Follow Up button clicked for enquiry:", enquiry.id);
                         setSelectedEnquiry({...enquiry, status: "follow_up"});
                         setIsEditDialogOpen(true);
                       }}

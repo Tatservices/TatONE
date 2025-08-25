@@ -40,7 +40,7 @@ export function SimpleAuthProvider({ children }: { children: React.ReactNode }) 
         
         if (response.ok) {
           const userData = await response.json();
-          setUser(userData);
+          setUser(userData.user || userData);
         } else {
           // Clear invalid token
           localStorage.removeItem('auth-token');

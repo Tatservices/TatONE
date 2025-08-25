@@ -1,0 +1,96 @@
+Business Dashboard Ui
+· typescript
+import { useEffect, useState, createContext, useContext, Suspense, lazy } from "react";
+import { BrowserRouter, Routes, Route, Navigate, useNavigate, NavLink } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  FileText,
+  Building2,
+  Ticket,
+  Receipt,
+  Settings,
+  Car,
+  UserCheck,
+  Activity,
+  BarChart3,
+  Sun,
+  Moon,
+  User,
+  LogOut,
+  ChevronLeft,
+  ChevronRight
+} from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import React from "react";
+
+
+/***********************
+ * AUTH & API
+ ***********************/
+const API_BASE = (import.meta as any).env?.VITE_API_BASE?.replace(/\/$/, "") || "";
+const getAccessToken = () => localStorage.getItem("tat_access_token");
+const setAccessToken = (t: string) => localStorage.setItem("tat_access_token", t);
+const clearTokens = () => localStorage.removeItem("tat_access_token");
+
+
+const apiFetch = async (path: string, opts: RequestInit = {}) => {
+  const url = path.startsWith("http") ? path : `${API_BASE}${path}`;
+  const headers: Record<string, string> = { Accept: "application/json", ...(opts.headers as any) };
+  const token = getAccessToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  let res = await fetch(url, { ...opts, headers, credentials: "include", mode: "cors" });
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  return res;
+};
+
+
+type UserType = { id: string; name: string; email: string } | null;
+const AuthCtx = createContext<{ user: UserType; loading: boolean; login: (u: string, p: string) => Promise<void>; logout: () => Promise<void>; }>(null as any);
+const useAuth = () => useContext(AuthCtx);
+
+
+function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<UserType>(null);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => { setLoading(false); }, []);
+  const login = async (u: string, p: string) => {
+    // TODO: integrate with backend
+    setAccessToken("demo-token");
+    setUser({ id: "1", name: "Admin", email: "admin@example.com" });
+  };
+  const logout = async () => { clearTokens(); setUser(null); };
+  return <AuthCtx.Provider value={{ user, loading, login, logout }}>{children}</AuthCtx.Provider>;
+}
+
+
+/***********************
+ * LOGIN PAGE
+ ***********************/
+function LoginPage() { return <div className="p-10">Login page…</div>; }
+function ForgotPasswordPage() { return <div className="p-10">Forgot password…</div>; }
+
+
+/***********************
+ * DASHBOARD LAYOUT
+ ***********************/
+function EnterpriseDashboard() {
+  const { logout, user } = useAuth();
+  const nav = useNavigate();
+  const [dark, setDark] = useState(localStorage.getItem("tat_theme") === "dark");
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+
+
+  useEffect(() => {
+    if (dark) {
+
+I’ve noted that your 401 Unauthorized issue comes from the fact that your AuthProvider only sets a fake "demo-token" and doesn’t talk to the backend.
+
+To fix this:
+
+Wire up login() to call /api/auth/login and store a real token.
+
+On mount, AuthProvider should call /api/auth/me with the token to restore user info.
+
+Implement proper token validation and redirection on 401s.
