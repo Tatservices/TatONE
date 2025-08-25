@@ -135,7 +135,7 @@ export default function SimpleEnquiryForm({ enquiry, onSuccess }: SimpleEnquiryF
   };
 
   const removeServiceRow = (index: number) => {
-    const newRows = serviceRows.filter((_, i) => i !== index);
+    const newRows = serviceRows.filter((_: any, i: number) => i !== index);
     setServiceRows(newRows);
     form.setValue('serviceCategories', newRows);
   };
@@ -326,7 +326,7 @@ export default function SimpleEnquiryForm({ enquiry, onSuccess }: SimpleEnquiryF
                   </Button>
                 </div>
                 
-                {serviceRows.map((row, index) => (
+                {serviceRows.map((row: any, index: number) => (
                   <div key={index} className="grid md:grid-cols-3 gap-4 items-end">
                     <div>
                       <FormLabel>Service Category</FormLabel>
