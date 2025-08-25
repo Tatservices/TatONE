@@ -268,7 +268,15 @@ export default function Dashboard() {
           return;
         }
         
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!res.ok) {
+          if (res.status === 404) {
+            // Dashboard endpoint doesn't exist, that's fine
+            setApiError("Dashboard API not available");
+            setLoading(false);
+            return;
+          }
+          throw new Error(`HTTP ${res.status}`);
+        }
         const data: DashboardApi = await res.json();
 
         // Workflow

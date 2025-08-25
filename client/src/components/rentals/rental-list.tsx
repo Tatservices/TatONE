@@ -355,9 +355,6 @@ export default function RentalList({ onEdit }: RentalListProps) {
               <Calendar className="h-5 w-5" />
               Bookings Management
             </h2>
-            <Button className="bg-blue-600 hover:bg-blue-700 text-white" data-testid="button-new-booking">
-              + NEW BOOKING
-            </Button>
           </div>
           
           {/* Filter Row - Matching TATGO Layout */}

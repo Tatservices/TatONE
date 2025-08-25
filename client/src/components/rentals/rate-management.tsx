@@ -15,7 +15,7 @@ import { Plus, Edit, Trash2, CalendarDays, User, Star } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import type { ActiveClient, ClientRate, InsertClientRate } from '@shared/schema';
-import { VEHICLE_TYPES } from '@/types';
+import { VEHICLE_TYPES, CAR_RENTAL_SERVICE_TYPES } from '@/types';
 
 const rateFormSchema = z.object({
   clientId: z.string().min(1, 'Client is required'),
@@ -279,10 +279,11 @@ export default function RateManagement() {
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                <SelectItem value="Car Rental">Car Rental</SelectItem>
-                                <SelectItem value="Housekeeping">Housekeeping</SelectItem>
-                                <SelectItem value="Security">Security</SelectItem>
-                                <SelectItem value="Maintenance">Maintenance</SelectItem>
+                                {CAR_RENTAL_SERVICE_TYPES.filter(type => type !== "Select Service").map((serviceType) => (
+                                  <SelectItem key={serviceType} value={serviceType}>
+                                    {serviceType}
+                                  </SelectItem>
+                                ))}
                               </SelectContent>
                             </Select>
                             <FormMessage />
