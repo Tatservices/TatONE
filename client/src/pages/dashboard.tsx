@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import StatsCard from "@/components/dashboard/stats-card";
-import EnquiryForm from "@/components/enquiries/enquiry-form";
+import SimpleEnquiryForm from "@/components/enquiries/simple-enquiry-form";
 import EnquiryList from "@/components/enquiries/enquiry-list";
 import PartnerGrid from "@/components/partners/partner-grid";
 import PartnerForm from "@/components/partners/partner-form";
@@ -428,7 +428,7 @@ export default function Dashboard() {
               <h2 className="text-2xl font-semibold text-gray-900 mb-2">Client Enquiries Management</h2>
               <p className="text-base text-gray-600">Track and manage client enquiries with service categories</p>
             </div>
-            <EnquiryForm />
+            <SimpleEnquiryForm />
             <EnquiryList />
           </div>
         );

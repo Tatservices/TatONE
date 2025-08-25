@@ -16,7 +16,7 @@ import { Car, Users, Building2, Calculator, Plus, Search, Edit, Trash2, Phone, M
 import RentalForm from "./rental-form";
 import RentalList from "./rental-list";
 import RateManagement from "./rate-management";
-import TatgoRateCard from "./tatgo-rate-card";
+import SimpleRateCard from "./simple-rate-card";
 import { CarRental } from "@shared/schema";
 
 interface CarRentalsManagementProps {
@@ -197,7 +197,7 @@ export default function CarRentalsManagement({ activeTab = "bookings" }: CarRent
                     <h3 className="text-lg font-semibold text-gray-900">TatGO Style Rate Management</h3>
                     <p className="text-gray-500 text-sm">Manage client rate cards with TatGO tabular format</p>
                   </div>
-                  <TatgoRateCard />
+                  <SimpleRateCard />
                 </div>
                 <RateManagement />
               </div>
