@@ -14,7 +14,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Plus, Upload, Download, Edit, Trash2, Key, Users, Shield, FileSpreadsheet, Settings, Building, Phone, Mail, MapPin, DollarSign, Clock, ArrowLeft } from "lucide-react";
+import { Plus, Upload, Download, Edit, Trash2, Key, Users, Shield, FileSpreadsheet, Settings, Building, Phone, Mail, MapPin, DollarSign, Clock, ArrowLeft, Camera } from "lucide-react";
+import ScreenshotGenerator from "@/components/admin/screenshot-generator";
 import { Link } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 import type { User } from "@shared/schema";
@@ -370,6 +371,10 @@ export default function AdminManagement() {
               <Settings className="h-4 w-4 mr-2" />
               System Settings
             </TabsTrigger>
+            <TabsTrigger value="screenshots" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white rounded-lg" data-testid="tab-screenshots">
+              <FileSpreadsheet className="h-4 w-4 mr-2" />
+              Screenshots
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="users">
@@ -690,6 +695,14 @@ export default function AdminManagement() {
               </CardContent>
             </Card>
           </div>
+        </TabsContent>
+        
+        <TabsContent value="screenshots">
+          <Card className="rounded-2xl shadow-lg border-none bg-white" data-testid="card-screenshot-generator">
+            <CardContent className="p-6">
+              <ScreenshotGenerator />
+            </CardContent>
+          </Card>
         </TabsContent>
       </Tabs>
 

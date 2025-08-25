@@ -4,10 +4,14 @@ import { parseExcelFile, createExcelTemplate } from "./excel-utils";
 import { generateAuthToken, validateAuthToken, revokeAuthToken } from "./token-auth";
 import bcrypt from "bcryptjs";
 import { registerAIRoutes } from "./ai-routes";
+import { ScreenshotGenerator, getUserManualScreenshots } from "./screenshot-generator";
 
 export function registerRoutes(app: express.Application) {
   // Register AI routes
   registerAIRoutes(app);
+  
+  // Register screenshot routes
+  registerScreenshotRoutes(app);
 
   // AI Feedback endpoint for learning loop
   app.post("/api/ai/feedback", async (req: Request, res: Response) => {
@@ -1383,4 +1387,75 @@ async function processEnquiriesImport(data: any[], fieldMapping: any, options: a
   }
 
   return result;
+}
+
+// Screenshot generation endpoint for user manual - moved outside function
+export function registerScreenshotRoutes(app: express.Application) {
+  app.post("/api/admin/generate-screenshots", async (req: Request, res: Response) => {
+    try {
+      const generator = new ScreenshotGenerator();
+      const configs = getUserManualScreenshots();
+      
+      console.log('Starting screenshot generation for user manual...');
+      const results = await generator.captureMultipleScreenshots(configs);
+      
+      await generator.close();
+      
+      res.json({
+        success: true,
+        message: 'Screenshots generated successfully',
+        results: results.map((result, index) => ({
+          filename: configs[index].filename,
+          path: result,
+          status: result.startsWith('Error:') ? 'failed' : 'success'
+        }))
+      });
+      
+    } catch (error) {
+      console.error('Screenshot generation error:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Failed to generate screenshots',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Single screenshot endpoint
+  app.post("/api/admin/screenshot", async (req: Request, res: Response) => {
+    try {
+      const { url, filename, selector, waitFor } = req.body;
+      
+      if (!url || !filename) {
+        return res.status(400).json({
+          success: false,
+          message: 'URL and filename are required'
+        });
+      }
+      
+      const generator = new ScreenshotGenerator();
+      const result = await generator.captureScreenshot({
+        url,
+        filename,
+        selector,
+        waitFor: waitFor || 2000
+      });
+      
+      await generator.close();
+      
+      res.json({
+        success: true,
+        message: 'Screenshot captured successfully',
+        path: result
+      });
+      
+    } catch (error) {
+      console.error('Screenshot capture error:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Failed to capture screenshot',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
 }
