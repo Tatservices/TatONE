@@ -15,9 +15,12 @@ import { SERVICE_CATEGORIES } from '@/types';
 const vendorBillingSchema = z.object({
   vendorName: z.string().min(1, 'Vendor name is required'),
   invoiceNumber: z.string().min(1, 'Invoice number is required'),
-  amount: z.string().min(1, 'Amount is required').refine((val) => !isNaN(Number(val)), {
-    message: 'Amount must be a valid number',
-  }),
+  amount: z.union([
+    z.string().min(1, 'Amount is required').refine((val) => !isNaN(Number(val)), {
+      message: 'Amount must be a valid number',
+    }),
+    z.number().positive('Amount must be positive')
+  ]),
   invoiceDate: z.string().min(1, 'Invoice date is required'),
   serviceType: z.string().min(1, 'Service category is required'),
   serviceSubCategory: z.string().optional(),

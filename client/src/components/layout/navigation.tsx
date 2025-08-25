@@ -20,12 +20,12 @@ interface NavigationProps {
 
 const tabs = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { id: "enquiries", label: "Client Enquiries", icon: FileText, badge: "5" },
+  { id: "enquiries", label: "Client Enquiries", icon: FileText },
   { id: "partners", label: "Service Partners", icon: Building2 },
   { id: "clients", label: "Active Clients", icon: Users },
   { id: "billing", label: "Client Billing", icon: Receipt },
   { id: "vendor-billing", label: "Vendor Billing", icon: CreditCard },
-  { id: "tickets", label: "Service Tickets", icon: Ticket, badge: "18" },
+  { id: "tickets", label: "Service Tickets", icon: Ticket },
   { id: "rentals", label: "Car Rentals", icon: Car },
   { id: "analytics", label: "Analytics", icon: BarChart3 },
 ];
@@ -54,11 +54,6 @@ export default function Navigation({ activeTab, onTabChange }: NavigationProps) 
                   isActive ? "text-white" : "text-blue-200"
                 )} />
                 <span>{tab.label}</span>
-                {tab.badge && (
-                  <span className="ml-2 px-2 py-0.5 text-xs bg-red-500 text-white rounded-full font-semibold min-w-[20px] text-center">
-                    {tab.badge}
-                  </span>
-                )}
               </button>
             );
           })}
