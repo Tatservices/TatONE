@@ -62,19 +62,20 @@ export const SERVICE_CATEGORIES = {
   ]
 } as const;
 
-// Car Rental Service Types (matching TatGO format from attached images)
+// Car Rental Service Types (updated to booking types)
 export const CAR_RENTAL_SERVICE_TYPES = [
   "Select Service",
-  "Custom Entry",
-  "4 Hrs / 80 Km",
-  "8 Hrs / 80 Km", 
-  "12 Hrs / 120 Km",
+  "Local Booking",
+  "Outstation Booking", 
   "Airport Pickup",
   "Airport Drop",
   "Airport Escort",
-  "Outstation",
+  "4 Hrs / 80 Km",
+  "8 Hrs / 80 Km", 
+  "12 Hrs / 120 Km",
   "ETS",
-  "ETS - Ex"
+  "ETS - Ex",
+  "Custom Entry"
 ] as const;
 
 export const ENQUIRY_MODES = [

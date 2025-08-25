@@ -162,7 +162,13 @@ export default function EnquiryList() {
                     </Badge>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                    <Button size="sm" variant="outline" className="text-xs px-2" title="Edit">
+                    <Button 
+                      size="sm" 
+                      variant="outline" 
+                      className="text-xs px-2" 
+                      title="Edit"
+                      onClick={() => alert(`Edit functionality for ${enquiry.companyName} will be implemented soon!`)}
+                    >
                       <span className="material-icons text-sm">edit</span>
                     </Button>
                     <Button

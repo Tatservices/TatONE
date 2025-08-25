@@ -49,70 +49,72 @@ export default function RateManagement() {
         </div>
       </div>
       
-      {/* Rate Cards Display */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {/* Rate Cards Display - Table Format */}
+      <div className="bg-white rounded-lg shadow overflow-hidden">
         {clientRates && clientRates.length > 0 ? (
-          clientRates.map((rate) => (
-            <Card key={rate.id} className="hover:shadow-lg transition-shadow duration-200 border-l-4 border-l-blue-500">
-              <CardHeader className="pb-3">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <CardTitle className="text-lg text-blue-900">{getClientName(rate.clientId)}</CardTitle>
-                    <div className="flex items-center gap-2 mt-1">
-                      <span className="text-sm bg-blue-100 text-blue-800 px-2 py-1 rounded">{rate.serviceType}</span>
-                      <span className="text-sm bg-green-100 text-green-800 px-2 py-1 rounded">{rate.vehicleType}</span>
-                    </div>
-                  </div>
-                  <Switch checked={rate.isActive || false} disabled />
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="grid grid-cols-2 gap-4 text-sm">
-                  <div className="bg-blue-50 p-3 rounded">
-                    <div className="font-medium text-gray-700">Base Rate</div>
-                    <div className="text-lg font-bold text-blue-600">
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Client</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Service Type</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Base Rate</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Extra Hr</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">DA Day</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">DA Night</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">GST</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-200">
+                {clientRates.map((rate) => (
+                  <tr key={rate.id} className="hover:bg-gray-50">
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm font-medium text-gray-900">{getClientName(rate.clientId)}</div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                        {rate.serviceType}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                        {rate.vehicleType}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-semibold">
                       {formatCurrency(rate.baseRate)}
-                    </div>
-                  </div>
-                  <div className="bg-green-50 p-3 rounded">
-                    <div className="font-medium text-gray-700">Extra Hr</div>
-                    <div className="font-semibold">
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       {formatCurrency(rate.extraHourRate)}
-                    </div>
-                  </div>
-                  <div className="bg-yellow-50 p-3 rounded">
-                    <div className="font-medium text-gray-700">DA Day</div>
-                    <div className="font-semibold">
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       {formatCurrency(rate.dayAllowanceRate)}
-                    </div>
-                  </div>
-                  <div className="bg-purple-50 p-3 rounded">
-                    <div className="font-medium text-gray-700">DA Night</div>
-                    <div className="font-semibold">
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       {formatCurrency(rate.nightAllowanceRate)}
-                    </div>
-                  </div>
-                  <div className="bg-orange-50 p-3 rounded">
-                    <div className="font-medium text-gray-700">Toll</div>
-                    <div className="font-semibold">
-                      {formatCurrency(rate.tollFees)}
-                    </div>
-                  </div>
-                  <div className="bg-gray-50 p-3 rounded">
-                    <div className="font-medium text-gray-700">GST</div>
-                    <div className="font-semibold">
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       {rate.gstPercentage}%
-                    </div>
-                  </div>
-                </div>
-                {rate.notes && (
-                  <div className="mt-4 p-3 bg-yellow-50 border-l-4 border-yellow-200">
-                    <div className="text-sm text-yellow-800">{rate.notes}</div>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          ))
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <Switch checked={rate.isActive || false} disabled size="sm" />
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                      <Button size="sm" variant="outline" className="text-xs px-2" title="Edit">
+                        <span className="material-icons text-sm">edit</span>
+                      </Button>
+                      <Button size="sm" variant="destructive" className="text-xs px-2" title="Delete">
+                        <span className="material-icons text-sm">delete</span>
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         ) : (
           <Card className="p-8 col-span-full">
             <div className="text-center text-gray-500">
