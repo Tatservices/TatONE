@@ -1,8 +1,120 @@
 import express, { type Request, type Response } from "express";
 import { storage } from "./storage";
 import { parseExcelFile } from "./excel-utils";
+import { generateAuthToken, validateAuthToken, revokeAuthToken } from "./token-auth";
+import bcrypt from "bcryptjs";
 
 export function registerRoutes(app: express.Application) {
+  // Authentication routes
+  app.post("/api/auth/login", async (req: Request, res: Response) => {
+    try {
+      const { username, password } = req.body;
+
+      if (!username || !password) {
+        return res.status(400).json({ message: "Username and password required" });
+      }
+
+      // Get user from database
+      const user = await storage.getUserByUsername(username);
+      if (!user) {
+        return res.status(401).json({ message: "Invalid username or password" });
+      }
+
+      // Check if user is active
+      if (!user.isActive) {
+        return res.status(401).json({ message: "Account is deactivated" });
+      }
+
+      // Verify password
+      const isValidPassword = await bcrypt.compare(password, user.password);
+      if (!isValidPassword) {
+        return res.status(401).json({ message: "Invalid username or password" });
+      }
+
+      // Update last login
+      await storage.updateUserLastLogin(user.id);
+
+      // Generate token
+      const token = generateAuthToken({
+        id: user.id,
+        username: user.username,
+        role: user.role,
+        permissions: user.permissions || []
+      });
+
+      res.json({
+        success: true,
+        token,
+        user: {
+          id: user.id,
+          username: user.username,
+          role: user.role,
+          permissions: user.permissions || []
+        }
+      });
+    } catch (error) {
+      console.error("Login error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.get("/api/auth/me", async (req: Request, res: Response) => {
+    try {
+      // Get token from Authorization header
+      const authHeader = req.headers.authorization;
+      const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : null;
+
+      if (!token) {
+        return res.status(401).json({ message: "No token provided" });
+      }
+
+      // Validate token
+      const user = validateAuthToken(token);
+      if (!user) {
+        return res.status(401).json({ message: "Invalid or expired token" });
+      }
+
+      // Get fresh user data from database
+      const dbUser = await storage.getUser(user.id);
+      if (!dbUser || !dbUser.isActive) {
+        return res.status(401).json({ message: "User not found or inactive" });
+      }
+
+      res.json({
+        success: true,
+        user: {
+          id: dbUser.id,
+          username: dbUser.username,
+          role: dbUser.role,
+          permissions: dbUser.permissions || []
+        }
+      });
+    } catch (error) {
+      console.error("Auth check error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/auth/logout", async (req: Request, res: Response) => {
+    try {
+      const { token } = req.body;
+      const authHeader = req.headers.authorization;
+      const headerToken = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : null;
+      
+      // Revoke token (either from body or header)
+      if (token) {
+        revokeAuthToken(token);
+      }
+      if (headerToken) {
+        revokeAuthToken(headerToken);
+      }
+
+      res.json({ success: true, message: "Logged out successfully" });
+    } catch (error) {
+      console.error("Logout error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
   // Import Wizard API Routes
   app.post("/api/import/parse", async (req: Request, res: Response) => {
     try {
