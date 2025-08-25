@@ -15,6 +15,7 @@ import { apiRequest } from '@/lib/queryClient';
 import DataTable from '@/components/ui/data-table';
 import { Clock, AlertTriangle, CheckCircle, XCircle, Filter, Plus } from 'lucide-react';
 import { formatINR } from '@/lib/format';
+import { SERVICE_CATEGORIES } from '@/types';
 
 interface Ticket {
   id: string;
@@ -402,11 +403,9 @@ export default function ServiceTicketsSLA() {
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="Facility Management">Facility Management</SelectItem>
-                              <SelectItem value="Security & Safety Services">Security & Safety Services</SelectItem>
-                              <SelectItem value="Cleaning & Housekeeping Services">Cleaning & Housekeeping Services</SelectItem>
-                              <SelectItem value="Corporate Transportation Services">Corporate Transportation Services</SelectItem>
-                              <SelectItem value="Other Services">Other Services</SelectItem>
+                              {Object.keys(SERVICE_CATEGORIES).map((category) => (
+                                <SelectItem key={category} value={category}>{category}</SelectItem>
+                              ))}
                             </SelectContent>
                           </Select>
                           <FormMessage />
@@ -426,21 +425,9 @@ export default function ServiceTicketsSLA() {
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="HVAC Maintenance">HVAC Maintenance</SelectItem>
-                              <SelectItem value="Electrical Services">Electrical Services</SelectItem>
-                              <SelectItem value="Plumbing Services">Plumbing Services</SelectItem>
-                              <SelectItem value="Security Guard Services">Security Guard Services</SelectItem>
-                              <SelectItem value="CCTV Surveillance">CCTV Surveillance</SelectItem>
-                              <SelectItem value="Access Control">Access Control</SelectItem>
-                              <SelectItem value="Office Cleaning">Office Cleaning</SelectItem>
-                              <SelectItem value="Deep Cleaning">Deep Cleaning</SelectItem>
-                              <SelectItem value="Housekeeping">Housekeeping</SelectItem>
-                              <SelectItem value="Car Rental & Airport Transfer Services">Car Rental & Airport Transfer Services</SelectItem>
-                              <SelectItem value="Employee Transportation">Employee Transportation</SelectItem>
-                              <SelectItem value="Guest Transportation">Guest Transportation</SelectItem>
-                              <SelectItem value="Visitor Management">Visitor Management</SelectItem>
-                              <SelectItem value="Pest Control">Pest Control</SelectItem>
-                              <SelectItem value="Landscaping">Landscaping</SelectItem>
+                              {form.watch('serviceCategory') && SERVICE_CATEGORIES[form.watch('serviceCategory') as keyof typeof SERVICE_CATEGORIES]?.map((subCategory) => (
+                                <SelectItem key={subCategory} value={subCategory}>{subCategory}</SelectItem>
+                              ))}
                             </SelectContent>
                           </Select>
                           <FormMessage />
@@ -710,8 +697,63 @@ export default function ServiceTicketsSLA() {
             <DataTable
               endpoint="/api/service-tickets"
               title="All Service Tickets"
-              columns={tableColumns}
-              searchPlaceholder="Search tickets by ID, subject, or client..."
+              columns={[
+                { 
+                  key: 'ticketId', 
+                  label: 'Ticket ID',
+                  render: (value: string) => <span className="font-mono text-sm">{value || 'N/A'}</span>
+                },
+                { 
+                  key: 'clientId', 
+                  label: 'Client ID',
+                  render: (value: string) => value || 'N/A'
+                },
+                { 
+                  key: 'serviceCategory', 
+                  label: 'Service Category',
+                  render: (value: string) => value || 'N/A'
+                },
+                { 
+                  key: 'serviceSubCategory', 
+                  label: 'Sub Category',
+                  render: (value: string) => value || 'N/A'
+                },
+                { 
+                  key: 'clientCustomerStatement', 
+                  label: 'Customer Statement',
+                  render: (value: string) => (
+                    <div className="max-w-xs truncate" title={value}>
+                      {value || 'N/A'}
+                    </div>
+                  )
+                },
+                { 
+                  key: 'priority', 
+                  label: 'Priority',
+                  render: (value: string) => getPriorityBadge(value)
+                },
+                { 
+                  key: 'status', 
+                  label: 'Status',
+                  render: (value: string) => getStatusBadge(value)
+                },
+                { 
+                  key: 'assignedTo', 
+                  label: 'Assigned To',
+                  render: (value: string) => value || 'Unassigned'
+                },
+                { 
+                  key: 'createdAt', 
+                  label: 'Created',
+                  render: (value: string) => value ? new Date(value).toLocaleDateString() : 'N/A'
+                }
+              ]}
+              searchPlaceholder="Search tickets by ID, client, or description..."
+              actions={[
+                { label: "View", variant: "default", onClick: (row: any) => console.log("View", row) },
+                { label: "Edit", variant: "secondary", onClick: (row: any) => console.log("Edit", row) },
+                { label: "Resolve", variant: "outline", onClick: (row: any) => console.log("Resolve", row) }
+              ]}
             />
           </CardContent>
         </Card>

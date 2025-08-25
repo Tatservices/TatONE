@@ -19,7 +19,8 @@ const vendorBillingSchema = z.object({
     message: 'Amount must be a valid number',
   }),
   invoiceDate: z.string().min(1, 'Invoice date is required'),
-  serviceType: z.string().min(1, 'Service type is required'),
+  serviceType: z.string().min(1, 'Service category is required'),
+  serviceSubCategory: z.string().min(1, 'Service sub-category is required'),
   billingPeriod: z.string().min(1, 'Billing period is required'),
   paymentDue: z.string().min(1, 'Payment due date is required'),
   status: z.string().default('pending'),
@@ -61,6 +62,7 @@ export default function VendorBillingForm({ vendorBilling, onSuccess }: VendorBi
       amount: "",
       invoiceDate: new Date().toISOString().split('T')[0],
       serviceType: "",
+      serviceSubCategory: "",
       billingPeriod: "",
       paymentDue: "",
       status: "pending",
@@ -176,6 +178,31 @@ export default function VendorBillingForm({ vendorBilling, onSuccess }: VendorBi
                     {serviceTypes.map((service) => (
                       <SelectItem key={service} value={service}>
                         {service}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="serviceSubCategory"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Service Sub-Category *</FormLabel>
+                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select service sub-category" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {form.watch('serviceType') && SERVICE_CATEGORIES[form.watch('serviceType') as keyof typeof SERVICE_CATEGORIES]?.map((subCategory) => (
+                      <SelectItem key={subCategory} value={subCategory}>
+                        {subCategory}
                       </SelectItem>
                     ))}
                   </SelectContent>

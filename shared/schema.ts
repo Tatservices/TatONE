@@ -107,6 +107,7 @@ export const vendorBilling = pgTable("vendor_billing", {
   invoiceDate: timestamp("invoice_date").notNull(),
   paymentDue: timestamp("payment_due").notNull(),
   serviceType: text("service_type").notNull(),
+  serviceSubCategory: text("service_sub_category"),
   billingPeriod: text("billing_period").notNull(),
   description: text("description"),
   approvedBy: text("approved_by"),
