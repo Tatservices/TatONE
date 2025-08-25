@@ -24,6 +24,7 @@ const tatgoRateSchema = z.object({
     serviceType: z.string().min(1, 'Service type is required'),
     vehicleType: z.string().min(1, 'Vehicle type is required'),
     baseRate: z.string().min(1, 'Base rate is required'),
+    extraKmsRate: z.string().optional(),
     extraHourRate: z.string().optional(),
     dayAllowanceRate: z.string().optional(),
     nightAllowanceRate: z.string().optional(),
@@ -42,6 +43,7 @@ interface RateRow {
   serviceType: string;
   vehicleType: string;
   baseRate: string;
+  extraKmsRate: string;
   extraHourRate: string;
   dayAllowanceRate: string;
   nightAllowanceRate: string;
@@ -57,6 +59,7 @@ export default function TatgoRateCard() {
       serviceType: 'Custom Entry',
       vehicleType: 'Sedan',
       baseRate: '',
+      extraKmsRate: '',
       extraHourRate: '',
       dayAllowanceRate: '',
       nightAllowanceRate: '',
@@ -93,6 +96,7 @@ export default function TatgoRateCard() {
           serviceType: rate.serviceType,
           vehicleType: rate.vehicleType,
           baseRate: rate.baseRate,
+          extraKmsRate: rate.extraKmsRate || null,
           extraHourRate: rate.extraHourRate || null,
           dayAllowanceRate: rate.dayAllowanceRate || null,
           nightAllowanceRate: rate.nightAllowanceRate || null,
@@ -134,6 +138,7 @@ export default function TatgoRateCard() {
       serviceType: 'Custom Entry',
       vehicleType: 'Sedan',
       baseRate: '',
+      extraKmsRate: '',
       extraHourRate: '',
       dayAllowanceRate: '',
       nightAllowanceRate: '',
@@ -243,10 +248,11 @@ export default function TatgoRateCard() {
               </div>
 
               {/* Table Header */}
-              <div className="grid grid-cols-8 gap-2 mb-4">
+              <div className="grid grid-cols-9 gap-2 mb-4">
                 <div className="bg-blue-600 text-white p-3 rounded text-center font-bold text-sm">SERVICE</div>
                 <div className="bg-blue-600 text-white p-3 rounded text-center font-bold text-sm">CAR TYPE</div>
                 <div className="bg-blue-600 text-white p-3 rounded text-center font-bold text-sm">BASE RATE</div>
+                <div className="bg-cyan-600 text-white p-3 rounded text-center font-bold text-sm">EXTRA KMS</div>
                 <div className="bg-green-600 text-white p-3 rounded text-center font-bold text-sm">EXTRA HRS</div>
                 <div className="bg-yellow-600 text-white p-3 rounded text-center font-bold text-sm">DA - DAY</div>
                 <div className="bg-purple-600 text-white p-3 rounded text-center font-bold text-sm">DA - NIGHT</div>
@@ -256,7 +262,7 @@ export default function TatgoRateCard() {
 
               {/* Rate Rows */}
               {rateRows.map((row, index) => (
-                <div key={row.id} className="grid grid-cols-8 gap-2 mb-2 p-2 bg-gray-50 rounded-lg border relative">
+                <div key={row.id} className="grid grid-cols-9 gap-2 mb-2 p-2 bg-gray-50 rounded-lg border relative">
                   {rateRows.length > 1 && (
                     <Button
                       type="button"
@@ -299,6 +305,13 @@ export default function TatgoRateCard() {
                     placeholder="₹ Amount"
                     value={row.baseRate}
                     onChange={(e) => updateRateRow(row.id, 'baseRate', e.target.value)}
+                    className="h-10 text-center"
+                  />
+
+                  <Input
+                    placeholder="₹ Per Km"
+                    value={row.extraKmsRate}
+                    onChange={(e) => updateRateRow(row.id, 'extraKmsRate', e.target.value)}
                     className="h-10 text-center"
                   />
 

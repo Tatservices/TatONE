@@ -161,6 +161,7 @@ export const clientRates = pgTable("client_rates", {
   serviceType: text("service_type").notNull(), // Car Rental, Housekeeping, Security, etc.
   vehicleType: text("vehicle_type"), // sedan, suv, hatchback - for car rentals only
   baseRate: decimal("base_rate", { precision: 10, scale: 2 }).notNull(),
+  extraKmsRate: decimal("extra_kms_rate", { precision: 10, scale: 2 }),
   extraHourRate: decimal("extra_hour_rate", { precision: 10, scale: 2 }),
   dayAllowanceRate: decimal("day_allowance_rate", { precision: 10, scale: 2 }),
   nightAllowanceRate: decimal("night_allowance_rate", { precision: 10, scale: 2 }),

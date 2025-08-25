@@ -112,8 +112,14 @@ export default function EnquiryForm() {
   const updateServiceCategory = (index: number, field: keyof ServiceCategory, value: string) => {
     const updated = [...serviceCategories];
     updated[index] = { ...updated[index], [field]: value };
+    // Clear subcategory when category changes
+    if (field === 'category') {
+      updated[index].subCategory = '';
+    }
     setServiceCategories(updated);
     form.setValue("serviceCategories", updated);
+    // Clear form errors when user makes a selection
+    form.clearErrors("serviceCategories");
   };
 
   // field-level validator (used onChange + before step change)
@@ -166,7 +172,8 @@ export default function EnquiryForm() {
   const prevStep = () => setStep((s) => Math.max(s - 1, 0));
 
   const onSubmit = (data: EnquiryFormData) => {
-    const validCategories = serviceCategories.filter(sc => sc.category && sc.subCategory);
+    // Use the form data serviceCategories instead of state
+    const validCategories = data.serviceCategories.filter(sc => sc.category && sc.subCategory);
     if (validCategories.length === 0) {
       toast({
         title: "Error",
