@@ -15,7 +15,7 @@ import TicketList from "@/components/tickets/ticket-list";
 import RentalForm from "@/components/rentals/rental-form";
 import RentalList from "@/components/rentals/rental-list";
 import MessageTemplates from "@/components/rentals/message-templates";
-import CarRentalsManagement from "@/components/rentals/car-rentals-management-simple";
+import CarRentalsManagement from "@/components/rentals/car-rentals-management";
 import { DashboardStats } from "@/types";
 import { formatCurrency } from "@/lib/utils";
 import { useSimpleAuth } from "@/components/auth/SimpleAuthProvider";
