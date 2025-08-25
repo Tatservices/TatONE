@@ -20,7 +20,7 @@ const vendorBillingSchema = z.object({
   }),
   invoiceDate: z.string().min(1, 'Invoice date is required'),
   serviceType: z.string().min(1, 'Service category is required'),
-  serviceSubCategory: z.string().min(1, 'Service sub-category is required'),
+  serviceSubCategory: z.string().optional(),
   billingPeriod: z.string().min(1, 'Billing period is required'),
   paymentDue: z.string().min(1, 'Payment due date is required'),
   status: z.string().default('pending'),

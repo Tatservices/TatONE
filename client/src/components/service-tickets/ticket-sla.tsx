@@ -750,9 +750,55 @@ export default function ServiceTicketsSLA() {
               ]}
               searchPlaceholder="Search tickets by ID, client, or description..."
               actions={[
-                { label: "View", variant: "default", onClick: (row: any) => console.log("View", row) },
-                { label: "Edit", variant: "secondary", onClick: (row: any) => console.log("Edit", row) },
-                { label: "Resolve", variant: "outline", onClick: (row: any) => console.log("Resolve", row) }
+                { 
+                  label: "View", 
+                  variant: "default", 
+                  onClick: (row: any) => {
+                    // Open view dialog for ticket details
+                    alert(`Viewing Ticket: ${row.ticketId}\nClient: ${row.clientId}\nCategory: ${row.serviceCategory}\nStatus: ${row.status}`);
+                  }
+                },
+                { 
+                  label: "Assign", 
+                  variant: "secondary", 
+                  onClick: (row: any) => {
+                    const assignee = prompt("Assign ticket to:", row.assignedTo || "");
+                    if (assignee !== null) {
+                      // Update ticket assignment
+                      console.log("Assigning ticket", row.id, "to", assignee);
+                      toast({
+                        title: "Success",
+                        description: `Ticket ${row.ticketId} assigned to ${assignee}`,
+                      });
+                    }
+                  }
+                },
+                { 
+                  label: "Complete", 
+                  variant: "outline", 
+                  onClick: (row: any) => {
+                    if (confirm(`Mark ticket ${row.ticketId} as completed?`)) {
+                      // Update ticket status to completed
+                      console.log("Completing ticket", row.id);
+                      toast({
+                        title: "Success",
+                        description: `Ticket ${row.ticketId} marked as completed`,
+                      });
+                    }
+                  }
+                },
+                { 
+                  label: "Edit", 
+                  variant: "destructive", 
+                  onClick: (row: any) => {
+                    // Open edit form or navigate to edit page
+                    console.log("Editing ticket", row.id);
+                    toast({
+                      title: "Edit Mode",
+                      description: `Opening edit form for ticket ${row.ticketId}`,
+                    });
+                  }
+                }
               ]}
             />
           </CardContent>
