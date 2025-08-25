@@ -1,0 +1,570 @@
+import { useState } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  X,
+  Save,
+  Send,
+  Plus,
+  Upload,
+  Calendar,
+  Clock,
+  User,
+  Building2,
+  Phone,
+  Mail,
+  MapPin,
+  Car,
+  AlertTriangle,
+  FileText,
+  Camera,
+  Paperclip
+} from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+
+const serviceTypes = [
+  { value: "driver_issue", label: "Driver Issue", icon: User, sla: "2 hours" },
+  { value: "vehicle_breakdown", label: "Vehicle Breakdown", icon: Car, sla: "1 hour" },
+  { value: "cab_replacement", label: "Cab Replacement", icon: Car, sla: "30 minutes" },
+  { value: "billing_issue", label: "Billing Dispute", icon: FileText, sla: "24 hours" },
+  { value: "route_change", label: "Route Modification", icon: MapPin, sla: "4 hours" },
+  { value: "emergency", label: "Emergency Support", icon: AlertTriangle, sla: "15 minutes" }
+];
+
+const priorityLevels = [
+  { value: "low", label: "Low", color: "bg-green-100 text-green-800 border-green-200", sla: "+50%" },
+  { value: "medium", label: "Medium", color: "bg-yellow-100 text-yellow-800 border-yellow-200", sla: "Standard" },
+  { value: "high", label: "High", color: "bg-red-100 text-red-800 border-red-200", sla: "-25%" },
+  { value: "critical", label: "Critical", color: "bg-red-600 text-white border-red-600", sla: "-50%" }
+];
+
+const mockClients = [
+  { id: "AMkj45512", name: "ABC Manufacturing Ltd", contact: "9876543210", location: "Bangalore" },
+  { id: "LAN258066", name: "Logistics Network Pvt", contact: "9876543211", location: "Mumbai" },
+  { id: "TEC789012", name: "Tech Solutions Inc", contact: "9876543212", location: "Delhi" },
+  { id: "IND345678", name: "Industrial Corp", contact: "9876543213", location: "Chennai" }
+];
+
+const mockServicePartners = [
+  { id: "SP001", name: "City Cabs Service", area: "North Bangalore", rating: 4.8 },
+  { id: "SP002", name: "Express Transport", area: "South Bangalore", rating: 4.6 },
+  { id: "SP003", name: "Reliable Drivers Co", area: "East Bangalore", rating: 4.9 },
+  { id: "SP004", name: "Metro Cab Solutions", area: "West Bangalore", rating: 4.7 }
+];
+
+export default function CreateTicketForm() {
+  const [formData, setFormData] = useState({
+    ticketType: "driver_issue",
+    priority: "medium",
+    clientId: "",
+    clientContact: "",
+    subject: "",
+    description: "",
+    location: "",
+    expectedResolution: "",
+    assignedPartner: "",
+    scheduledDate: "",
+    scheduledTime: "",
+    contactPerson: "",
+    contactPhone: "",
+    contactEmail: "",
+    vehicleDetails: "",
+    additionalNotes: ""
+  });
+
+  const [attachments, setAttachments] = useState<string[]>([]);
+  const [showClientDetails, setShowClientDetails] = useState(false);
+  const [estimatedSLA, setEstimatedSLA] = useState("");
+
+  const handleInputChange = (field: string, value: string) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+    
+    // Auto-calculate SLA when service type or priority changes
+    if (field === "ticketType" || field === "priority") {
+      calculateSLA(field === "ticketType" ? value : formData.ticketType, field === "priority" ? value : formData.priority);
+    }
+  };
+
+  const calculateSLA = (serviceType: string, priority: string) => {
+    const service = serviceTypes.find(s => s.value === serviceType);
+    const priorityLevel = priorityLevels.find(p => p.value === priority);
+    
+    if (service && priorityLevel) {
+      // Simple SLA calculation logic
+      let baseMinutes = parseInt(service.sla);
+      if (service.sla.includes("hour")) baseMinutes *= 60;
+      if (service.sla.includes("minute")) baseMinutes = parseInt(service.sla);
+      
+      let multiplier = 1;
+      if (priorityLevel.sla.includes("+")) multiplier = 1.5;
+      if (priorityLevel.sla.includes("-25%")) multiplier = 0.75;
+      if (priorityLevel.sla.includes("-50%")) multiplier = 0.5;
+      
+      const finalMinutes = Math.floor(baseMinutes * multiplier);
+      const hours = Math.floor(finalMinutes / 60);
+      const minutes = finalMinutes % 60;
+      
+      if (hours > 0) {
+        setEstimatedSLA(`${hours}h ${minutes > 0 ? `${minutes}m` : ''}`);
+      } else {
+        setEstimatedSLA(`${minutes}m`);
+      }
+    }
+  };
+
+  const handleClientSelect = (clientId: string) => {
+    const client = mockClients.find(c => c.id === clientId);
+    if (client) {
+      setFormData(prev => ({
+        ...prev,
+        clientId: clientId,
+        clientContact: client.contact,
+        location: client.location
+      }));
+      setShowClientDetails(true);
+    }
+  };
+
+  const handleSubmit = (isDraft: boolean = false) => {
+    console.log("Submitting ticket:", { formData, attachments, isDraft });
+    // Here you would typically send the data to your API
+  };
+
+  const selectedServiceType = serviceTypes.find(s => s.value === formData.ticketType);
+  const selectedPriority = priorityLevels.find(p => p.value === formData.priority);
+  const selectedClient = mockClients.find(c => c.id === formData.clientId);
+
+  return (
+    <div className="bg-gray-50 dark:bg-gray-900 min-h-screen p-6">
+      <div className="max-w-4xl mx-auto">
+        {/* Header */}
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">Create Service Ticket</h1>
+            <p className="text-gray-600 dark:text-gray-400">Submit a new service request or issue</p>
+          </div>
+          <Button variant="outline" className="flex items-center gap-2">
+            <X size={16} />
+            Cancel
+          </Button>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Main Form */}
+          <div className="lg:col-span-2 space-y-6">
+            {/* Basic Information */}
+            <Card className="bg-white dark:bg-gray-800 border-0 shadow-sm">
+              <CardContent className="p-6">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">Basic Information</h2>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Service Type */}
+                  <div className="space-y-2">
+                    <Label htmlFor="ticketType" className="text-sm font-medium">Service Type *</Label>
+                    <select
+                      id="ticketType"
+                      value={formData.ticketType}
+                      onChange={(e) => handleInputChange("ticketType", e.target.value)}
+                      className="w-full px-3 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    >
+                      {serviceTypes.map(type => (
+                        <option key={type.value} value={type.value}>
+                          {type.label} (SLA: {type.sla})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Priority */}
+                  <div className="space-y-2">
+                    <Label htmlFor="priority" className="text-sm font-medium">Priority Level *</Label>
+                    <select
+                      id="priority"
+                      value={formData.priority}
+                      onChange={(e) => handleInputChange("priority", e.target.value)}
+                      className="w-full px-3 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    >
+                      {priorityLevels.map(priority => (
+                        <option key={priority.value} value={priority.value}>
+                          {priority.label} (SLA: {priority.sla})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Subject */}
+                  <div className="md:col-span-2 space-y-2">
+                    <Label htmlFor="subject" className="text-sm font-medium">Subject/Title *</Label>
+                    <Input
+                      id="subject"
+                      placeholder="Brief description of the issue"
+                      value={formData.subject}
+                      onChange={(e) => handleInputChange("subject", e.target.value)}
+                      className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600"
+                    />
+                  </div>
+
+                  {/* Description */}
+                  <div className="md:col-span-2 space-y-2">
+                    <Label htmlFor="description" className="text-sm font-medium">Detailed Description *</Label>
+                    <textarea
+                      id="description"
+                      rows={4}
+                      placeholder="Provide detailed information about the issue, including what happened, when it occurred, and any relevant context..."
+                      value={formData.description}
+                      onChange={(e) => handleInputChange("description", e.target.value)}
+                      className="w-full px-3 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                    />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Client Information */}
+            <Card className="bg-white dark:bg-gray-800 border-0 shadow-sm">
+              <CardContent className="p-6">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">Client Information</h2>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Client Selection */}
+                  <div className="space-y-2">
+                    <Label htmlFor="clientId" className="text-sm font-medium">Select Client *</Label>
+                    <select
+                      id="clientId"
+                      value={formData.clientId}
+                      onChange={(e) => handleClientSelect(e.target.value)}
+                      className="w-full px-3 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    >
+                      <option value="">Choose a client...</option>
+                      {mockClients.map(client => (
+                        <option key={client.id} value={client.id}>
+                          {client.name} ({client.id})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Contact Person */}
+                  <div className="space-y-2">
+                    <Label htmlFor="contactPerson" className="text-sm font-medium">Contact Person</Label>
+                    <Input
+                      id="contactPerson"
+                      placeholder="Primary contact name"
+                      value={formData.contactPerson}
+                      onChange={(e) => handleInputChange("contactPerson", e.target.value)}
+                      className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600"
+                    />
+                  </div>
+
+                  {/* Contact Phone */}
+                  <div className="space-y-2">
+                    <Label htmlFor="contactPhone" className="text-sm font-medium">Contact Phone</Label>
+                    <Input
+                      id="contactPhone"
+                      placeholder="+91 98765 43210"
+                      value={formData.contactPhone}
+                      onChange={(e) => handleInputChange("contactPhone", e.target.value)}
+                      className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600"
+                    />
+                  </div>
+
+                  {/* Contact Email */}
+                  <div className="space-y-2">
+                    <Label htmlFor="contactEmail" className="text-sm font-medium">Contact Email</Label>
+                    <Input
+                      id="contactEmail"
+                      type="email"
+                      placeholder="contact@company.com"
+                      value={formData.contactEmail}
+                      onChange={(e) => handleInputChange("contactEmail", e.target.value)}
+                      className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600"
+                    />
+                  </div>
+
+                  {/* Location */}
+                  <div className="md:col-span-2 space-y-2">
+                    <Label htmlFor="location" className="text-sm font-medium">Service Location</Label>
+                    <Input
+                      id="location"
+                      placeholder="Specific address or location where service is needed"
+                      value={formData.location}
+                      onChange={(e) => handleInputChange("location", e.target.value)}
+                      className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600"
+                    />
+                  </div>
+                </div>
+
+                {/* Client Details Preview */}
+                <AnimatePresence>
+                  {showClientDetails && selectedClient && (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      exit={{ opacity: 0, height: 0 }}
+                      className="mt-6 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-700"
+                    >
+                      <h3 className="font-semibold text-blue-900 dark:text-blue-100 mb-2">Client Details</h3>
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                        <div>
+                          <span className="text-gray-500 dark:text-gray-400">Name:</span>
+                          <p className="font-medium">{selectedClient.name}</p>
+                        </div>
+                        <div>
+                          <span className="text-gray-500 dark:text-gray-400">ID:</span>
+                          <p className="font-medium">{selectedClient.id}</p>
+                        </div>
+                        <div>
+                          <span className="text-gray-500 dark:text-gray-400">Contact:</span>
+                          <p className="font-medium">{selectedClient.contact}</p>
+                        </div>
+                        <div>
+                          <span className="text-gray-500 dark:text-gray-400">Location:</span>
+                          <p className="font-medium">{selectedClient.location}</p>
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </CardContent>
+            </Card>
+
+            {/* Service Details */}
+            <Card className="bg-white dark:bg-gray-800 border-0 shadow-sm">
+              <CardContent className="p-6">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">Service Details</h2>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Vehicle Details (if applicable) */}
+                  <div className="space-y-2">
+                    <Label htmlFor="vehicleDetails" className="text-sm font-medium">Vehicle Details</Label>
+                    <Input
+                      id="vehicleDetails"
+                      placeholder="Vehicle number, model, etc."
+                      value={formData.vehicleDetails}
+                      onChange={(e) => handleInputChange("vehicleDetails", e.target.value)}
+                      className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600"
+                    />
+                  </div>
+
+                  {/* Service Partner */}
+                  <div className="space-y-2">
+                    <Label htmlFor="assignedPartner" className="text-sm font-medium">Assign to Service Partner</Label>
+                    <select
+                      id="assignedPartner"
+                      value={formData.assignedPartner}
+                      onChange={(e) => handleInputChange("assignedPartner", e.target.value)}
+                      className="w-full px-3 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    >
+                      <option value="">Auto-assign (Recommended)</option>
+                      {mockServicePartners.map(partner => (
+                        <option key={partner.id} value={partner.id}>
+                          {partner.name} - {partner.area} (★{partner.rating})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Scheduled Date */}
+                  <div className="space-y-2">
+                    <Label htmlFor="scheduledDate" className="text-sm font-medium">Scheduled Date</Label>
+                    <Input
+                      id="scheduledDate"
+                      type="date"
+                      value={formData.scheduledDate}
+                      onChange={(e) => handleInputChange("scheduledDate", e.target.value)}
+                      className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600"
+                    />
+                  </div>
+
+                  {/* Scheduled Time */}
+                  <div className="space-y-2">
+                    <Label htmlFor="scheduledTime" className="text-sm font-medium">Scheduled Time</Label>
+                    <Input
+                      id="scheduledTime"
+                      type="time"
+                      value={formData.scheduledTime}
+                      onChange={(e) => handleInputChange("scheduledTime", e.target.value)}
+                      className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600"
+                    />
+                  </div>
+
+                  {/* Additional Notes */}
+                  <div className="md:col-span-2 space-y-2">
+                    <Label htmlFor="additionalNotes" className="text-sm font-medium">Additional Notes</Label>
+                    <textarea
+                      id="additionalNotes"
+                      rows={3}
+                      placeholder="Any additional information, special instructions, or requirements..."
+                      value={formData.additionalNotes}
+                      onChange={(e) => handleInputChange("additionalNotes", e.target.value)}
+                      className="w-full px-3 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                    />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Attachments */}
+            <Card className="bg-white dark:bg-gray-800 border-0 shadow-sm">
+              <CardContent className="p-6">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">Attachments</h2>
+                
+                <div className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-8 text-center">
+                  <div className="flex flex-col items-center">
+                    <Upload size={48} className="text-gray-400 mb-4" />
+                    <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">Upload Files</h3>
+                    <p className="text-gray-500 dark:text-gray-400 mb-4">
+                      Drag and drop files here, or click to browse
+                    </p>
+                    <div className="flex gap-4">
+                      <Button variant="outline" className="flex items-center gap-2">
+                        <Camera size={16} />
+                        Take Photo
+                      </Button>
+                      <Button variant="outline" className="flex items-center gap-2">
+                        <Paperclip size={16} />
+                        Browse Files
+                      </Button>
+                    </div>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-4">
+                      Supported formats: JPG, PNG, PDF, DOC (Max 10MB each)
+                    </p>
+                  </div>
+                </div>
+
+                {attachments.length > 0 && (
+                  <div className="mt-4 space-y-2">
+                    {attachments.map((attachment, index) => (
+                      <div key={index} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                        <div className="flex items-center gap-3">
+                          <Paperclip size={16} className="text-gray-400" />
+                          <span className="text-sm font-medium">{attachment}</span>
+                        </div>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setAttachments(prev => prev.filter((_, i) => i !== index))}
+                        >
+                          <X size={16} />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Action Buttons */}
+            <div className="flex justify-between">
+              <Button variant="outline" onClick={() => handleSubmit(true)}>
+                <Save size={16} className="mr-2" />
+                Save as Draft
+              </Button>
+              <div className="flex gap-3">
+                <Button variant="outline">
+                  Preview
+                </Button>
+                <Button onClick={() => handleSubmit(false)} className="bg-blue-600 hover:bg-blue-700">
+                  <Send size={16} className="mr-2" />
+                  Create Ticket
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {/* Sidebar - Summary */}
+          <div className="lg:col-span-1">
+            <Card className="bg-white dark:bg-gray-800 border-0 shadow-sm sticky top-6">
+              <CardContent className="p-6">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">Ticket Summary</h2>
+                
+                <div className="space-y-4">
+                  {/* Service Type Preview */}
+                  {selectedServiceType && (
+                    <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                      <div className="flex items-center gap-3 mb-2">
+                        <selectedServiceType.icon size={20} className="text-blue-600" />
+                        <span className="font-medium text-blue-900 dark:text-blue-100">
+                          {selectedServiceType.label}
+                        </span>
+                      </div>
+                      <p className="text-sm text-blue-700 dark:text-blue-200">
+                        Standard SLA: {selectedServiceType.sla}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Priority Preview */}
+                  {selectedPriority && (
+                    <div className="p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="font-medium">Priority Level</span>
+                        <span className={`px-2.5 py-1 rounded-full text-xs font-medium border ${selectedPriority.color}`}>
+                          {selectedPriority.label}
+                        </span>
+                      </div>
+                      {estimatedSLA && (
+                        <p className="text-sm text-gray-600 dark:text-gray-400">
+                          Estimated SLA: {estimatedSLA}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Client Preview */}
+                  {selectedClient && (
+                    <div className="p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Building2 size={16} className="text-gray-600" />
+                        <span className="font-medium">Client</span>
+                      </div>
+                      <p className="text-sm text-gray-900 dark:text-white font-medium">
+                        {selectedClient.name}
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        {selectedClient.id} • {selectedClient.location}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Auto-Assignment Info */}
+                  {!formData.assignedPartner && formData.location && (
+                    <div className="p-4 bg-green-50 dark:bg-green-900/20 rounded-lg">
+                      <div className="flex items-center gap-2 mb-2">
+                        <User size={16} className="text-green-600" />
+                        <span className="font-medium text-green-900 dark:text-green-100">
+                          Auto-Assignment
+                        </span>
+                      </div>
+                      <p className="text-sm text-green-700 dark:text-green-200">
+                        System will assign the best available service partner based on location and availability.
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Quick Stats */}
+                  <div className="border-t border-gray-200 dark:border-gray-600 pt-4 space-y-3">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-500 dark:text-gray-400">Expected Resolution:</span>
+                      <span className="font-medium">{estimatedSLA || 'TBD'}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-500 dark:text-gray-400">Attachments:</span>
+                      <span className="font-medium">{attachments.length}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-500 dark:text-gray-400">Created By:</span>
+                      <span className="font-medium">John Anderson</span>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -759,16 +759,6 @@ export default function Dashboard() {
             >
               <item.icon size={18} />
               <span className="text-sm font-medium">{item.title}</span>
-              {(item.id === 'enquiries' || item.id === 'partners' || item.id === 'clients' || 
-                item.id === 'billing' || item.id === 'vendor-billing' || item.id === 'tickets' || 
-                item.id === 'tatgo-services' || item.id === 'analytics') && (
-                <span className="ml-auto min-w-[20px] h-5 px-2 flex items-center justify-center text-xs bg-red-500 text-white rounded-full font-bold shadow-sm border border-red-600">
-                  {item.id === 'enquiries' ? (stats?.totalEnquiries || 0) :
-                   item.id === 'clients' ? (stats?.activeClients || 0) :
-                   item.id === 'tickets' ? (stats?.openTickets || 0) :
-                   item.id === 'analytics' ? '₹0' : '0'}
-                </span>
-              )}
             </div>
           ))}
           
