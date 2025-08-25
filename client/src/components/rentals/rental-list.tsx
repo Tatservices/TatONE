@@ -6,12 +6,16 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { formatDateTime, getStatusColor, generateCustomerMessage, generateDriverMessage, copyToClipboard } from "@/lib/utils";
 import { CarRental } from "@shared/schema";
 import { RENTAL_STATUSES } from "@/types";
-import { Edit, Trash2, MessageCircle, Car, User, Phone, MapPin, Calendar, Eye, Download, Mail, FileText, CheckCircle, XCircle, Clock, AlertCircle } from "lucide-react";
+import { Edit, Trash2, MessageCircle, Car, User, Phone, MapPin, Calendar, Eye, Download, Mail, FileText, CheckCircle, XCircle, Clock, AlertCircle, UserCheck } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 
 interface RentalListProps {
   onEdit?: (rental: CarRental) => void;
@@ -22,6 +26,8 @@ export default function RentalList({ onEdit }: RentalListProps) {
   const [statusFilter, setStatusFilter] = useState("All Status");
   const [clientFilter, setClientFilter] = useState("All Clients");
   const [selectedBooking, setSelectedBooking] = useState<CarRental | null>(null);
+  const [isAssignDialogOpen, setIsAssignDialogOpen] = useState(false);
+  const [assigningRental, setAssigningRental] = useState<CarRental | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -226,11 +232,109 @@ export default function RentalList({ onEdit }: RentalListProps) {
     });
   };
 
+  // Mock driver data - replace with actual API when available
+  const mockDrivers = [
+    {
+      id: "1",
+      name: "Ramesh Kumar",
+      phone: "+91 9876543210",
+      licenseNumber: "KA051234567890",
+      vehicleAssigned: "KA-01-AB-1234 (Swift)",
+      status: "available",
+      rating: 4.6
+    },
+    {
+      id: "2",
+      name: "Suresh Babu",
+      phone: "+91 9123456789",
+      licenseNumber: "KA052345678901",
+      vehicleAssigned: "KA-02-CD-5678 (Innova)",
+      status: "available",
+      rating: 4.8
+    },
+    {
+      id: "3",
+      name: "Prakash Reddy",
+      phone: "+91 8765432109",
+      licenseNumber: "KA053456789012",
+      vehicleAssigned: "KA-03-EF-9012 (Sedan)",
+      status: "available",
+      rating: 4.2
+    }
+  ];
+
+  // Driver assignment form schema
+  const assignDriverSchema = z.object({
+    driverId: z.string().min(1, "Please select a driver"),
+    driverName: z.string().min(1, "Driver name is required"),
+    driverMobile: z.string().min(1, "Driver mobile is required"),
+    vehicleRegNo: z.string().min(1, "Vehicle registration is required"),
+  });
+
+  type AssignDriverFormData = z.infer<typeof assignDriverSchema>;
+
+  const assignForm = useForm<AssignDriverFormData>({
+    resolver: zodResolver(assignDriverSchema),
+    defaultValues: {
+      driverId: "",
+      driverName: "",
+      driverMobile: "",
+      vehicleRegNo: "",
+    },
+  });
+
+  // Update rental with assigned driver
+  const assignDriverMutation = useMutation({
+    mutationFn: async (data: { rentalId: string; driverData: AssignDriverFormData }) => {
+      await apiRequest("PUT", `/api/car-rentals/${data.rentalId}`, {
+        driverName: data.driverData.driverName,
+        driverMobile: data.driverData.driverMobile,
+        vehicleRegNo: data.driverData.vehicleRegNo,
+        status: "assigned"
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Driver assigned successfully",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/car-rentals"] });
+      setIsAssignDialogOpen(false);
+      setAssigningRental(null);
+      assignForm.reset();
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to assign driver",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleAssignDriver = (rental: CarRental) => {
-    toast({
-      title: "Driver Assignment",
-      description: "Driver assignment dialog would open here",
-    });
+    setAssigningRental(rental);
+    setIsAssignDialogOpen(true);
+    assignForm.reset();
+  };
+
+  const onAssignSubmit = (data: AssignDriverFormData) => {
+    if (assigningRental) {
+      assignDriverMutation.mutate({
+        rentalId: assigningRental.id,
+        driverData: data
+      });
+    }
+  };
+
+  const handleDriverSelect = (driverId: string) => {
+    const selectedDriver = mockDrivers.find(d => d.id === driverId);
+    if (selectedDriver) {
+      assignForm.setValue("driverId", driverId);
+      assignForm.setValue("driverName", selectedDriver.name);
+      assignForm.setValue("driverMobile", selectedDriver.phone);
+      assignForm.setValue("vehicleRegNo", selectedDriver.vehicleAssigned.split(" ")[0]);
+    }
   };
 
   if (isLoading) {
@@ -515,6 +619,133 @@ export default function RentalList({ onEdit }: RentalListProps) {
               </div>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Driver Assignment Dialog */}
+      <Dialog open={isAssignDialogOpen} onOpenChange={setIsAssignDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <UserCheck className="h-5 w-5 text-blue-600" />
+              Assign Driver
+            </DialogTitle>
+          </DialogHeader>
+          {assigningRental && (
+            <div className="mb-4 p-3 bg-blue-50 rounded-lg">
+              <div className="text-sm font-medium text-blue-900">
+                Booking: {assigningRental.bookingId}
+              </div>
+              <div className="text-sm text-blue-700">
+                Customer: {assigningRental.customerName}
+              </div>
+              <div className="text-sm text-blue-700">
+                {assigningRental.pickupLocation} → {assigningRental.dropLocation}
+              </div>
+            </div>
+          )}
+          <Form {...assignForm}>
+            <form onSubmit={assignForm.handleSubmit(onAssignSubmit)} className="space-y-4">
+              <FormField
+                control={assignForm.control}
+                name="driverId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Select Driver</FormLabel>
+                    <Select 
+                      value={field.value} 
+                      onValueChange={(value) => {
+                        field.onChange(value);
+                        handleDriverSelect(value);
+                      }}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Choose an available driver..." />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {mockDrivers
+                          .filter(driver => driver.status === "available")
+                          .map(driver => (
+                            <SelectItem key={driver.id} value={driver.id}>
+                              <div className="flex flex-col">
+                                <div className="font-medium">{driver.name}</div>
+                                <div className="text-xs text-gray-500">
+                                  {driver.vehicleAssigned} • ★{driver.rating}
+                                </div>
+                              </div>
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={assignForm.control}
+                  name="driverName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Driver Name</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="Driver name" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={assignForm.control}
+                  name="driverMobile"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Driver Mobile</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="Mobile number" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <FormField
+                control={assignForm.control}
+                name="vehicleRegNo"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Vehicle Registration</FormLabel>
+                    <FormControl>
+                      <Input {...field} placeholder="Vehicle registration number" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="flex gap-4 justify-end pt-4 border-t">
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={() => setIsAssignDialogOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  type="submit" 
+                  className="bg-blue-600 hover:bg-blue-700"
+                  disabled={assignDriverMutation.isPending}
+                >
+                  {assignDriverMutation.isPending ? "Assigning..." : "Assign Driver"}
+                </Button>
+              </div>
+            </form>
+          </Form>
         </DialogContent>
       </Dialog>
     </>

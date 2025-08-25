@@ -14,7 +14,8 @@ import { z } from 'zod';
 import { Plus, Edit, Trash2, CalendarDays, User, Star } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
-import type { SelectActiveClient, SelectClientRate, InsertClientRate } from '@shared/schema';
+import type { ActiveClient, ClientRate, InsertClientRate } from '@shared/schema';
+import { VEHICLE_TYPES } from '@/types';
 
 const rateFormSchema = z.object({
   clientId: z.string().min(1, 'Client is required'),
@@ -36,7 +37,10 @@ type RateFormData = z.infer<typeof rateFormSchema>;
 
 export default function RateManagement() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editingRate, setEditingRate] = useState<SelectClientRate | null>(null);
+  const [editingRate, setEditingRate] = useState<ClientRate | null>(null);
+  const [filterServiceType, setFilterServiceType] = useState<string>('All');
+  const [filterVehicleType, setFilterVehicleType] = useState<string>('All');
+  const [searchQuery, setSearchQuery] = useState('');
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -51,21 +55,18 @@ export default function RateManagement() {
   });
 
   // Fetch active clients
-  const { data: activeClients } = useQuery<SelectActiveClient[]>({
+  const { data: activeClients } = useQuery<ActiveClient[]>({
     queryKey: ['/api/active-clients'],
   });
 
   // Fetch client rates
-  const { data: clientRates, isLoading } = useQuery<SelectClientRate[]>({
+  const { data: clientRates, isLoading } = useQuery<ClientRate[]>({
     queryKey: ['/api/client-rates'],
   });
 
   // Create rate mutation
   const createRateMutation = useMutation({
-    mutationFn: (data: InsertClientRate) => apiRequest('/api/client-rates', { 
-      method: 'POST', 
-      body: JSON.stringify(data) 
-    }),
+    mutationFn: (data: InsertClientRate) => apiRequest('POST', '/api/client-rates', data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/client-rates'] });
       setIsDialogOpen(false);
@@ -85,10 +86,7 @@ export default function RateManagement() {
   // Update rate mutation
   const updateRateMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: Partial<InsertClientRate> }) => 
-      apiRequest(`/api/client-rates/${id}`, { 
-        method: 'PUT', 
-        body: JSON.stringify(data) 
-      }),
+      apiRequest('PUT', `/api/client-rates/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/client-rates'] });
       setIsDialogOpen(false);
@@ -108,7 +106,7 @@ export default function RateManagement() {
 
   // Delete rate mutation
   const deleteRateMutation = useMutation({
-    mutationFn: (id: string) => apiRequest(`/api/client-rates/${id}`, { method: 'DELETE' }),
+    mutationFn: (id: string) => apiRequest('DELETE', `/api/client-rates/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/client-rates'] });
       toast({ title: 'Success', description: 'Rate card deleted successfully' });
@@ -130,7 +128,7 @@ export default function RateManagement() {
       tollFees: data.tollFees || null,
       parkingFees: data.parkingFees || null,
       gstPercentage: data.gstPercentage,
-      effectiveDate: data.effectiveDate,
+      effectiveDate: new Date(data.effectiveDate),
       isActive: data.isActive,
       notes: data.notes || null,
     };
@@ -142,7 +140,7 @@ export default function RateManagement() {
     }
   };
 
-  const handleEdit = (rate: SelectClientRate) => {
+  const handleEdit = (rate: ClientRate) => {
     setEditingRate(rate);
     form.reset({
       clientId: rate.clientId || '',
@@ -180,12 +178,17 @@ export default function RateManagement() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
+      {/* Header with Enhanced Title */}
       <div className="bg-gradient-to-r from-blue-600 to-blue-500 text-white p-6 rounded-2xl shadow-lg">
         <div className="flex justify-between items-center">
           <div>
-            <h1 className="text-2xl font-bold">Rate Management System</h1>
-            <p className="text-sm opacity-90">Manage client-specific service rates with modification tracking</p>
+            <h1 className="text-2xl font-bold">Multi-Vehicle Rate Management</h1>
+            <p className="text-sm opacity-90">Comprehensive rate cards for all vehicle types and service categories</p>
+            <div className="mt-2 flex items-center gap-4 text-xs">
+              <span className="bg-white/20 px-2 py-1 rounded">📊 {clientRates?.length || 0} Rate Cards</span>
+              <span className="bg-white/20 px-2 py-1 rounded">🚗 {VEHICLE_TYPES.length} Vehicle Types</span>
+              <span className="bg-white/20 px-2 py-1 rounded">🏢 {activeClients?.length || 0} Active Clients</span>
+            </div>
           </div>
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
@@ -300,9 +303,11 @@ export default function RateManagement() {
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                <SelectItem value="sedan">Sedan</SelectItem>
-                                <SelectItem value="suv">SUV</SelectItem>
-                                <SelectItem value="hatchback">Hatchback</SelectItem>
+                                {VEHICLE_TYPES.map((vehicleType) => (
+                                  <SelectItem key={vehicleType} value={vehicleType}>
+                                    {vehicleType}
+                                  </SelectItem>
+                                ))}
                               </SelectContent>
                             </Select>
                             <FormMessage />
@@ -469,12 +474,63 @@ export default function RateManagement() {
         </div>
       </div>
 
+      {/* Filters and Search */}
+      <div className="bg-white p-4 rounded-lg shadow-sm border">
+        <div className="flex flex-wrap gap-4 items-center">
+          <div className="flex-1 min-w-64">
+            <Input
+              placeholder="Search by client name, service type, or vehicle..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="max-w-md"
+            />
+          </div>
+          <Select value={filterServiceType} onValueChange={setFilterServiceType}>
+            <SelectTrigger className="w-48">
+              <SelectValue placeholder="Filter by service" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="All">All Services</SelectItem>
+              <SelectItem value="Car Rental">Car Rental</SelectItem>
+              <SelectItem value="Housekeeping">Housekeeping</SelectItem>
+              <SelectItem value="Security">Security</SelectItem>
+              <SelectItem value="Maintenance">Maintenance</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={filterVehicleType} onValueChange={setFilterVehicleType}>
+            <SelectTrigger className="w-48">
+              <SelectValue placeholder="Filter by vehicle" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="All">All Vehicles</SelectItem>
+              {VEHICLE_TYPES.map((vehicleType) => (
+                <SelectItem key={vehicleType} value={vehicleType}>
+                  {vehicleType}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
       {/* Rate Cards List */}
       <div className="space-y-4">
         {isLoading ? (
           <div className="text-center py-8">Loading rate cards...</div>
         ) : clientRates && clientRates.length > 0 ? (
-          clientRates.map((rate) => (
+          clientRates
+            .filter(rate => {
+              const matchesSearch = searchQuery === '' || 
+                getClientName(rate.clientId!).toLowerCase().includes(searchQuery.toLowerCase()) ||
+                rate.serviceType.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                (rate.vehicleType && rate.vehicleType.toLowerCase().includes(searchQuery.toLowerCase()));
+              
+              const matchesServiceType = filterServiceType === 'All' || rate.serviceType === filterServiceType;
+              const matchesVehicleType = filterVehicleType === 'All' || rate.vehicleType === filterVehicleType;
+              
+              return matchesSearch && matchesServiceType && matchesVehicleType;
+            })
+            .map((rate) => (
             <Card key={rate.id} className="shadow-md hover:shadow-lg transition-shadow">
               <CardHeader className="bg-gradient-to-r from-gray-50 to-gray-100 border-b">
                 <div className="flex justify-between items-start">
@@ -529,16 +585,40 @@ export default function RateManagement() {
               </CardHeader>
               <CardContent className="pt-4">
                 <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 text-sm">
-                  <div className="bg-blue-50 p-3 rounded">
-                    <div className="font-medium text-blue-900">Base Rate</div>
+                  <div className="bg-blue-50 p-3 rounded border border-blue-200">
+                    <div className="font-medium text-blue-900 text-xs mb-1">BASE RATE</div>
                     <div className="text-lg font-bold text-blue-600">
                       {formatCurrency(rate.baseRate)}
                     </div>
                   </div>
-                  <div className="bg-gray-50 p-3 rounded">
-                    <div className="font-medium text-gray-700">Extra Hr</div>
-                    <div className="font-semibold">
+                  <div className="bg-orange-50 p-3 rounded border border-orange-200">
+                    <div className="font-medium text-orange-900 text-xs mb-1">EXTRA HR</div>
+                    <div className="font-semibold text-orange-600">
                       {formatCurrency(rate.extraHourRate)}
+                    </div>
+                  </div>
+                  <div className="bg-green-50 p-3 rounded border border-green-200">
+                    <div className="font-medium text-green-900 text-xs mb-1">DA - DAY</div>
+                    <div className="font-semibold text-green-600">
+                      {formatCurrency(rate.dayAllowanceRate)}
+                    </div>
+                  </div>
+                  <div className="bg-purple-50 p-3 rounded border border-purple-200">
+                    <div className="font-medium text-purple-900 text-xs mb-1">DA - NIGHT</div>
+                    <div className="font-semibold text-purple-600">
+                      {formatCurrency(rate.nightAllowanceRate)}
+                    </div>
+                  </div>
+                  <div className="bg-red-50 p-3 rounded border border-red-200">
+                    <div className="font-medium text-red-900 text-xs mb-1">TOLL FEES</div>
+                    <div className="font-semibold text-red-600">
+                      {formatCurrency(rate.tollFees)}
+                    </div>
+                  </div>
+                  <div className="bg-indigo-50 p-3 rounded border border-indigo-200">
+                    <div className="font-medium text-indigo-900 text-xs mb-1">GST ({rate.gstPercentage}%)</div>
+                    <div className="font-semibold text-indigo-600">
+                      {rate.baseRate ? formatCurrency((parseFloat(rate.baseRate) * parseFloat(rate.gstPercentage || '18') / 100).toString()) : '₹0.00'}
                     </div>
                   </div>
                   <div className="bg-gray-50 p-3 rounded">

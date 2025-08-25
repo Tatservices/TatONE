@@ -1,0 +1,124 @@
+Business Dashboard Ui
+· typescript
+import { useEffect, useMemo, useRef, useState, createContext, useContext } from "react";
+import { BrowserRouter, Routes, Route, Navigate, useNavigate } from "react-router-dom";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Users,
+  FileText,
+  Building2,
+  Ticket,
+  TrendingUp,
+  DollarSign,
+  Activity,
+  BarChart3,
+  Receipt,
+  Settings,
+  Car,
+  UserCheck,
+  Workflow,
+  RotateCw,
+} from "lucide-react";
+import { motion } from "framer-motion";
+
+
+/***********************
+ * API HELPER (JWT-ready)
+ ***********************/
+const API_BASE = (import.meta as any).env?.VITE_API_BASE?.replace(/\/$/, "") || ""; // e.g. https://your-backend
+const COOKIE_MODE = false; // set true if your backend uses session cookies
+
+
+const getAccessToken = () => localStorage.getItem("tat_access_token");
+const setAccessToken = (t: string) => localStorage.setItem("tat_access_token", t);
+const getRefreshToken = () => localStorage.getItem("tat_refresh_token");
+const setRefreshToken = (t: string) => localStorage.setItem("tat_refresh_token", t);
+const clearTokens = () => { localStorage.removeItem("tat_access_token"); localStorage.removeItem("tat_refresh_token"); };
+
+
+const apiFetch = async (path: string, opts: RequestInit = {}) => {
+  const url = path.startsWith("http") ? path : `${API_BASE}${path}`;
+  const headers: Record<string, string> = { Accept: "application/json", ...(opts.headers as any) };
+  if (!COOKIE_MODE) {
+    const token = getAccessToken();
+    if (token) headers.Authorization = `Bearer ${token}`;
+  }
+  const res = await fetch(url, {
+    ...opts,
+    headers,
+    credentials: COOKIE_MODE ? "include" : undefined,
+    mode: "cors",
+  });
+  if (res.status !== 401) return res;
+  // try refresh for JWT flow
+  if (!COOKIE_MODE) {
+    const rt = getRefreshToken();
+    if (rt) {
+      const r = await fetch(`${API_BASE}/api/auth/refresh`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ refresh_token: rt }),
+      });
+      if (r.ok) {
+        const data = await r.json();
+        if (data.access_token) setAccessToken(data.access_token);
+        const retryHeaders = { ...headers, Authorization: `Bearer ${getAccessToken()}` };
+        return fetch(url, { ...opts, headers: retryHeaders, mode: "cors" });
+      }
+    }
+  }
+  throw new Error("UNAUTHORIZED");
+};
+
+
+/***********************
+ * AUTH CONTEXT
+ ***********************/
+type User = { id: string; name: string; email: string } | null;
+const AuthCtx = createContext<{ user: User; loading: boolean; login: (u: string, p: string, remember?: boolean) => Promise<void>; logout: () => Promise<void>; }>(null as any);
+const useAuth = () => useContext(AuthCtx);
+
+
+function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<User>(null);
+  const [loading, setLoading] = useState(true);
+
+
+  useEffect(() => {
+    const bootstrap = async () => {
+        // hard redirect to login
+
+All set! I dropped a complete, wired flow into your canvas:
+
+Login page → stores session (JWT or cookie) and redirects to /.
+
+Private route guard → blocks the dashboard until authenticated.
+
+Auth provider → bootstraps session from /api/auth/me, exposes login() and logout().
+
+Dashboard → now calls your API via apiFetch (auto-attaches token, refreshes on 401, or redirects to /login).
+
+What you can tweak
+
+In the code header, set:
+
+VITE_API_BASE in your Replit Secrets (e.g., https://your-backend.repl.co).
+
+COOKIE_MODE = true if your backend uses session cookies instead of JWT.
+
+Backend endpoints expected
+
+POST /api/auth/login → { access_token, refresh_token } (JWT) or sets session cookie.
+
+GET /api/auth/me → current user object.
+
+POST /api/auth/refresh → { access_token } (JWT only).
+
+POST /api/auth/logout → clears session/tokens.
+
+GET /api/dashboard → returns workflow/metrics/activities (unchanged).
+
+If anything errors, the workflow card shows Retry, and an UNAUTHORIZED triggers a redirect to the login page.

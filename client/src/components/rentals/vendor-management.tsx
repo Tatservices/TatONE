@@ -13,7 +13,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Building2, Plus, Edit, Trash2, Search, Phone, MapPin, Star } from "lucide-react";
+import { Building2, Plus, Edit, Trash2, Search, Phone, MapPin, Star, Users, Calendar, TrendingUp, DollarSign } from "lucide-react";
+import { VEHICLE_TYPES } from "@/types";
 
 const vendorSchema = z.object({
   name: z.string().min(1, "Vendor name is required"),
