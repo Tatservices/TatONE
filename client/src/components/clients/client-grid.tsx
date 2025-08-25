@@ -86,7 +86,18 @@ export default function ClientGrid() {
               <span className="material-icons mr-2">add</span>
               Add Client
             </Button>
-            <Button variant="outline" className="border-gray-300" data-testid="button-export-clients">
+            <Button 
+              variant="outline" 
+              className="border-gray-300" 
+              data-testid="button-export-clients"
+              onClick={() => {
+                window.location.href = '/api/active-clients/export';
+                toast({
+                  title: "Export Started", 
+                  description: "Downloading active clients data",
+                });
+              }}
+            >
               <span className="material-icons mr-2">download</span>
               Export
             </Button>

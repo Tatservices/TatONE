@@ -104,7 +104,7 @@ export default function EnquiryList() {
       <div className="px-6 py-4 border-b border-gray-200">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
           <h3 className="text-lg font-medium text-gray-900">Enquiries Directory</h3>
-          <div className="mt-4 sm:mt-0">
+          <div className="mt-4 sm:mt-0 flex gap-2">
             <form onSubmit={handleSearch} className="flex">
               <Input
                 type="text"
@@ -117,6 +117,20 @@ export default function EnquiryList() {
                 <span className="material-icons">search</span>
               </Button>
             </form>
+            <Button 
+              variant="outline" 
+              onClick={() => {
+                window.location.href = '/api/enquiries/export';
+                toast({
+                  title: "Export Started",
+                  description: "Downloading enquiries data",
+                });
+              }}
+              data-testid="button-export-enquiries"
+            >
+              <span className="material-icons mr-2">download</span>
+              Export
+            </Button>
           </div>
         </div>
       </div>

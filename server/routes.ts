@@ -1,6 +1,6 @@
 import express, { type Request, type Response } from "express";
 import { storage } from "./storage";
-import { parseExcelFile } from "./excel-utils";
+import { parseExcelFile, createExcelTemplate } from "./excel-utils";
 import { generateAuthToken, validateAuthToken, revokeAuthToken } from "./token-auth";
 import bcrypt from "bcryptjs";
 import { registerAIRoutes } from "./ai-routes";
@@ -206,6 +206,54 @@ export function registerRoutes(app: express.Application) {
     }
   });
 
+  // Enquiries Export
+  app.get("/api/enquiries/export", async (req: Request, res: Response) => {
+    try {
+      const enquiries = await storage.getEnquiries();
+      
+      const headers = [
+        "Company Name",
+        "Contact Person",
+        "Phone",
+        "Email", 
+        "Date",
+        "Enquiry Mode",
+        "Service Categories",
+        "Expected Budget",
+        "Status",
+        "Requirements",
+        "Created Date"
+      ];
+      
+      const exportData = enquiries.map((enquiry: any) => ({
+        "Company Name": enquiry.companyName || "",
+        "Contact Person": enquiry.contactPerson || "",
+        "Phone": enquiry.phone || "",
+        "Email": enquiry.email || "",
+        "Date": enquiry.date ? new Date(enquiry.date).toISOString().split('T')[0] : "",
+        "Enquiry Mode": enquiry.enquiryMode || "",
+        "Service Categories": Array.isArray(enquiry.serviceCategories) 
+          ? enquiry.serviceCategories.map((cat: any) => `${cat.category}-${cat.subCategory}`).join("; ")
+          : "",
+        "Expected Budget": enquiry.expectedBudget || "",
+        "Status": enquiry.status || "",
+        "Requirements": enquiry.requirements || "",
+        "Created Date": enquiry.createdAt ? new Date(enquiry.createdAt).toISOString().split('T')[0] : ""
+      }));
+      
+      const buffer = createExcelTemplate(headers, exportData);
+      
+      const today = new Date().toISOString().split('T')[0];
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', `attachment; filename="enquiries-export-${today}.xlsx"`);
+      res.setHeader('Content-Length', buffer.length);
+      res.send(buffer);
+    } catch (error) {
+      console.error("Export error:", error);
+      res.status(500).json({ message: "Failed to export data" });
+    }
+  });
+
   // Service Partners CRUD routes
   app.get("/api/service-partners", async (req: Request, res: Response) => {
     try {
@@ -249,6 +297,48 @@ export function registerRoutes(app: express.Application) {
     }
   });
 
+  // Service Partners Export
+  app.get("/api/service-partners/export", async (req: Request, res: Response) => {
+    try {
+      const partners = await storage.getServicePartners();
+      
+      const headers = [
+        "Company Name",
+        "Contact Person", 
+        "Phone",
+        "Email",
+        "Service Category",
+        "Status",
+        "Rating",
+        "Notes",
+        "Created Date"
+      ];
+      
+      const exportData = partners.map((partner: any) => ({
+        "Company Name": partner.companyName || "",
+        "Contact Person": partner.contactPerson || "",
+        "Phone": partner.phone || "",
+        "Email": partner.email || "",
+        "Service Category": partner.serviceCategory || "",
+        "Status": partner.status || "",
+        "Rating": partner.rating || "",
+        "Notes": partner.notes || "",
+        "Created Date": partner.createdAt ? new Date(partner.createdAt).toISOString().split('T')[0] : ""
+      }));
+      
+      const buffer = createExcelTemplate(headers, exportData);
+      
+      const today = new Date().toISOString().split('T')[0];
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', `attachment; filename="service-partners-export-${today}.xlsx"`);
+      res.setHeader('Content-Length', buffer.length);
+      res.send(buffer);
+    } catch (error) {
+      console.error("Export error:", error);
+      res.status(500).json({ message: "Failed to export data" });
+    }
+  });
+
   // Active Clients CRUD routes
   app.get("/api/active-clients", async (req: Request, res: Response) => {
     try {
@@ -289,6 +379,52 @@ export function registerRoutes(app: express.Application) {
     } catch (error) {
       console.error("Delete active client error:", error);
       res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Active Clients Export
+  app.get("/api/active-clients/export", async (req: Request, res: Response) => {
+    try {
+      const clients = await storage.getActiveClients();
+      
+      const headers = [
+        "Company Name",
+        "Contact Person",
+        "Phone", 
+        "Email",
+        "Address",
+        "City",
+        "State",
+        "Pin Code",
+        "Service Type",
+        "Status",
+        "Created Date"
+      ];
+      
+      const exportData = clients.map((client: any) => ({
+        "Company Name": client.companyName || "",
+        "Contact Person": client.contactPerson || "",
+        "Phone": client.phone || "",
+        "Email": client.email || "",
+        "Address": client.address || "",
+        "City": client.city || "",
+        "State": client.state || "",
+        "Pin Code": client.pinCode || "",
+        "Service Type": client.serviceType || "",
+        "Status": client.status || "",
+        "Created Date": client.createdAt ? new Date(client.createdAt).toISOString().split('T')[0] : ""
+      }));
+      
+      const buffer = createExcelTemplate(headers, exportData);
+      
+      const today = new Date().toISOString().split('T')[0];
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', `attachment; filename="active-clients-export-${today}.xlsx"`);
+      res.setHeader('Content-Length', buffer.length);
+      res.send(buffer);
+    } catch (error) {
+      console.error("Export error:", error);
+      res.status(500).json({ message: "Failed to export data" });
     }
   });
 
@@ -453,6 +589,91 @@ export function registerRoutes(app: express.Application) {
     }
   });
 
+  // Vendor Billing Template Download
+  app.get("/api/vendor-billing/template", async (req: Request, res: Response) => {
+    try {
+      const headers = [
+        "Vendor Name",
+        "Invoice Number", 
+        "Amount",
+        "Status",
+        "Invoice Date",
+        "Payment Due Date",
+        "Service Type",
+        "Billing Period",
+        "Description"
+      ];
+      
+      const sampleData = [
+        {
+          "Vendor Name": "ABC Services Pvt Ltd",
+          "Invoice Number": "INV-2025-001",
+          "Amount": "50000",
+          "Status": "pending",
+          "Invoice Date": "2025-01-15",
+          "Payment Due Date": "2025-02-15",
+          "Service Type": "Security Services",
+          "Billing Period": "January 2025",
+          "Description": "Monthly security services for main office"
+        }
+      ];
+      
+      const buffer = createExcelTemplate(headers, sampleData);
+      
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', 'attachment; filename="vendor-billing-template.xlsx"');
+      res.setHeader('Content-Length', buffer.length);
+      res.send(buffer);
+    } catch (error) {
+      console.error("Template download error:", error);
+      res.status(500).json({ message: "Failed to generate template" });
+    }
+  });
+
+  // Vendor Billing Export
+  app.get("/api/vendor-billing/export", async (req: Request, res: Response) => {
+    try {
+      const billing = await storage.getVendorBilling();
+      
+      const headers = [
+        "Vendor Name",
+        "Invoice Number",
+        "Amount",
+        "Status", 
+        "Invoice Date",
+        "Payment Due Date",
+        "Service Type",
+        "Billing Period",
+        "Description",
+        "Created Date"
+      ];
+      
+      const exportData = billing.map((record: any) => ({
+        "Vendor Name": record.vendorName || "",
+        "Invoice Number": record.invoiceNumber || "",
+        "Amount": record.amount || 0,
+        "Status": record.status || "",
+        "Invoice Date": record.invoiceDate ? new Date(record.invoiceDate).toISOString().split('T')[0] : "",
+        "Payment Due Date": record.paymentDue ? new Date(record.paymentDue).toISOString().split('T')[0] : "",
+        "Service Type": record.serviceType || "",
+        "Billing Period": record.billingPeriod || "",
+        "Description": record.description || "",
+        "Created Date": record.createdAt ? new Date(record.createdAt).toISOString().split('T')[0] : ""
+      }));
+      
+      const buffer = createExcelTemplate(headers, exportData);
+      
+      const today = new Date().toISOString().split('T')[0];
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', `attachment; filename="vendor-billing-export-${today}.xlsx"`);
+      res.setHeader('Content-Length', buffer.length);
+      res.send(buffer);
+    } catch (error) {
+      console.error("Export error:", error);
+      res.status(500).json({ message: "Failed to export data" });
+    }
+  });
+
   // Dashboard routes
   app.get("/api/dashboard", async (req: Request, res: Response) => {
     try {
@@ -471,6 +692,87 @@ export function registerRoutes(app: express.Application) {
     } catch (error) {
       console.error("Dashboard stats error:", error);
       res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Client Billing Template Download  
+  app.get("/api/client-billing/template", async (req: Request, res: Response) => {
+    try {
+      const headers = [
+        "Client Name",
+        "Invoice Number",
+        "Amount", 
+        "Status",
+        "Issue Date",
+        "Due Date",
+        "Service Type",
+        "Billing Period"
+      ];
+      
+      const sampleData = [
+        {
+          "Client Name": "Tech Corp Ltd",
+          "Invoice Number": "CLI-2025-001",
+          "Amount": "75000",
+          "Status": "pending",
+          "Issue Date": "2025-01-15", 
+          "Due Date": "2025-02-15",
+          "Service Type": "Facility Management",
+          "Billing Period": "January 2025"
+        }
+      ];
+      
+      const buffer = createExcelTemplate(headers, sampleData);
+      
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', 'attachment; filename="client-billing-template.xlsx"');
+      res.setHeader('Content-Length', buffer.length);
+      res.send(buffer);
+    } catch (error) {
+      console.error("Template download error:", error);
+      res.status(500).json({ message: "Failed to generate template" });
+    }
+  });
+
+  // Client Billing Export
+  app.get("/api/client-billing/export", async (req: Request, res: Response) => {
+    try {
+      const billing = await storage.getClientBilling();
+      
+      const headers = [
+        "Client Name", 
+        "Invoice Number",
+        "Amount",
+        "Status",
+        "Issue Date", 
+        "Due Date",
+        "Service Type",
+        "Billing Period",
+        "Created Date"
+      ];
+      
+      const exportData = billing.map((record: any) => ({
+        "Client Name": record.clientName || "",
+        "Invoice Number": record.invoiceNumber || "",
+        "Amount": record.amount || 0,
+        "Status": record.status || "",
+        "Issue Date": record.issueDate ? new Date(record.issueDate).toISOString().split('T')[0] : "",
+        "Due Date": record.dueDate ? new Date(record.dueDate).toISOString().split('T')[0] : "",
+        "Service Type": record.serviceType || "",
+        "Billing Period": record.billingPeriod || "",
+        "Created Date": record.createdAt ? new Date(record.createdAt).toISOString().split('T')[0] : ""
+      }));
+      
+      const buffer = createExcelTemplate(headers, exportData);
+      
+      const today = new Date().toISOString().split('T')[0];
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', `attachment; filename="client-billing-export-${today}.xlsx"`);
+      res.setHeader('Content-Length', buffer.length);
+      res.send(buffer);
+    } catch (error) {
+      console.error("Export error:", error);
+      res.status(500).json({ message: "Failed to export data" });
     }
   });
 

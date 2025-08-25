@@ -82,7 +82,18 @@ export default function PartnerGrid() {
               <span className="material-icons mr-2">add</span>
               Add Partner
             </Button>
-            <Button variant="outline" className="border-gray-300" data-testid="button-export-partners">
+            <Button 
+              variant="outline" 
+              className="border-gray-300" 
+              data-testid="button-export-partners"
+              onClick={() => {
+                window.location.href = '/api/service-partners/export';
+                toast({
+                  title: "Export Started",
+                  description: "Downloading service partners data",
+                });
+              }}
+            >
               <span className="material-icons mr-2">download</span>
               Export
             </Button>
