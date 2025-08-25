@@ -31,9 +31,11 @@ const STATES = [
 ];
 
 const enquirySchema = z.object({
+  clientId: z.string().optional(),
+  date: z.string().optional(),
   companyName: z.string().min(1, 'Company name is required'),
   contactPerson: z.string().min(1, 'Contact person is required'),
-  email: z.string().email().optional().or(z.literal('')),
+  email: z.string().optional(),
   phone: z.string().min(10, 'Phone number must be at least 10 digits'),
   enquiryMode: z.string().min(1, 'Enquiry mode is required'),
   address: z.string().optional(),
@@ -41,11 +43,12 @@ const enquirySchema = z.object({
   city: z.string().optional(),
   pinCode: z.string().optional(),
   expectedBudget: z.string().optional(),
+  requirements: z.string().optional(),
+  status: z.string().optional(),
   serviceCategories: z.array(z.object({
     category: z.string().min(1, 'Service category is required'),
     subCategory: z.string().min(1, 'Sub category is required'),
   })).min(1, 'At least one service category is required'),
-  requirements: z.string().optional(),
 });
 
 type EnquiryFormData = z.infer<typeof enquirySchema>;
@@ -58,39 +61,27 @@ export default function SimpleEnquiryForm() {
   const form = useForm<EnquiryFormData>({
     resolver: zodResolver(enquirySchema),
     defaultValues: {
-      companyName: '',
-      contactPerson: '',
-      email: '',
-      phone: '',
-      enquiryMode: '',
-      address: '',
-      state: '',
-      city: '',
-      pinCode: '',
-      expectedBudget: '',
-      serviceCategories: [{ category: '', subCategory: '' }],
-      requirements: '',
+      clientId: "",
+      date: new Date().toISOString().split('T')[0],
+      companyName: "",
+      contactPerson: "",
+      phone: "",
+      email: "",
+      enquiryMode: "Referral",
+      address: "",
+      state: "Karnataka",
+      city: "Bangalore",
+      pinCode: "",
+      expectedBudget: "",
+      requirements: "",
+      status: "pending",
+      serviceCategories: [{ category: "", subCategory: "" }],
     },
   });
 
   const createEnquiryMutation = useMutation({
     mutationFn: async (data: EnquiryFormData) => {
-      const response = await apiRequest("POST", "/api/enquiries", {
-        companyName: data.companyName,
-        contactPerson: data.contactPerson,
-        email: data.email || null,
-        phone: data.phone,
-        enquiryMode: data.enquiryMode,
-        address: data.address || null,
-        state: data.state || null,
-        city: data.city || null,
-        pinCode: data.pinCode || null,
-        expectedBudget: data.expectedBudget ? parseFloat(data.expectedBudget) : null,
-        serviceCategories: data.serviceCategories,
-        requirements: data.requirements || null,
-        date: new Date(),
-        status: 'pending',
-      });
+      const response = await apiRequest("POST", "/api/enquiries", data);
       return response.json();
     },
     onSuccess: () => {

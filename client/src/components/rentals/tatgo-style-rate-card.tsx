@@ -112,7 +112,7 @@ export default function TatgoStyleRateCard() {
           tollFees: row.tollFees ? parseFloat(row.tollFees) : null,
           parkingFees: row.parkingFees ? parseFloat(row.parkingFees) : null,
           gstPercentage: parseFloat(data.gstPercentage),
-          effectiveDate: new Date(data.effectiveDate),
+          effectiveDate: data.effectiveDate,
           isActive: data.isActive,
           notes: data.notes || null,
         }).then(response => response.json())
