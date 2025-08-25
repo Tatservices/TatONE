@@ -434,7 +434,7 @@ export default function Dashboard() {
                 <p className="text-xs text-gray-500 text-center">
                   {w.status === "completed" ? "Completed" : w.status === "current" ? "Current" : "Upcoming"}
                 </p>
-                <p className="text-lg font-bold text-gray-900 mt-1">{w.count}</p>
+                <p className="text-4xl font-black text-blue-900 mt-1 tracking-tight">{w.count}</p>
               </div>
             ))}
           </div>
@@ -454,7 +454,7 @@ export default function Dashboard() {
                   <div className="flex justify-between items-start mb-4">
                     <div className="space-y-1">
                       <p className="text-gray-500 text-sm font-medium">{kpi.title}</p>
-                      <p className="text-3xl font-bold text-gray-900">{kpi.value}</p>
+                      <p className="text-5xl font-black text-blue-900 tracking-tight leading-none">{kpi.value}</p>
                     </div>
                     <div className={`p-3 rounded-full ${kpi.color} text-white`}>
                       <kpi.icon size={24} />
@@ -705,8 +705,25 @@ export default function Dashboard() {
         {/* Logo Header */}
         <div className="p-4 border-b border-blue-600/50">
           <div className="flex justify-center">
-            <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center p-2">
-              <img src="/attached_assets/jpg-01_1756109476335.jpg" alt="TAT Logo" className="w-12 h-12 object-contain rounded-full" />
+            <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center p-1">
+              <img 
+                src="/attached_assets/jpg-01_1756109476335.jpg" 
+                alt="TAT Logo" 
+                className="w-14 h-14 object-cover rounded-full"
+                onLoad={() => console.log('Logo loaded successfully')}
+                onError={(e) => {
+                  console.log('Logo failed to load, trying fallback');
+                  const currentTarget = e.currentTarget;
+                  currentTarget.src = '/attached_assets/jpg-01_1754366846628.jpg';
+                  currentTarget.onError = () => {
+                    currentTarget.style.display = 'none';
+                    const parent = currentTarget.parentElement;
+                    if (parent) {
+                      parent.innerHTML = '<div class="text-blue-900 font-bold text-xl flex items-center justify-center">TAT</div>';
+                    }
+                  };
+                }}
+              />
             </div>
           </div>
         </div>
@@ -731,7 +748,7 @@ export default function Dashboard() {
               )}
               {item.id === 'partners' && (
                 <span className="ml-auto px-2 py-0.5 text-xs bg-green-500 text-white rounded-full font-semibold">
-                  {stats?.totalPartners || 0}
+                  0
                 </span>
               )}
               {item.id === 'clients' && (
@@ -741,12 +758,12 @@ export default function Dashboard() {
               )}
               {item.id === 'billing' && (
                 <span className="ml-auto px-2 py-0.5 text-xs bg-orange-500 text-white rounded-full font-semibold">
-                  {stats?.totalBilling || 0}
+                  0
                 </span>
               )}
               {item.id === 'vendor-billing' && (
                 <span className="ml-auto px-2 py-0.5 text-xs bg-purple-500 text-white rounded-full font-semibold">
-                  {stats?.totalVendorBilling || 0}
+                  0
                 </span>
               )}
               {item.id === 'tickets' && (
@@ -756,12 +773,12 @@ export default function Dashboard() {
               )}
               {item.id === 'tatgo-services' && (
                 <span className="ml-auto px-2 py-0.5 text-xs bg-indigo-500 text-white rounded-full font-semibold">
-                  {stats?.totalBookings || 0}
+                  0
                 </span>
               )}
               {item.id === 'analytics' && (
                 <span className="ml-auto px-2 py-0.5 text-xs bg-yellow-500 text-white rounded-full font-semibold">
-                  {stats?.totalRevenue ? '₹' + (Math.round((stats.totalRevenue / 100000) * 100) / 100) + 'L' : '₹0'}
+                  ₹0
                 </span>
               )}
             </div>
@@ -816,12 +833,12 @@ export default function Dashboard() {
                 <Button variant="ghost" className="flex items-center space-x-2 p-2 text-white hover:bg-blue-600">
                   <Avatar className="h-8 w-8">
                     <AvatarFallback className="bg-blue-600 text-white">
-                      {user?.name?.charAt(0) || 'A'}
+                      {user?.username?.charAt(0) || 'A'}
                     </AvatarFallback>
                   </Avatar>
                   <div className="text-left">
                     <p className="text-sm font-medium">
-                      {user?.name || 'Admin'}
+                      {user?.username || 'Admin'}
                     </p>
                     <p className="text-xs opacity-75 capitalize">
                       {user?.role || 'admin'}
