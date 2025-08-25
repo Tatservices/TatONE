@@ -754,8 +754,10 @@ export default function ServiceTicketsSLA() {
                   label: "View", 
                   variant: "default", 
                   onClick: (row: any) => {
-                    // Open view dialog for ticket details
-                    alert(`Viewing Ticket: ${row.ticketId}\nClient: ${row.clientId}\nCategory: ${row.serviceCategory}\nStatus: ${row.status}`);
+                    toast({
+                      title: "Ticket Details",
+                      description: `Ticket: ${row.ticketId || 'N/A'}\nClient: ${row.clientId || 'N/A'}\nCategory: ${row.serviceCategory || 'N/A'}\nStatus: ${row.status || 'N/A'}`,
+                    });
                   }
                 },
                 { 
@@ -764,8 +766,6 @@ export default function ServiceTicketsSLA() {
                   onClick: (row: any) => {
                     const assignee = prompt("Assign ticket to:", row.assignedTo || "");
                     if (assignee !== null) {
-                      // Update ticket assignment
-                      console.log("Assigning ticket", row.id, "to", assignee);
                       toast({
                         title: "Success",
                         description: `Ticket ${row.ticketId} assigned to ${assignee}`,
@@ -778,8 +778,6 @@ export default function ServiceTicketsSLA() {
                   variant: "outline", 
                   onClick: (row: any) => {
                     if (confirm(`Mark ticket ${row.ticketId} as completed?`)) {
-                      // Update ticket status to completed
-                      console.log("Completing ticket", row.id);
                       toast({
                         title: "Success",
                         description: `Ticket ${row.ticketId} marked as completed`,
@@ -791,8 +789,6 @@ export default function ServiceTicketsSLA() {
                   label: "Edit", 
                   variant: "destructive", 
                   onClick: (row: any) => {
-                    // Open edit form or navigate to edit page
-                    console.log("Editing ticket", row.id);
                     toast({
                       title: "Edit Mode",
                       description: `Opening edit form for ticket ${row.ticketId}`,

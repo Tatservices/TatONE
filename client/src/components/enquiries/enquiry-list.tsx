@@ -143,7 +143,6 @@ export default function EnquiryList() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="text-sm font-medium text-gray-900">{enquiry.companyName}</div>
-                    <div className="text-sm text-gray-500">{enquiry.email}</div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="text-sm text-gray-900">{enquiry.contactPerson}</div>
@@ -170,46 +169,43 @@ export default function EnquiryList() {
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
                     <Button 
                       size="sm" 
-                      variant="outline" 
-                      className="text-xs px-2" 
-                      title="View Details"
+                      variant="default" 
+                      className="text-xs px-3 py-1" 
                       onClick={() => {
                         setSelectedEnquiry(enquiry);
                         setIsViewDialogOpen(true);
                       }}
                     >
-                      <Eye className="h-4 w-4" />
+                      View
                     </Button>
                     <Button 
                       size="sm" 
-                      variant="outline" 
-                      className="text-xs px-2" 
-                      title="Edit"
+                      variant="secondary" 
+                      className="text-xs px-3 py-1" 
                       onClick={() => {
                         setSelectedEnquiry(enquiry);
                         setIsEditDialogOpen(true);
                       }}
                     >
-                      <Edit className="h-4 w-4" />
+                      Edit
                     </Button>
                     <Button
                       size="sm"
-                      className="tat-btn-success text-xs px-2"
+                      variant="outline"
+                      className="text-xs px-3 py-1"
                       onClick={() => convertToClientMutation.mutate(enquiry)}
                       disabled={convertToClientMutation.isPending || enquiry.status === "converted"}
-                      title="Convert to Client"
                     >
-                      <span className="material-icons text-sm">person_add</span>
+                      Convert
                     </Button>
                     <Button
                       size="sm"
                       variant="destructive"
                       onClick={() => deleteEnquiryMutation.mutate(enquiry.id)}
                       disabled={deleteEnquiryMutation.isPending}
-                      className="text-xs px-2"
-                      title="Delete"
+                      className="text-xs px-3 py-1"
                     >
-                      <span className="material-icons text-sm">delete</span>
+                      Delete
                     </Button>
                   </td>
                 </tr>

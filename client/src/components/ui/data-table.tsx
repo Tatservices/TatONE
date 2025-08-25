@@ -9,18 +9,26 @@ interface DataTableColumn {
   render?: (value: any, row: any) => React.ReactNode;
 }
 
+interface DataTableAction {
+  label: string;
+  variant: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link';
+  onClick: (row: any) => void;
+}
+
 interface DataTableProps {
   endpoint: string;
   columns: DataTableColumn[];
   title: string;
   searchPlaceholder?: string;
+  actions?: DataTableAction[];
 }
 
 export default function DataTable({
   endpoint,
   columns,
   title,
-  searchPlaceholder = "Search..."
+  searchPlaceholder = "Search...",
+  actions = []
 }: DataTableProps) {
   const [rows, setRows] = useState<any[]>([]);
   const [q, setQ] = useState(localStorage.getItem(`${endpoint}:q`) || "");
@@ -130,18 +138,23 @@ export default function DataTable({
                   {col.label}
                 </th>
               ))}
+              {actions.length > 0 && (
+                <th className="text-left px-4 py-3 font-medium text-gray-700 dark:text-gray-200">
+                  Actions
+                </th>
+              )}
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
             {loading ? (
               <tr>
-                <td colSpan={columns.length} className="px-4 py-8 text-center text-gray-500 dark:text-gray-400">
+                <td colSpan={columns.length + (actions.length > 0 ? 1 : 0)} className="px-4 py-8 text-center text-gray-500 dark:text-gray-400">
                   Loading...
                 </td>
               </tr>
             ) : rows.length === 0 ? (
               <tr>
-                <td colSpan={columns.length} className="px-4 py-8 text-center text-gray-500 dark:text-gray-400">
+                <td colSpan={columns.length + (actions.length > 0 ? 1 : 0)} className="px-4 py-8 text-center text-gray-500 dark:text-gray-400">
                   No results found
                 </td>
               </tr>
@@ -153,6 +166,23 @@ export default function DataTable({
                       {col.render ? col.render(row[col.key], row) : String(row[col.key] ?? '')}
                     </td>
                   ))}
+                  {actions.length > 0 && (
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2">
+                        {actions.map((action, actionIndex) => (
+                          <Button
+                            key={actionIndex}
+                            variant={action.variant}
+                            size="sm"
+                            onClick={() => action.onClick(row)}
+                            className="text-xs px-2 py-1"
+                          >
+                            {action.label}
+                          </Button>
+                        ))}
+                      </div>
+                    </td>
+                  )}
                 </tr>
               ))
             )}
