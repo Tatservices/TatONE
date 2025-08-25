@@ -41,15 +41,6 @@ export default function PartnerForm() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Fetch partners data for KPI cards
-  const { data: partners, isLoading } = useQuery<ServicePartner[]>({
-    queryKey: ["/api/service-partners"],
-    queryFn: async () => {
-      const response = await fetch("/api/service-partners");
-      if (!response.ok) throw new Error("Failed to fetch service partners");
-      return response.json();
-    },
-  });
 
   const form = useForm<PartnerFormData>({
     resolver: zodResolver(partnerSchema),
@@ -125,66 +116,10 @@ export default function PartnerForm() {
     });
   };
 
-  // Calculate KPI values
-  const activePartners = partners?.filter(p => p.status === 'active')?.length || 0;
-  const pendingPartners = partners?.filter(p => p.status === 'pending')?.length || 0;
-  const inactivePartners = partners?.filter(p => p.status === 'inactive')?.length || 0;
-  const totalPartners = partners?.length || 0;
 
   return (
     <div className="tat-card p-6 max-w-4xl mx-auto">
       <h3 className="text-lg font-medium text-gray-900 mb-6">Add New Service Partner</h3>
-      
-      {/* KPI Cards at the top of the form */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8" data-testid="kpi-cards">
-        <div className="bg-white rounded-2xl shadow-lg p-4 border-none" data-testid="card-total-partners">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-600">Total Partners</p>
-              <p className="text-2xl font-bold text-gray-900">{totalPartners}</p>
-            </div>
-            <div className="p-3 bg-blue-100 rounded-full">
-              <span className="material-icons text-blue-600">business</span>
-            </div>
-          </div>
-        </div>
-        
-        <div className="bg-white rounded-2xl shadow-lg p-4 border-none" data-testid="card-active-partners">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-600">Active</p>
-              <p className="text-2xl font-bold text-green-600">{activePartners}</p>
-            </div>
-            <div className="p-3 bg-green-100 rounded-full">
-              <span className="material-icons text-green-600">check_circle</span>
-            </div>
-          </div>
-        </div>
-        
-        <div className="bg-white rounded-2xl shadow-lg p-4 border-none" data-testid="card-pending-partners">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-600">Pending</p>
-              <p className="text-2xl font-bold text-orange-600">{pendingPartners}</p>
-            </div>
-            <div className="p-3 bg-orange-100 rounded-full">
-              <span className="material-icons text-orange-600">pending</span>
-            </div>
-          </div>
-        </div>
-        
-        <div className="bg-white rounded-2xl shadow-lg p-4 border-none" data-testid="card-inactive-partners">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-600">Inactive</p>
-              <p className="text-2xl font-bold text-red-600">{inactivePartners}</p>
-            </div>
-            <div className="p-3 bg-red-100 rounded-full">
-              <span className="material-icons text-red-600">cancel</span>
-            </div>
-          </div>
-        </div>
-      </div>
       
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">

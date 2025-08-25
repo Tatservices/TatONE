@@ -19,6 +19,57 @@ import CarRentalsManagement from "@/components/rentals/car-rentals-management";
 import { DashboardStats } from "@/types";
 import { formatCurrency } from "@/lib/utils";
 import { useSimpleAuth } from "@/components/auth/SimpleAuthProvider";
+
+// KPI Cards Component for Partners
+function PartnerKPICards() {
+  const { data: partners, isLoading } = useQuery<any[]>({
+    queryKey: ["/api/service-partners"],
+    queryFn: async () => {
+      const response = await fetch("/api/service-partners");
+      if (!response.ok) throw new Error("Failed to fetch service partners");
+      return response.json();
+    },
+  });
+
+  if (isLoading) return <div className="h-32 bg-gray-100 rounded-lg animate-pulse"></div>;
+
+  const activePartners = partners?.filter(p => p.status === 'active')?.length || 0;
+  const pendingPartners = partners?.filter(p => p.status === 'pending')?.length || 0;
+  const inactivePartners = partners?.filter(p => p.status === 'inactive')?.length || 0;
+  const totalPartners = partners?.length || 0;
+
+  const kpiData = [
+    { title: "Total Partners", value: totalPartners, color: "bg-blue-600", bgColor: "bg-blue-100", icon: "business" },
+    { title: "Active", value: activePartners, color: "bg-green-600", bgColor: "bg-green-100", icon: "check_circle" },
+    { title: "Pending", value: pendingPartners, color: "bg-orange-600", bgColor: "bg-orange-100", icon: "pending" },
+    { title: "Inactive", value: inactivePartners, color: "bg-red-600", bgColor: "bg-red-100", icon: "cancel" }
+  ];
+
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" data-testid="top-kpi-cards">
+      {kpiData.map((kpi, index) => (
+        <motion.div 
+          key={index} 
+          initial={{ opacity: 0, y: 20 }} 
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: index * 0.1 }}
+        >
+          <Card className="shadow-md rounded-2xl border-none bg-white hover:shadow-lg transition-all duration-300">
+            <CardContent className="flex items-center gap-4 p-6">
+              <div className={`p-3 rounded-full ${kpi.bgColor}`}>
+                <span className={`material-icons text-2xl ${kpi.color.replace('bg-', 'text-')}`}>{kpi.icon}</span>
+              </div>
+              <div>
+                <p className="text-gray-500 text-xs font-medium">{kpi.title}</p>
+                <h2 className="text-2xl font-bold text-gray-800">{kpi.value}</h2>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+      ))}
+    </div>
+  );
+}
 import { 
   Users, 
   FileText, 
@@ -352,7 +403,9 @@ export default function Dashboard() {
 
       case "partners":
         return (
-          <div className="space-y-8">
+          <div className="space-y-6">
+            {/* KPI Cards at the very top */}
+            <PartnerKPICards />
             <div>
               <h2 className="text-2xl font-semibold text-gray-900 mb-2">Service Partners Management</h2>
               <p className="text-base text-gray-600">Manage your service partner network</p>
