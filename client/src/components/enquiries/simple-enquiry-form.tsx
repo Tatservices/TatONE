@@ -75,12 +75,21 @@ export default function SimpleEnquiryForm() {
 
   const createEnquiryMutation = useMutation({
     mutationFn: async (data: EnquiryFormData) => {
-      return await apiRequest('/api/enquiries', 'POST', {
-        ...data,
-        date: new Date().toISOString(),
-        status: 'pending',
-        expectedBudget: data.expectedBudget ? parseFloat(data.expectedBudget) : null,
+      const response = await fetch('/api/enquiries', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('auth-token')}`,
+        },
+        body: JSON.stringify({
+          ...data,
+          date: new Date().toISOString(),
+          status: 'pending',
+          expectedBudget: data.expectedBudget ? parseFloat(data.expectedBudget) : null,
+        }),
       });
+      if (!response.ok) throw new Error('Failed to create enquiry');
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/enquiries'] });

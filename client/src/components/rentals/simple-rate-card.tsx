@@ -74,23 +74,32 @@ export default function SimpleRateCard() {
 
   const createRateMutation = useMutation({
     mutationFn: async (data: RateCardFormData) => {
-      return await apiRequest('/api/client-rates', 'POST', {
-        clientId: data.clientId,
-        serviceType: data.serviceType,
-        vehicleType: data.vehicleType,
-        baseRate: parseFloat(data.baseRate),
-        extraKmsRate: data.extraKmsRate ? parseFloat(data.extraKmsRate) : null,
-        extraHourRate: data.extraHourRate ? parseFloat(data.extraHourRate) : null,
-        dayAllowanceRate: data.dayAllowanceRate ? parseFloat(data.dayAllowanceRate) : null,
-        nightAllowanceRate: data.nightAllowanceRate ? parseFloat(data.nightAllowanceRate) : null,
-        tollFees: data.tollFees ? parseFloat(data.tollFees) : null,
-        parkingFees: data.parkingFees ? parseFloat(data.parkingFees) : null,
-        gstPercentage: parseFloat(data.gstPercentage),
-        effectiveDate: new Date(data.effectiveDate).toISOString(),
-        lastModified: new Date().toISOString(),
-        isActive: data.isActive,
-        notes: data.notes || null,
+      const response = await fetch('/api/client-rates', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('auth-token')}`,
+        },
+        body: JSON.stringify({
+          clientId: data.clientId,
+          serviceType: data.serviceType,
+          vehicleType: data.vehicleType,
+          baseRate: parseFloat(data.baseRate),
+          extraKmsRate: data.extraKmsRate ? parseFloat(data.extraKmsRate) : null,
+          extraHourRate: data.extraHourRate ? parseFloat(data.extraHourRate) : null,
+          dayAllowanceRate: data.dayAllowanceRate ? parseFloat(data.dayAllowanceRate) : null,
+          nightAllowanceRate: data.nightAllowanceRate ? parseFloat(data.nightAllowanceRate) : null,
+          tollFees: data.tollFees ? parseFloat(data.tollFees) : null,
+          parkingFees: data.parkingFees ? parseFloat(data.parkingFees) : null,
+          gstPercentage: parseFloat(data.gstPercentage),
+          effectiveDate: new Date(data.effectiveDate).toISOString(),
+          lastModified: new Date().toISOString(),
+          isActive: data.isActive,
+          notes: data.notes || null,
+        }),
       });
+      if (!response.ok) throw new Error('Failed to create rate card');
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/client-rates'] });
