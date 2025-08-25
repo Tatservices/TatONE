@@ -9,6 +9,7 @@ import PartnerGrid from "@/components/partners/partner-grid";
 import PartnerForm from "@/components/partners/partner-form";
 import ClientGrid from "@/components/clients/client-grid";
 import ClientForm from "@/components/clients/client-form";
+import ClientKPICards from "@/components/clients/client-kpi-cards";
 import ClientBilling from "@/components/billing/client-billing";
 import VendorBilling from "@/components/billing/vendor-billing";
 import TicketList from "@/components/tickets/ticket-list";
@@ -448,7 +449,9 @@ export default function Dashboard() {
 
       case "clients":
         return (
-          <div className="space-y-8">
+          <div className="space-y-6">
+            {/* KPI Cards at the very top */}
+            <ClientKPICards />
             <div>
               <h2 className="text-2xl font-semibold text-gray-900 mb-2">Active Clients Management</h2>
               <p className="text-base text-gray-600">Manage active client relationships and contracts</p>

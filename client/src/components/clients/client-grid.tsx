@@ -64,56 +64,6 @@ export default function ClientGrid() {
 
   return (
     <div className="space-y-6">
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="bg-white rounded-2xl shadow-lg p-6 border-none" data-testid="card-total-clients">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-600">Total Clients</p>
-              <p className="text-2xl font-bold text-gray-900">{totalClients}</p>
-            </div>
-            <div className="p-3 bg-blue-100 rounded-full">
-              <span className="material-icons text-blue-600">people</span>
-            </div>
-          </div>
-        </div>
-        
-        <div className="bg-white rounded-2xl shadow-lg p-6 border-none" data-testid="card-agreement-signed">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-600">Agreement Signed</p>
-              <p className="text-2xl font-bold text-green-600">{agreementSigned}</p>
-            </div>
-            <div className="p-3 bg-green-100 rounded-full">
-              <span className="material-icons text-green-600">assignment_turned_in</span>
-            </div>
-          </div>
-        </div>
-        
-        <div className="bg-white rounded-2xl shadow-lg p-6 border-none" data-testid="card-gst-verified">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-600">GST Verified</p>
-              <p className="text-2xl font-bold text-purple-600">{gstVerified}</p>
-            </div>
-            <div className="p-3 bg-purple-100 rounded-full">
-              <span className="material-icons text-purple-600">verified</span>
-            </div>
-          </div>
-        </div>
-        
-        <div className="bg-white rounded-2xl shadow-lg p-6 border-none" data-testid="card-pending-clients">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-600">Pending Setup</p>
-              <p className="text-2xl font-bold text-orange-600">{pendingClients}</p>
-            </div>
-            <div className="p-3 bg-orange-100 rounded-full">
-              <span className="material-icons text-orange-600">pending_actions</span>
-            </div>
-          </div>
-        </div>
-      </div>
 
       {/* Search Bar */}
       <div className="bg-white rounded-2xl shadow-lg p-6 border-none">

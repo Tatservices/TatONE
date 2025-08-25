@@ -118,6 +118,7 @@ export default function TatgoRateCard() {
         serviceType: 'Custom Entry',
         vehicleType: 'Sedan',
         baseRate: '',
+        extraKmsRate: '',
         extraHourRate: '',
         dayAllowanceRate: '',
         nightAllowanceRate: '',
