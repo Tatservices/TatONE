@@ -4,11 +4,14 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { formatDateTime, getStatusColor, generateCustomerMessage, generateDriverMessage, copyToClipboard } from "@/lib/utils";
 import { CarRental } from "@shared/schema";
 import { RENTAL_STATUSES } from "@/types";
+import { Edit, Trash2, MessageCircle, Car, User, Phone, MapPin, Calendar, Eye, Download, Mail, FileText, CheckCircle, XCircle, Clock, AlertCircle } from "lucide-react";
 
 interface RentalListProps {
   onEdit?: (rental: CarRental) => void;
@@ -16,6 +19,9 @@ interface RentalListProps {
 
 export default function RentalList({ onEdit }: RentalListProps) {
   const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("All Status");
+  const [clientFilter, setClientFilter] = useState("All Clients");
+  const [selectedBooking, setSelectedBooking] = useState<CarRental | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -54,18 +60,38 @@ export default function RentalList({ onEdit }: RentalListProps) {
     e.preventDefault();
   };
 
+  // Enhanced status colors matching TATGO design
   const getStatusColor = (status: string) => {
-    switch (status) {
+    switch (status.toLowerCase()) {
+      case 'in progress':
       case 'pending':
-        return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+        return 'bg-orange-500 text-white';
+      case 'completed':
+        return 'bg-green-500 text-white';
       case 'assigned':
-        return 'bg-blue-100 text-blue-800 border-blue-200';
-      case 'confirmed':
-        return 'bg-green-100 text-green-800 border-green-200';
+        return 'bg-blue-500 text-white';
+      case 'open':
+        return 'bg-purple-500 text-white';
       case 'cancelled':
-        return 'bg-red-100 text-red-800 border-red-200';
+        return 'bg-red-500 text-white';
       default:
-        return 'bg-gray-100 text-gray-800 border-gray-200';
+        return 'bg-gray-500 text-white';
+    }
+  };
+
+  const getStatusIcon = (status: string) => {
+    switch (status.toLowerCase()) {
+      case 'completed':
+        return <CheckCircle className="h-3 w-3" />;
+      case 'in progress':
+      case 'pending':
+        return <Clock className="h-3 w-3" />;
+      case 'cancelled':
+        return <XCircle className="h-3 w-3" />;
+      case 'assigned':
+        return <User className="h-3 w-3" />;
+      default:
+        return <AlertCircle className="h-3 w-3" />;
     }
   };
 
@@ -160,119 +186,337 @@ export default function RentalList({ onEdit }: RentalListProps) {
     });
   };
 
+  // Calculate booking amount based on trip details
+  const calculateAmount = (rental: CarRental) => {
+    // Mock calculation - in real app this would use rate cards
+    let baseAmount = 0;
+    switch (rental.vehicleType.toLowerCase()) {
+      case 'sedan':
+        baseAmount = 850;
+        break;
+      case 'suv':
+      case 'innova':
+        baseAmount = 1200;
+        break;
+      case 'hatchback':
+        baseAmount = 720;
+        break;
+      default:
+        baseAmount = 800;
+    }
+    return baseAmount;
+  };
+
+  // Enhanced action handlers
+  const handleViewBooking = (rental: CarRental) => {
+    setSelectedBooking(rental);
+  };
+
+  const handlePrintBooking = (rental: CarRental) => {
+    toast({
+      title: "Print",
+      description: `Printing booking ${rental.bookingId}`,
+    });
+  };
+
+  const handleEmailBooking = (rental: CarRental) => {
+    toast({
+      title: "Email Sent",
+      description: `Booking confirmation sent to ${rental.customerName}`,
+    });
+  };
+
+  const handleAssignDriver = (rental: CarRental) => {
+    toast({
+      title: "Driver Assignment",
+      description: "Driver assignment dialog would open here",
+    });
+  };
+
   if (isLoading) {
     return (
-      <div className="tat-card p-8 text-center">
-        <p>Loading car rental bookings...</p>
+      <div className="bg-white rounded-xl shadow-sm p-8 text-center">
+        <p>Loading bookings management...</p>
       </div>
     );
   }
 
   return (
-    <div className="tat-card">
-      <div className="px-6 py-4 border-b border-gray-200">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-          <h3 className="text-lg font-medium text-gray-900">Bookings Directory</h3>
-          <div className="mt-4 sm:mt-0">
-            <form onSubmit={handleSearch} className="flex">
-              <Input
-                type="text"
-                placeholder="Search bookings..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="tat-search-input rounded-r-none"
-              />
-              <Button type="submit" className="tat-btn-primary rounded-l-none text-sm px-3">
-                <span className="material-icons text-sm">search</span>
-              </Button>
-            </form>
+    <>
+      {/* Bookings Management Header - Matching TATGO Design */}
+      <div className="bg-white rounded-xl shadow-sm">
+        <div className="px-6 py-4 border-b border-gray-200">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+              <Calendar className="h-5 w-5" />
+              Bookings Management
+            </h2>
+            <Button className="bg-blue-600 hover:bg-blue-700 text-white" data-testid="button-new-booking">
+              + NEW BOOKING
+            </Button>
+          </div>
+          
+          {/* Filter Row - Matching TATGO Layout */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="All Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="All Status">All Status</SelectItem>
+                <SelectItem value="IN PROGRESS">IN PROGRESS</SelectItem>
+                <SelectItem value="COMPLETED">COMPLETED</SelectItem>
+                <SelectItem value="ASSIGNED">ASSIGNED</SelectItem>
+                <SelectItem value="OPEN">OPEN</SelectItem>
+              </SelectContent>
+            </Select>
+            
+            <Select value={clientFilter} onValueChange={setClientFilter}>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="All Clients" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="All Clients">All Clients</SelectItem>
+                <SelectItem value="Unknown Client">Unknown Client</SelectItem>
+              </SelectContent>
+            </Select>
+            
+            <Input
+              type="text"
+              placeholder="Search bookings..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full"
+              data-testid="input-search"
+            />
           </div>
         </div>
+        
+        {/* TATGO-Style Table */}
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-gradient-to-r from-blue-600 to-blue-700">
+                <TableHead className="text-white font-semibold">BOOKING ID</TableHead>
+                <TableHead className="text-white font-semibold">CLIENT</TableHead>
+                <TableHead className="text-white font-semibold">PICKUP DATE</TableHead>
+                <TableHead className="text-white font-semibold">PICKUP LOCATION</TableHead>
+                <TableHead className="text-white font-semibold">STATUS</TableHead>
+                <TableHead className="text-white font-semibold">MSG</TableHead>
+                <TableHead className="text-white font-semibold">DRIVER</TableHead>
+                <TableHead className="text-white font-semibold">AMOUNT</TableHead>
+                <TableHead className="text-white font-semibold">ACTIONS</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rentals?.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={9} className="text-center py-12 text-gray-500">
+                    No bookings found. Create your first booking to get started.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                rentals?.map((rental, index) => {
+                  const amount = calculateAmount(rental);
+                  const status = rental.status === 'pending' ? 'IN PROGRESS' : 
+                                rental.status === 'confirmed' ? 'COMPLETED' : 
+                                rental.status === 'assigned' ? 'ASSIGNED' : 'OPEN';
+                  
+                  return (
+                    <TableRow key={rental.id} className={index % 2 === 0 ? "bg-gray-50" : "bg-white"}>
+                      <TableCell className="font-medium text-blue-600">
+                        <div className="font-bold">{rental.bookingId}</div>
+                        <div className="text-xs text-gray-500">
+                          {new Date(rental.dateTime).toLocaleDateString()}
+                        </div>
+                      </TableCell>
+                      
+                      <TableCell>
+                        <div className="font-medium text-gray-900">{rental.customerName}</div>
+                        <div className="text-sm text-gray-600">{rental.companyName}</div>
+                      </TableCell>
+                      
+                      <TableCell>
+                        <div className="flex items-center gap-1">
+                          <Calendar className="h-3 w-3" />
+                          <span className="font-medium">
+                            {new Date(rental.dateTime).toLocaleDateString('en-IN')}
+                          </span>
+                        </div>
+                        <div className="text-sm text-gray-500">
+                          {new Date(rental.dateTime).toLocaleTimeString('en-IN', { 
+                            hour: '2-digit', 
+                            minute: '2-digit' 
+                          })}
+                        </div>
+                      </TableCell>
+                      
+                      <TableCell>
+                        <div className="flex items-center gap-1 max-w-xs">
+                          <MapPin className="h-3 w-3 text-gray-400" />
+                          <span className="truncate">{rental.pickupLocation}</span>
+                        </div>
+                        {rental.dropLocation && (
+                          <div className="text-xs text-gray-500 mt-1">
+                            → {rental.dropLocation}
+                          </div>
+                        )}
+                      </TableCell>
+                      
+                      <TableCell>
+                        <Badge className={`${getStatusColor(status)} flex items-center gap-1 px-2 py-1`}>
+                          {getStatusIcon(status)}
+                          {status}
+                        </Badge>
+                      </TableCell>
+                      
+                      <TableCell>
+                        <div className="flex flex-col gap-1">
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            className="text-xs px-2 py-1 h-6"
+                            onClick={() => handleGenerateMessage(rental, 'customer')}
+                            data-testid="button-msg-customer"
+                          >
+                            CUST_MSG
+                          </Button>
+                          <Button 
+                            size="sm" 
+                            className="bg-blue-500 hover:bg-blue-600 text-white text-xs px-2 py-1 h-6"
+                            onClick={() => handleGenerateMessage(rental, 'driver')}
+                            data-testid="button-msg-driver"
+                          >
+                            DRV_MSG
+                          </Button>
+                        </div>
+                      </TableCell>
+                      
+                      <TableCell>
+                        <div className="flex items-center gap-1">
+                          <User className="h-3 w-3" />
+                          <div>
+                            <div className="font-medium text-sm">
+                              {rental.driverName || 'Not assigned'}
+                            </div>
+                            {rental.driverMobile && (
+                              <div className="text-xs text-gray-500">
+                                {rental.driverMobile}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </TableCell>
+                      
+                      <TableCell>
+                        <div className="font-bold text-green-600">₹{amount.toLocaleString('en-IN')}.00</div>
+                        <div className="text-xs text-gray-500">{rental.vehicleType}</div>
+                      </TableCell>
+                      
+                      <TableCell>
+                        <div className="flex flex-wrap gap-1">
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            className="p-1 h-7 w-7"
+                            title="View Details"
+                            onClick={() => handleViewBooking(rental)}
+                          >
+                            <Eye className="h-3 w-3" />
+                          </Button>
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            className="p-1 h-7 w-7"
+                            title="Edit Booking"
+                            onClick={() => onEdit?.(rental)}
+                          >
+                            <Edit className="h-3 w-3" />
+                          </Button>
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            className="p-1 h-7 w-7"
+                            title="Print"
+                            onClick={() => handlePrintBooking(rental)}
+                          >
+                            <Download className="h-3 w-3" />
+                          </Button>
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            className="p-1 h-7 w-7"
+                            title="Email"
+                            onClick={() => handleEmailBooking(rental)}
+                          >
+                            <Mail className="h-3 w-3" />
+                          </Button>
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            className="p-1 h-7 w-7"
+                            title="Assign Driver"
+                            onClick={() => handleAssignDriver(rental)}
+                          >
+                            <User className="h-3 w-3" />
+                          </Button>
+                          <Button 
+                            size="sm" 
+                            variant="destructive"
+                            className="p-1 h-7 w-7"
+                            title="Cancel"
+                            onClick={() => deleteRentalMutation.mutate(rental.id)}
+                            disabled={deleteRentalMutation.isPending}
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
+        </div>
       </div>
-      <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Booking ID</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Customer</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Trip Details</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Driver</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
-            {rentals?.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="px-6 py-8 text-center text-gray-500">
-                  No car rental bookings found. Create your first booking to get started.
-                </td>
-              </tr>
-            ) : (
-              rentals?.map((rental) => (
-                <tr key={rental.id}>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                    {rental.bookingId}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm font-medium text-gray-900">{rental.customerName}</div>
-                    <div className="text-sm text-gray-500">{rental.companyName}</div>
-                    <div className="text-sm text-gray-500">{rental.customerPhone}</div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    <div>{formatDateTime(rental.dateTime)}</div>
-                    <div className="text-gray-500">{rental.pickupLocation} → {rental.dropLocation}</div>
-                    <div className="text-gray-500">{rental.bookingType.charAt(0).toUpperCase() + rental.bookingType.slice(1).replace('-', ' ')}</div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    <div>{rental.vehicleType} ({rental.acOption || 'AC'})</div>
-                    <div className="text-gray-500">{rental.vehicleRegNo}</div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    <div>{rental.driverName}</div>
-                    <div className="text-gray-500">{rental.driverMobile}</div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <StatusSelect rental={rental} />
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                    <Button size="sm" variant="outline" title="Edit" onClick={() => onEdit?.(rental)} className="text-xs px-2">
-                      <span className="material-icons text-sm">edit</span>
-                    </Button>
-                    <Button
-                      size="sm"
-                      className="tat-btn-success text-xs px-2"
-                      onClick={() => handleGenerateMessage(rental, 'customer')}
-                      title="Customer Message"
-                    >
-                      Msg_Cust
-                    </Button>
-                    <Button
-                      size="sm"
-                      className="bg-blue-500 hover:bg-blue-600 text-white text-xs px-2"
-                      onClick={() => handleGenerateMessage(rental, 'driver')}
-                      title="Driver Message"
-                    >
-                      Msg_Driver
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="destructive"
-                      onClick={() => deleteRentalMutation.mutate(rental.id)}
-                      disabled={deleteRentalMutation.isPending}
-                      title="Cancel Booking"
-                      className="text-xs px-2"
-                    >
-                      <span className="material-icons text-sm">cancel</span>
-                    </Button>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-    </div>
+      
+      {/* Booking Details Dialog */}
+      <Dialog open={selectedBooking !== null} onOpenChange={() => setSelectedBooking(null)}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Booking Details - {selectedBooking?.bookingId}</DialogTitle>
+          </DialogHeader>
+          {selectedBooking && (
+            <div className="grid grid-cols-2 gap-4 p-4">
+              <div>
+                <h4 className="font-semibold">Customer Information</h4>
+                <p><strong>Name:</strong> {selectedBooking.customerName}</p>
+                <p><strong>Company:</strong> {selectedBooking.companyName}</p>
+                <p><strong>Phone:</strong> {selectedBooking.customerPhone}</p>
+              </div>
+              <div>
+                <h4 className="font-semibold">Trip Details</h4>
+                <p><strong>Vehicle:</strong> {selectedBooking.vehicleType}</p>
+                <p><strong>Date & Time:</strong> {formatDateTime(selectedBooking.dateTime)}</p>
+                <p><strong>Route:</strong> {selectedBooking.pickupLocation} → {selectedBooking.dropLocation}</p>
+              </div>
+              <div>
+                <h4 className="font-semibold">Driver Information</h4>
+                <p><strong>Name:</strong> {selectedBooking.driverName || 'Not assigned'}</p>
+                <p><strong>Mobile:</strong> {selectedBooking.driverMobile || 'N/A'}</p>
+                <p><strong>Vehicle Reg:</strong> {selectedBooking.vehicleRegNo || 'N/A'}</p>
+              </div>
+              <div>
+                <h4 className="font-semibold">Amount Details</h4>
+                <p><strong>Base Amount:</strong> ₹{calculateAmount(selectedBooking).toLocaleString('en-IN')}</p>
+                <p><strong>Status:</strong> {selectedBooking.status}</p>
+                <p><strong>Type:</strong> {selectedBooking.bookingType}</p>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

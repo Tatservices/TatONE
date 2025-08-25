@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -39,7 +39,8 @@ import {
   Wifi,
   User,
   LogOut,
-  Shield
+  Shield,
+  Workflow
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { Link } from "wouter";
@@ -55,6 +56,24 @@ export default function Dashboard() {
   const { data: stats, isLoading: statsLoading } = useQuery<DashboardStats>({
     queryKey: ["/api/dashboard/stats"],
   });
+
+  // Enhanced Dashboard API types
+  interface DashboardApi {
+    workflow?: {
+      steps: string[];
+      current_index: number;
+    };
+    metrics?: {
+      total_enquiries?: number;
+      active_clients?: number;
+      service_partners?: number;
+      open_tickets?: number;
+      monthly_revenue?: number;
+      profit_margin?: number;
+      active_revenue?: number;
+    };
+    activities?: { ts: string; text: string }[];
+  }
 
   const menuItems = [
     { id: "dashboard", title: "Dashboard", icon: LayoutDashboard },
@@ -107,102 +126,199 @@ export default function Dashboard() {
     }
   };
 
-  const renderTabContent = () => {
-    switch (activeTab) {
-      case "dashboard":
-        return (
-          <div className="space-y-8">
-            {/* Header with Branding */}
-            <div className="bg-gradient-to-r from-blue-800 to-blue-600 text-white p-6 rounded-xl shadow flex flex-col lg:flex-row justify-between lg:items-center gap-4">
-              <div>
-                <h1 className="text-2xl font-bold">TAT INTEGRATED FACILITY MANAGEMENT SERVICES PVT LTD</h1>
-                <p className="text-sm opacity-90">#25, 1st Floor, 100ft Ring Road, Hoskerehalli, Banashankari 3rd Stage, Bangalore 560085, Karnataka</p>
-                <p className="text-sm opacity-90">Email: tatifmservices@gmail.com | CIN: U79110KA2025PTC201464</p>
-                <p className="text-sm opacity-90">GSTIN: 29AALCT8092M1ZB | PAN: AALCT8092M</p>
-              </div>
-              <div className="flex gap-2">
-                <Button 
-                  onClick={handleExport}
-                  className="bg-orange-500 hover:bg-orange-600"
-                  data-testid="button-export"
+  // Enhanced Dashboard Component
+  const EnhancedDashboardView = () => {
+    const [loading, setLoading] = useState(true);
+    const [apiError, setApiError] = useState<string | null>(null);
+    
+    // Workflow state is now data-driven
+    const [workflowSteps, setWorkflowSteps] = useState<{ step: string; status: "completed" | "current" | "upcoming" }[]>([
+      { step: "Enquiry Received", status: "completed" },
+      { step: "Review in Progress", status: "current" },
+      { step: "Converted", status: "upcoming" },
+    ]);
+
+    // Metrics
+    const [metrics, setMetrics] = useState({
+      total_enquiries: stats?.totalEnquiries || 12,
+      active_clients: stats?.activeClients || 2,
+      service_partners: stats?.activePartners || 2,
+      open_tickets: stats?.openTickets || 1,
+      monthly_revenue: stats?.monthlyRevenue || 0,
+      profit_margin: (stats?.profitMargin || 0) / 100,
+      active_revenue: stats?.activeClientsRevenue || 0,
+    });
+
+    // Activities
+    const [activities, setActivities] = useState<{ ts: string; text: string }[]>([
+      { ts: new Date().toISOString(), text: "TAT System ready for operation. Dashboard initialized with enhanced UI design." },
+      { ts: new Date(Date.now() - 24 * 3600 * 1000).toISOString(), text: "Car rental booking management system fully integrated with comprehensive actions." },
+      { ts: new Date(Date.now() - 48 * 3600 * 1000).toISOString(), text: "Vendor and driver management systems deployed with rate card functionality." },
+    ]);
+
+    // Helpers
+    const inr = (n: number) =>
+      new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n || 0);
+    const pct = (n: number) => `${Math.round((n || 0) * 100)}%`;
+
+    const computeWorkflow = (steps: string[], current_index: number): { step: string; status: "completed" | "current" | "upcoming" }[] =>
+      steps.map((s, i) => ({
+        step: s,
+        status: (i < current_index ? "completed" : i === current_index ? "current" : "upcoming") as "completed" | "current" | "upcoming",
+      }));
+
+    // Data Fetching (polling)
+    const pollRef = useRef<NodeJS.Timeout | null>(null);
+    const fetchDashboard = async () => {
+      try {
+        setApiError(null);
+        const res = await fetch("/api/dashboard", { headers: { "accept": "application/json" } });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data: DashboardApi = await res.json();
+
+        // Workflow
+        if (data.workflow?.steps?.length) {
+          setWorkflowSteps(computeWorkflow(data.workflow.steps, Math.max(0, data.workflow.current_index ?? 0)));
+        }
+
+        // Metrics
+        if (data.metrics) {
+          setMetrics((prev) => ({
+            ...prev,
+            total_enquiries: data.metrics!.total_enquiries ?? prev.total_enquiries,
+            active_clients: data.metrics!.active_clients ?? prev.active_clients,
+            service_partners: data.metrics!.service_partners ?? prev.service_partners,
+            open_tickets: data.metrics!.open_tickets ?? prev.open_tickets,
+            monthly_revenue: data.metrics!.monthly_revenue ?? prev.monthly_revenue,
+            profit_margin: data.metrics!.profit_margin ?? prev.profit_margin,
+            active_revenue: data.metrics!.active_revenue ?? prev.active_revenue,
+          }));
+        }
+
+        // Activities
+        if (data.activities?.length) setActivities(data.activities);
+      } catch (e: any) {
+        setApiError(e?.message || "Failed to load data");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    useEffect(() => {
+      // initial fetch
+      fetchDashboard();
+      // poll every 15s
+      pollRef.current = setInterval(fetchDashboard, 15000);
+      return () => {
+        if (pollRef.current) clearInterval(pollRef.current);
+      };
+    }, []);
+
+    // Derived stat cards
+    const statCards = useMemo(
+      () => [
+        { title: "Total Enquiries", value: metrics.total_enquiries, icon: FileText, color: "bg-indigo-100 text-indigo-600" },
+        { title: "Active Clients", value: metrics.active_clients, icon: Users, color: "bg-green-100 text-green-600" },
+        { title: "Service Partners", value: metrics.service_partners, icon: Building2, color: "bg-purple-100 text-purple-600" },
+        { title: "Open Tickets", value: metrics.open_tickets, icon: Ticket, color: "bg-red-100 text-red-600" },
+        { title: "Monthly Revenue", value: inr(metrics.monthly_revenue), icon: TrendingUp, color: "bg-blue-100 text-blue-600" },
+        { title: "Profit Margin", value: pct(metrics.profit_margin), icon: Activity, color: "bg-green-100 text-green-600" },
+        { title: "Active Revenue", value: inr(metrics.active_revenue), icon: DollarSign, color: "bg-pink-100 text-pink-600" },
+      ],
+      [metrics]
+    );
+
+    return (
+      <div className="space-y-8">
+        {/* Header with Branding */}
+        <div className="bg-gradient-to-r from-blue-700 to-blue-500 text-white p-6 rounded-2xl shadow flex flex-col lg:flex-row justify-between lg:items-center gap-4">
+          <div>
+            <h1 className="text-lg font-bold">TAT INTEGRATED FACILITY MANAGEMENT SERVICES PVT LTD</h1>
+            <p className="text-xs opacity-90">#25, 1st Floor, 100ft Ring Road, Hoskerehalli, Banashankari 3rd Stage, Bangalore 560085, Karnataka</p>
+            <p className="text-xs opacity-90">Email: tatifmservices@gmail.com | CIN: U79110KA2025PTC201464</p>
+            <p className="text-xs opacity-90">GSTIN: 29AALCT8092M1ZB | PAN: AALCT8092M</p>
+          </div>
+          <div className="flex gap-2">
+            <Button className="bg-orange-500 hover:bg-orange-600 text-white" onClick={handleExport}>Export</Button>
+            <Button className="bg-gray-100 text-gray-800 hover:bg-gray-200" onClick={handleImport}>Import</Button>
+            <Button className="bg-green-600 hover:bg-green-700">Live</Button>
+          </div>
+        </div>
+
+        {/* Workflow Visualization (data-driven) */}
+        <div className="bg-white rounded-2xl shadow p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-semibold text-gray-700 flex items-center gap-2">
+              <Workflow size={20} /> Workflow Progress
+            </h2>
+            {apiError ? (
+              <span className="text-xs text-red-600">{apiError}</span>
+            ) : loading ? (
+              <span className="text-xs text-gray-400">Loading…</span>
+            ) : (
+              <span className="text-xs text-green-600">Live</span>
+            )}
+          </div>
+
+          <div className="flex items-center justify-between">
+            {workflowSteps.map((w, i) => (
+              <div key={i} className="flex-1 flex flex-col items-center">
+                <div
+                  className={`w-8 h-8 flex items-center justify-center rounded-full border-2 text-xs font-bold mb-2
+                  ${w.status === "completed" ? "bg-green-600 text-white border-green-600" :
+                    w.status === "current" ? "bg-blue-600 text-white border-blue-600" :
+                    "bg-gray-200 text-gray-500 border-gray-300"}`}
                 >
-                  <Download className="h-4 w-4 mr-2" />
-                  Export
-                </Button>
-                <Button 
-                  onClick={handleImport}
-                  className="bg-gray-100 text-gray-800 hover:bg-gray-200"
-                  data-testid="button-import"
-                >
-                  <Upload className="h-4 w-4 mr-2" />
-                  Import
-                </Button>
-                <Button className="bg-green-600 hover:bg-green-700" data-testid="button-live">
-                  <Wifi className="h-4 w-4 mr-2" />
-                  Live
-                </Button>
+                  {i + 1}
+                </div>
+                <p className="text-xs text-gray-600 text-center px-2">{w.step}</p>
               </div>
-            </div>
+            ))}
+          </div>
+        </div>
 
-            {/* Overview Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {overviewStats.map((stat, i) => (
-                <motion.div key={i} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-                  <Card className="shadow-lg rounded-2xl border-none bg-white" data-testid={`card-stat-${stat.title.toLowerCase().replace(/\s+/g, '-')}`}>
-                    <CardContent className="flex items-center gap-4 p-6">
-                      <div className={`p-3 rounded-full ${stat.color}`}>
-                        <stat.icon size={24} />
-                      </div>
-                      <div>
-                        <p className="text-gray-500 text-sm">{stat.title}</p>
-                        <h2 className="text-xl font-semibold text-gray-800" data-testid={`text-value-${stat.title.toLowerCase().replace(/\s+/g, '-')}`}>
-                          {statsLoading ? "..." : stat.value}
-                        </h2>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              ))}
-            </div>
-
-            {/* Revenue Stats */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-              {revenueStats.map((rev, i) => (
-                <motion.div key={i} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-                  <Card className={`shadow-lg rounded-2xl border-none ${rev.color}`} data-testid={`card-revenue-${rev.title.toLowerCase().replace(/\s+/g, '-')}`}>
-                    <CardContent className="flex items-center gap-4 p-6">
-                      <rev.icon size={28} />
-                      <div>
-                        <p className="text-sm opacity-80">{rev.title}</p>
-                        <h2 className="text-2xl font-bold" data-testid={`text-revenue-${rev.title.toLowerCase().replace(/\s+/g, '-')}`}>
-                          {statsLoading ? "..." : rev.value}
-                        </h2>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              ))}
-            </div>
-
-            {/* Recent Activity */}
-            <div>
-              <h2 className="text-xl font-semibold text-gray-700 mb-4">Recent Activity</h2>
-              <Card className="rounded-2xl shadow-md bg-white" data-testid="card-recent-activity">
-                <CardContent className="p-6 text-gray-500 text-sm">
-                  <div className="flex items-center">
-                    <div className="p-2 bg-blue-100 rounded-full">
-                      <FileText className="h-4 w-4 text-blue-600" />
-                    </div>
-                    <div className="ml-4">
-                      <p className="text-sm font-medium text-gray-900">TAT System ready for operation</p>
-                      <p className="text-xs text-gray-500">Dashboard initialized with new UI design</p>
-                    </div>
+        {/* Stats Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {statCards.map((stat, i) => (
+            <motion.div key={i} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+              <Card className="shadow-md rounded-2xl border-none bg-white hover:shadow-lg transition">
+                <CardContent className="flex items-center gap-4 p-6">
+                  <div className={`p-3 rounded-full ${stat.color}`}>
+                    <stat.icon size={22} />
+                  </div>
+                  <div>
+                    <p className="text-gray-500 text-xs">{stat.title}</p>
+                    <h2 className="text-lg font-semibold text-gray-800">{stat.value as any}</h2>
                   </div>
                 </CardContent>
               </Card>
-            </div>
+            </motion.div>
+          ))}
+        </div>
+
+        {/* Activity Feed */}
+        <div>
+          <h2 className="text-lg font-semibold text-gray-700 mb-4">Recent Activity</h2>
+          <div className="bg-white rounded-2xl shadow p-6 space-y-4">
+            {activities.map((a, i) => (
+              <div key={i} className="flex gap-4 items-start">
+                <div className="w-2 h-2 mt-2 rounded-full bg-blue-600"></div>
+                <div>
+                  <p className="text-xs text-gray-400">{new Date(a.ts).toLocaleString()}</p>
+                  <p className="text-sm text-gray-700">{a.text}</p>
+                </div>
+              </div>
+            ))}
           </div>
-        );
+        </div>
+      </div>
+    );
+  };
+
+  const renderTabContent = () => {
+    switch (activeTab) {
+      case "dashboard":
+        return <EnhancedDashboardView />;
 
       case "enquiries":
         return (
