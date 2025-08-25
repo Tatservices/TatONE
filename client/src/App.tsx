@@ -16,7 +16,6 @@ import DirectAuth from "@/pages/direct-auth";
 import DashboardDirect from "@/pages/dashboard-direct";
 import TestAuth from "@/pages/test-auth";
 import NotFound from "@/pages/not-found";
-import ServiceTicketsManagement from "@/components/service-tickets/service-tickets-management";
 
 // Placeholder pages for navigation
 function PlaceholderPage({ title }: { title: string }) {
@@ -90,10 +89,7 @@ function Router() {
           <PlaceholderPage title="Vendor Billing" />
         </Route>
         <Route path="/tickets">
-          <ServiceTicketsManagement />
-        </Route>
-        <Route path="/service-tickets">
-          <ServiceTicketsManagement />
+          <PlaceholderPage title="Service Tickets" />
         </Route>
         <Route path="/tatgo">
           <PlaceholderPage title="TatGo Services" />

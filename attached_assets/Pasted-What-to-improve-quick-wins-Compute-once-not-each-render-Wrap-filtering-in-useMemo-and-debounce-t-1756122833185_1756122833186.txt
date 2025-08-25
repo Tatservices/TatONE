@@ -1,0 +1,168 @@
+What to improve (quick wins)
+
+Compute once, not each render
+Wrap filtering in useMemo and debounce the search input.
+
+Selection UX
+Add indeterminate state for “Select all” so partial selections are clear.
+
+Accessibility
+Add aria-expanded, aria-controls, and a role="region" to the expandable row; respect reduced motion.
+
+Persistence
+Save search + quick filters in localStorage so page refresh keeps state.
+
+Smaller polish
+
+Extract a tiny Badge to remove duplicated chip classes.
+
+Use a semantic table when you switch to server-side data (keeps headers aligned and helps SRs).
+
+Leave the “+12% vs last week” trend only if you have real data.
+
+Minimal patch (drop-in)
+
+Below are surgical edits to your component to address 1–4 without changing the look.
+
+A) Add helpers at the top
+import { useMemo } from "react";
+import { useReducedMotion } from "framer-motion";
+
+function Badge({ tone, children }:{
+  tone: "green"|"yellow"|"orange"|"red"|"blue"|"gray";
+  children: React.ReactNode;
+}) {
+  const tones = {
+    green: "bg-green-100 text-green-800 border-green-200",
+    yellow:"bg-yellow-100 text-yellow-800 border-yellow-200",
+    orange:"bg-orange-100 text-orange-800 border-orange-200",
+    red:   "bg-red-100 text-red-800 border-red-200",
+    blue:  "bg-blue-100 text-blue-800 border-blue-200",
+    gray:  "bg-gray-100 text-gray-800 border-gray-200",
+  } as const;
+  return <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border ${tones[tone]}`}>{children}</span>;
+}
+
+B) Debounce the search and persist filters
+// state
+const [searchTerm, setSearchTerm] = useState(localStorage.getItem("tickets:q") || "");
+const [query, setQuery] = useState(searchTerm);
+const [quickFilters, setQuickFilters] = useState(() => {
+  try { return JSON.parse(localStorage.getItem("tickets:filters") || "") || {
+    status:"All", priority:"All", assigned:"All", sla:"All"
+  }; } catch { return { status:"All", priority:"All", assigned:"All", sla:"All" }; }
+});
+
+// debounce search
+useEffect(() => { const id = setTimeout(() => setQuery(searchTerm), 250); return () => clearTimeout(id); }, [searchTerm]);
+
+// persist
+useEffect(() => { localStorage.setItem("tickets:q", searchTerm); }, [searchTerm]);
+useEffect(() => { localStorage.setItem("tickets:filters", JSON.stringify(quickFilters)); }, [quickFilters]);
+
+C) Memoize the filtered list
+const filteredTickets = useMemo(() => {
+  const q = query.toLowerCase();
+  return mockTickets.filter(ticket => {
+    const matchesSearch =
+      ticket.id.toLowerCase().includes(q) ||
+      ticket.clientName.toLowerCase().includes(q) ||
+      ticket.description.toLowerCase().includes(q);
+
+    const matchesStatus   = quickFilters.status   === "All" || ticket.status   === quickFilters.status;
+    const matchesPriority = quickFilters.priority === "All" || ticket.priority === quickFilters.priority;
+    const matchesAssigned = quickFilters.assigned === "All" ||
+      (quickFilters.assigned === "Unassigned" && ticket.assignedTo === "Unassigned") ||
+      (quickFilters.assigned === "Assigned"   && ticket.assignedTo !== "Unassigned");
+    const matchesSLA      = quickFilters.sla === "All" || ticket.slaStatus === quickFilters.sla;
+
+    return matchesSearch && matchesStatus && matchesPriority && matchesAssigned && matchesSLA;
+  });
+}, [query, quickFilters]);
+
+D) Better “Select all”
+const allIds = filteredTickets.map(t => t.id);
+const allSelected = selectedTickets.length === allIds.length && allIds.length > 0;
+const someSelected = selectedTickets.length > 0 && !allSelected;
+
+const handleSelectAll = () => setSelectedTickets(allSelected ? [] : allIds);
+
+
+In the checkbox:
+
+<input
+  type="checkbox"
+  ref={el => { if (el) el.indeterminate = someSelected; }}
+  checked={allSelected}
+  onChange={handleSelectAll}
+  className="rounded border-gray-300"
+/>
+
+E) A11y + reduced motion for the expander
+const prefersReducedMotion = useReducedMotion();
+
+<Button
+  size="sm"
+  variant="ghost"
+  aria-expanded={expandedTicket === ticket.id}
+  aria-controls={`ticket-panel-${ticket.id}`}
+  onClick={() => setExpandedTicket(expandedTicket === ticket.id ? null : ticket.id)}
+>
+  {expandedTicket === ticket.id ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+</Button>
+
+<AnimatePresence>
+  {expandedTicket === ticket.id && (
+    <motion.div
+      id={`ticket-panel-${ticket.id}`}
+      role="region"
+      aria-label={`Ticket ${ticket.id} details`}
+      initial={prefersReducedMotion ? false : { opacity: 0, height: 0 }}
+      animate={prefersReducedMotion ? {} : { opacity: 1, height: "auto" }}
+      exit={prefersReducedMotion ? {} : { opacity: 0, height: 0 }}
+      className="mt-4 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg"
+    >
+      {/* details... */}
+    </motion.div>
+  )}
+</AnimatePresence>
+
+F) Optional: use Badge to simplify chips
+
+Replace chip spans:
+
+<Badge tone={ticket.priority === "High" ? "red" : ticket.priority === "Medium" ? "yellow" : "green"}>
+  {ticket.priority}
+</Badge>
+
+<Badge tone={ticket.status === "Open" ? "blue" :
+             ticket.status === "In Progress" ? "gray" :
+             ticket.status === "Resolved" ? "green" : "gray"}>
+  {ticket.status}
+</Badge>
+
+<Badge tone={ticket.slaStatus === "Breached" ? "red" :
+             ticket.slaStatus === "Critical" ? "orange" :
+             ticket.slaStatus === "At Risk" ? "yellow" : "green"}>
+  {ticket.slaStatus}
+</Badge>
+
+How to integrate into your app now
+
+You already have a route stub at /service-tickets in Business Dashboard Ui. Replace it with this component.
+
+Create src/features/tickets/EnhancedTicketsInterface.tsx and paste your (patched) component there.
+
+Import & mount in your router:
+
+import EnhancedTicketsInterface from "@/features/tickets/EnhancedTicketsInterface";
+
+<Route
+  path="/service-tickets"
+  element={<PrivateRoute><EnhancedTicketsInterface/></PrivateRoute>}
+/>
+
+
+That’s it—your sidebar link to Service Tickets will render this modern screen, with persisted filters, better selection UX, and smoother (accessible) animations.
+
+If you want me to (a) wire it to your real API with server-side pagination/export, or (b) split it into a tidy feature folder (api.ts, hooks.ts, SlaDashboard.tsx, TicketsTable.tsx) I can give you those exact files next.
