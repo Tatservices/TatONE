@@ -457,13 +457,20 @@ export default function ServiceTicketsSLA() {
           </CardContent>
         </Card>
 
-        {/* Regular Data Table */}
-        <DataTable
-          endpoint="/api/service-tickets"
-          title="All Service Tickets"
-          columns={tableColumns}
-          searchPlaceholder="Search tickets by ID, subject, or client..."
-        />
+        {/* Regular Service Tickets Management */}
+        <Card className="shadow-lg">
+          <CardHeader>
+            <CardTitle>Service Tickets Management</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <DataTable
+              endpoint="/api/service-tickets"
+              title="All Service Tickets"
+              columns={tableColumns}
+              searchPlaceholder="Search tickets by ID, subject, or client..."
+            />
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

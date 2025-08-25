@@ -128,8 +128,42 @@ export default function EnquiryWizard() {
     }
 
     try {
-      // Here you would submit to your API
-      console.log("Submitting enquiry:", data);
+      const token = localStorage.getItem("auth-token");
+      const headers: Record<string, string> = { 
+        "Content-Type": "application/json",
+        "accept": "application/json"
+      };
+      if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
+      }
+
+      const response = await fetch('/api/enquiries', {
+        method: 'POST',
+        headers,
+        credentials: "include",
+        body: JSON.stringify({
+          companyName: data.companyName,
+          contactPerson: data.contactPerson,
+          email: data.email,
+          phone: data.phone,
+          enquiryMode: data.enquiryMode,
+          address: data.address,
+          state: data.state,
+          city: data.city,
+          pinCode: data.pinCode,
+          expectedBudget: Number(data.expectedBudget) || 0,
+          serviceCategories: data.serviceCategories,
+          requirements: data.requirements,
+          notes: data.notes,
+          status: data.status
+        })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to create enquiry');
+      }
+
       toast({
         title: "Success",
         description: "Enquiry created successfully!",
@@ -155,9 +189,10 @@ export default function EnquiryWizard() {
       });
       setErrors([]);
     } catch (error) {
+      console.error('Enquiry creation error:', error);
       toast({
         title: "Error",
-        description: "Failed to create enquiry. Please try again.",
+        description: error instanceof Error ? error.message : "Failed to create enquiry. Please try again.",
         variant: "destructive",
       });
     }

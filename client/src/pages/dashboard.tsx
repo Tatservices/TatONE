@@ -3,21 +3,17 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import StatsCard from "@/components/dashboard/stats-card";
-import SimpleEnquiryForm from "@/components/enquiries/simple-enquiry-form";
-import EnquiryList from "@/components/enquiries/enquiry-list";
 import PartnerGrid from "@/components/partners/partner-grid";
 import PartnerForm from "@/components/partners/partner-form";
 import ClientGrid from "@/components/clients/client-grid";
 import ClientForm from "@/components/clients/client-form";
 import ClientBilling from "@/components/billing/client-billing";
 import VendorBilling from "@/components/billing/vendor-billing";
-import TicketList from "@/components/tickets/ticket-list";
 import RentalForm from "@/components/rentals/rental-form";
 import RentalList from "@/components/rentals/rental-list";
 import MessageTemplates from "@/components/rentals/message-templates";
 import CarRentalsManagement from "@/components/rentals/car-rentals-management";
 import EnquiryWizard from "@/components/enquiries/enquiry-wizard";
-import RateMaster from "@/components/car-rentals/rate-master";
 import ServiceTicketsSLA from "@/components/service-tickets/ticket-sla";
 import SettingsPage from "@/pages/settings";
 import { DashboardStats } from "@/types";
@@ -188,14 +184,11 @@ export default function Dashboard() {
     { id: "dashboard", title: "Dashboard", icon: LayoutDashboard },
     { id: "rentals", title: "TatGo Services", icon: Car },
     { id: "enquiries", title: "Client Enquiries", icon: FileText },
-    { id: "enquiry-wizard", title: "Enquiry Wizard", icon: Workflow },
     { id: "partners", title: "Service Partners", icon: Building2 },
     { id: "clients", title: "Active Clients", icon: UserCheck },
     { id: "billing", title: "Client Billing", icon: Receipt },
     { id: "vendor-billing", title: "Vendor Billing", icon: FileSpreadsheet },
-    { id: "tickets", title: "Service Tickets", icon: Ticket },
-    { id: "sla-tickets", title: "SLA Dashboard", icon: Clock },
-    { id: "rate-master", title: "Rate Master", icon: DollarSign },
+    { id: "tickets", title: "Service Tickets & SLA", icon: Ticket },
     { id: "analytics", title: "Analytics", icon: BarChart3 },
   ];
 
@@ -523,16 +516,7 @@ export default function Dashboard() {
         return <EnhancedDashboardView />;
 
       case "enquiries":
-        return (
-          <div className="space-y-8">
-            <div>
-              <h2 className="text-2xl font-semibold text-gray-900 mb-2">Client Enquiries Management</h2>
-              <p className="text-base text-gray-600">Track and manage client enquiries with service categories</p>
-            </div>
-            <SimpleEnquiryForm />
-            <EnquiryList />
-          </div>
-        );
+        return <EnquiryWizard />;
 
       case "partners":
         return (
@@ -584,15 +568,7 @@ export default function Dashboard() {
         );
 
       case "tickets":
-        return (
-          <div className="space-y-8">
-            <div>
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">Service Tickets Management</h2>
-              <p className="text-gray-600">Track and manage service tickets with email notifications</p>
-            </div>
-            <TicketList />
-          </div>
-        );
+        return <ServiceTicketsSLA />;
 
       case "rentals":
         return <CarRentalsManagement />;
@@ -684,14 +660,8 @@ export default function Dashboard() {
           </div>
         );
 
-      case "enquiry-wizard":
-        return <EnquiryWizard />;
 
-      case "rate-master":
-        return <RateMaster />;
 
-      case "sla-tickets":
-        return <ServiceTicketsSLA />;
 
       case "profile":
         return <SettingsPage />;
@@ -793,11 +763,21 @@ export default function Dashboard() {
             <Button className="bg-gray-100 text-gray-800 hover:bg-gray-200" onClick={handleImport}>Import</Button>
             
             {/* Notification Icon */}
-            <Button variant="ghost" size="sm" className="relative text-white hover:bg-blue-600">
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="relative text-white hover:bg-blue-600"
+              onClick={() => {
+                toast({
+                  title: "Notifications",
+                  description: `You have ${stats?.totalEnquiries || 0} pending enquiries and ${stats?.openTickets || 0} open tickets.`,
+                });
+              }}
+            >
               <Bell size={20} />
-              {(stats?.totalEnquiries || 0) > 0 && (
+              {((stats?.totalEnquiries || 0) + (stats?.openTickets || 0)) > 0 && (
                 <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
-                  {stats?.totalEnquiries || 0}
+                  {(stats?.totalEnquiries || 0) + (stats?.openTickets || 0)}
                 </span>
               )}
             </Button>
