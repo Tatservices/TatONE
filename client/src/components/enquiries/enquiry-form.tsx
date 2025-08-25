@@ -135,35 +135,34 @@ export default function EnquiryForm() {
     }
   };
 
-  // Validate current step before moving forward
-  const validateStep = () => {
+  // Validate current step before moving forward - simplified
+  const validateCurrentStepFields = () => {
     const stepFields: Record<number, string[]> = {
-      0: ["phone", "email"],        // client details
-      1: ["pinCode", "expectedBudget"], // address & finance
-      2: [],                        // services
-      3: [],                        // notes & status
+      0: ["companyName", "contactPerson", "phone"], // client details - required fields only
+      1: [], // address - optional fields
+      2: [], // services - skip validation here, only validate on submit
+      3: [], // notes & status
     };
 
     const fields = stepFields[step] || [];
-    const newErrs: Record<string, string> = {};
-    fields.forEach((f) => {
-      const value = form.getValues(f as keyof EnquiryFormData) as string || "";
-      const msg = validateField(f, value);
-      if (msg) newErrs[f] = msg;
+    let isValid = true;
+    
+    fields.forEach((fieldName) => {
+      const value = form.getValues(fieldName as keyof EnquiryFormData) as string || "";
+      if (!value.trim()) {
+        form.setError(fieldName as keyof EnquiryFormData, { 
+          message: `${fieldName.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())} is required` 
+        });
+        isValid = false;
+      }
     });
 
-    if (Object.keys(newErrs).length > 0) {
-      Object.keys(newErrs).forEach(field => {
-        form.setError(field as keyof EnquiryFormData, { message: newErrs[field] });
-      });
-    }
-
-    return Object.keys(newErrs).length === 0;
+    return isValid;
   };
 
   const nextStep = () => {
-    // Only validate current step fields, not the entire form
-    if (step < 2 && !validateStep()) return; // Don't validate services until step 2
+    // Only validate required fields for current step
+    if (!validateCurrentStepFields()) return;
     setStep((s) => Math.min(s + 1, steps.length - 1));
   };
 
@@ -648,7 +647,7 @@ export default function EnquiryForm() {
                 {step < steps.length - 1 ? (
                   <Button 
                     className="bg-blue-700 hover:bg-blue-800 text-white" 
-                    onClick={nextStep}
+                    onClick={() => setStep((s) => Math.min(s + 1, steps.length - 1))}
                     data-testid="button-next"
                   >
                     Next
