@@ -707,20 +707,23 @@ export default function Dashboard() {
           <div className="flex justify-center">
             <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center p-1">
               <img 
-                src="/attached_assets/jpg-01_1756109476335.jpg" 
+                src="/attached_assets/jpg-01_1756111154286.jpg" 
                 alt="TAT Logo" 
-                className="w-14 h-14 object-cover rounded-full"
+                className="w-14 h-14 object-contain rounded-full"
                 onLoad={() => console.log('Logo loaded successfully')}
                 onError={(e) => {
                   console.log('Logo failed to load, trying fallback');
                   const currentTarget = e.currentTarget;
-                  currentTarget.src = '/attached_assets/jpg-01_1754366846628.jpg';
+                  currentTarget.src = '/attached_assets/jpg-01_1756109476335.jpg';
                   currentTarget.onError = () => {
-                    currentTarget.style.display = 'none';
-                    const parent = currentTarget.parentElement;
-                    if (parent) {
-                      parent.innerHTML = '<div class="text-blue-900 font-bold text-xl flex items-center justify-center">TAT</div>';
-                    }
+                    currentTarget.src = '/attached_assets/jpg-01_1754366846628.jpg';
+                    currentTarget.onError = () => {
+                      currentTarget.style.display = 'none';
+                      const parent = currentTarget.parentElement;
+                      if (parent) {
+                        parent.innerHTML = '<div class="text-blue-900 font-bold text-xl flex items-center justify-center">TAT</div>';
+                      }
+                    };
                   };
                 }}
               />
@@ -812,9 +815,11 @@ export default function Dashboard() {
             {/* Notification Icon */}
             <Button variant="ghost" size="sm" className="relative text-white hover:bg-blue-600">
               <Bell size={20} />
-              <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
-                3
-              </span>
+              {(stats?.totalEnquiries || 0) > 0 && (
+                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
+                  {stats?.totalEnquiries || 0}
+                </span>
+              )}
             </Button>
 
             {/* Theme Toggle */}
