@@ -361,15 +361,13 @@ export default function ServiceTicketsManagement() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-6">
+    <div className="bg-gray-50 dark:bg-gray-900 min-h-screen p-6">
       <div className="max-w-7xl mx-auto space-y-6">
-        {/* Enhanced Header */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        {/* Enhanced Header with Better Spacing */}
+        <div className="flex justify-between items-start mb-8">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Service Tickets & SLA</h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-1">
-              Enhanced SLA monitoring with real-time insights and bulk operations
-            </p>
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">Service Tickets & SLA</h1>
+            <p className="text-gray-600 dark:text-gray-400">Enhanced SLA monitoring with real-time insights and bulk operations</p>
           </div>
           <div className="flex items-center gap-3">
             <Button
@@ -378,11 +376,11 @@ export default function ServiceTicketsManagement() {
               className={`flex items-center gap-2 ${autoRefresh ? 'bg-green-50 border-green-200' : ''}`}
             >
               <RefreshCw className={`h-4 w-4 ${autoRefresh ? 'animate-spin' : ''}`} />
-              Auto-refresh {autoRefresh ? 'On' : 'Off'}
+              {autoRefresh ? 'Auto-refresh On' : 'Auto-refresh Off'}
             </Button>
             <Dialog open={showCreateForm} onOpenChange={setShowCreateForm}>
               <DialogTrigger asChild>
-                <Button className="flex items-center gap-2" data-testid="button-create-ticket">
+                <Button className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700" data-testid="button-create-ticket">
                   <Plus size={16} />
                   Create Ticket
                 </Button>
@@ -400,14 +398,14 @@ export default function ServiceTicketsManagement() {
           </div>
         </div>
 
-        {/* Enhanced SLA Overview Cards with Trends */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        {/* Enhanced SLA Overview Cards with Better Visual Hierarchy */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           {[
-            { key: 'onTrack', label: 'On Track', icon: CheckCircle, color: 'green' },
-            { key: 'atRisk', label: 'At Risk', icon: Clock, color: 'yellow' },
-            { key: 'critical', label: 'Critical', icon: AlertTriangle, color: 'orange' },
-            { key: 'breached', label: 'Breached', icon: XCircle, color: 'red' }
-          ].map(({ key, label, icon: Icon, color }) => {
+            { key: 'onTrack', label: 'On Track', icon: CheckCircle, bgColor: 'bg-green-500', textColor: 'text-green-600' },
+            { key: 'atRisk', label: 'At Risk', icon: Clock, bgColor: 'bg-yellow-500', textColor: 'text-yellow-600' },
+            { key: 'critical', label: 'Critical', icon: AlertTriangle, bgColor: 'bg-orange-500', textColor: 'text-orange-600' },
+            { key: 'breached', label: 'Breached', icon: XCircle, bgColor: 'bg-red-500', textColor: 'text-red-600' }
+          ].map(({ key, label, icon: Icon, bgColor, textColor }, index) => {
             const statKey = key as keyof typeof slaStats.stats;
             const trend = slaStats.trends[statKey];
             const change = slaStats.changes[statKey];
@@ -418,29 +416,29 @@ export default function ServiceTicketsManagement() {
                 key={key}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.1 }}
+                transition={{ duration: 0.5, delay: index * 0.1 }}
               >
-                <Card className="hover:shadow-lg transition-all duration-300">
+                <Card className="bg-white dark:bg-gray-800 hover:shadow-lg transition-all duration-200 border-0 shadow-sm cursor-pointer group">
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm font-medium text-gray-600 dark:text-gray-400">{label}</p>
-                        <p className={`text-2xl font-bold text-${color}-600`}>{value}</p>
-                        <div className="flex items-center gap-1 mt-2">
-                          {trend === 'up' ? (
-                            <TrendingUp className={`h-3 w-3 text-${color}-600`} />
-                          ) : trend === 'down' ? (
-                            <TrendingDown className={`h-3 w-3 text-${color}-600`} />
-                          ) : (
-                            <Minus className={`h-3 w-3 text-gray-400`} />
-                          )}
-                          <span className="text-xs text-gray-500">
-                            {change}% vs last period
-                          </span>
+                      <div className="flex items-center">
+                        <div className={`p-3 rounded-xl ${bgColor} mr-4 group-hover:scale-110 transition-transform`}>
+                          <Icon size={24} className="text-white" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium text-gray-600 dark:text-gray-400">{label}</p>
+                          <p className={`text-3xl font-bold ${textColor} dark:text-white`}>{value}</p>
                         </div>
                       </div>
-                      <div className={`p-3 rounded-full bg-${color}-100`}>
-                        <Icon className={`h-6 w-6 text-${color}-600`} />
+                      <div className="text-right">
+                        {trend === 'up' ? (
+                          <TrendingUp size={16} className={`${textColor} mb-1`} />
+                        ) : trend === 'down' ? (
+                          <TrendingDown size={16} className={`${textColor} mb-1`} />
+                        ) : (
+                          <Minus size={16} className="text-gray-400 mb-1" />
+                        )}
+                        <p className="text-xs text-gray-500">+{change}% vs last week</p>
                       </div>
                     </div>
                   </CardContent>
@@ -450,24 +448,27 @@ export default function ServiceTicketsManagement() {
           })}
         </div>
 
-        {/* Enhanced Search and Filters */}
-        <Card>
-          <CardContent className="p-4 space-y-4">
-            {/* Primary Search and Quick Filters */}
+        {/* Enhanced Search and Filters with Better UI */}
+        <Card className="bg-white dark:bg-gray-800 border-0 shadow-sm mb-6">
+          <CardContent className="p-6">
             <div className="flex flex-col lg:flex-row gap-4">
-              <div className="flex-1 relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                <Input
-                  placeholder="Search tickets by ID, client, description, or service type..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10"
-                />
+              {/* Enhanced Search */}
+              <div className="flex-1">
+                <div className="relative">
+                  <Search size={20} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                  <Input
+                    placeholder="Search tickets by ID, client, or description..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10 bg-gray-50 dark:bg-gray-700 border-gray-200 dark:border-gray-600"
+                  />
+                </div>
               </div>
-              
-              <div className="flex items-center gap-2">
+
+              {/* Quick Filters with Better Styling */}
+              <div className="flex flex-wrap gap-2">
                 <Select value={filterStatus} onValueChange={setFilterStatus}>
-                  <SelectTrigger className="w-32">
+                  <SelectTrigger className="w-32 bg-gray-50 dark:bg-gray-700 border-gray-200 dark:border-gray-600">
                     <SelectValue placeholder="Status" />
                   </SelectTrigger>
                   <SelectContent>
@@ -480,7 +481,7 @@ export default function ServiceTicketsManagement() {
                 </Select>
 
                 <Select value={filterPriority} onValueChange={setFilterPriority}>
-                  <SelectTrigger className="w-32">
+                  <SelectTrigger className="w-32 bg-gray-50 dark:bg-gray-700 border-gray-200 dark:border-gray-600">
                     <SelectValue placeholder="Priority" />
                   </SelectTrigger>
                   <SelectContent>
@@ -492,65 +493,89 @@ export default function ServiceTicketsManagement() {
                   </SelectContent>
                 </Select>
 
-                <Button
-                  variant="outline"
-                  onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
-                  className="flex items-center gap-2"
-                >
-                  <Filter className="h-4 w-4" />
+                <Select value={filterSLAStatus} onValueChange={setFilterSLAStatus}>
+                  <SelectTrigger className="w-32 bg-gray-50 dark:bg-gray-700 border-gray-200 dark:border-gray-600">
+                    <SelectValue placeholder="SLA" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All SLA</SelectItem>
+                    <SelectItem value="on-track">On Track</SelectItem>
+                    <SelectItem value="at-risk">At Risk</SelectItem>
+                    <SelectItem value="critical">Critical</SelectItem>
+                    <SelectItem value="breached">Breached</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="flex gap-2">
+                <Button variant="outline" onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}>
+                  <Filter size={16} className="mr-2" />
                   Advanced
                 </Button>
-
                 <Button variant="outline" onClick={clearAllFilters}>
-                  <X className="h-4 w-4" />
+                  <X size={16} className="mr-2" />
+                  Clear
                 </Button>
               </div>
             </div>
 
-            {/* Advanced Filters (Collapsible) */}
-            <Collapsible open={showAdvancedFilters} onOpenChange={setShowAdvancedFilters}>
-              <CollapsibleContent className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                  <Select value={filterSLAStatus} onValueChange={setFilterSLAStatus}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="SLA Status" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All SLA Status</SelectItem>
-                      <SelectItem value="on-track">On Track</SelectItem>
-                      <SelectItem value="at-risk">At Risk</SelectItem>
-                      <SelectItem value="critical">Critical</SelectItem>
-                      <SelectItem value="breached">Breached</SelectItem>
-                    </SelectContent>
-                  </Select>
-
-                  <Select value={filterAssignee} onValueChange={setFilterAssignee}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Assignee" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Assignees</SelectItem>
-                      <SelectItem value="unassigned">Unassigned</SelectItem>
-                      {Array.from(new Set((tickets as ServiceTicket[]).filter((t: ServiceTicket) => t.partnerSpocName).map((t: ServiceTicket) => t.partnerSpocName))).filter((assignee): assignee is string => typeof assignee === 'string').map((assignee: string) => (
-                        <SelectItem key={assignee} value={assignee}>{assignee}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-
-                  <Select value={filterDateRange} onValueChange={setFilterDateRange}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Date Range" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Time</SelectItem>
-                      <SelectItem value="today">Today</SelectItem>
-                      <SelectItem value="week">This Week</SelectItem>
-                      <SelectItem value="month">This Month</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </CollapsibleContent>
-            </Collapsible>
+            {/* Advanced Filters with Enhanced Design */}
+            <AnimatePresence>
+              {showAdvancedFilters && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                  className="mt-4 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg"
+                >
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">Date Range</label>
+                      <Select value={filterDateRange} onValueChange={setFilterDateRange}>
+                        <SelectTrigger className="w-full bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-600">
+                          <SelectValue placeholder="Select date range" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All Time</SelectItem>
+                          <SelectItem value="today">Today</SelectItem>
+                          <SelectItem value="week">This Week</SelectItem>
+                          <SelectItem value="month">This Month</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">Assigned To</label>
+                      <Select value={filterAssignee} onValueChange={setFilterAssignee}>
+                        <SelectTrigger className="w-full bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-600">
+                          <SelectValue placeholder="Select assignee" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All Assignees</SelectItem>
+                          <SelectItem value="unassigned">Unassigned</SelectItem>
+                          {Array.from(new Set((tickets as ServiceTicket[]).filter((t: ServiceTicket) => t.partnerSpocName).map((t: ServiceTicket) => t.partnerSpocName))).filter((assignee): assignee is string => typeof assignee === 'string').map((assignee: string) => (
+                            <SelectItem key={assignee} value={assignee}>{assignee}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">Service Type</label>
+                      <Select value="all" onValueChange={() => {}}>
+                        <SelectTrigger className="w-full bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-600">
+                          <SelectValue placeholder="Select service type" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All Types</SelectItem>
+                          <SelectItem value="driver">Driver Issue</SelectItem>
+                          <SelectItem value="cab">Cab Issue</SelectItem>
+                          <SelectItem value="billing">Billing Issue</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </CardContent>
         </Card>
 
@@ -604,11 +629,11 @@ export default function ServiceTicketsManagement() {
           )}
         </AnimatePresence>
 
-        {/* Enhanced Tickets Table with Expandable Rows */}
-        <Card>
-          <CardHeader>
+        {/* Enhanced Tickets Table with Better Design */}
+        <Card className="bg-white dark:bg-gray-800 border-0 shadow-sm">
+          <CardHeader className="border-b border-gray-200 dark:border-gray-700">
             <CardTitle className="flex items-center justify-between">
-              <span>Service Tickets ({filteredAndSearchedTickets.length})</span>
+              <span className="text-lg font-semibold">Service Tickets ({filteredAndSearchedTickets.length})</span>
               <div className="flex items-center gap-2">
                 <Checkbox
                   checked={selectedTicketIds.size === filteredAndSearchedTickets.length && filteredAndSearchedTickets.length > 0}
@@ -657,7 +682,8 @@ export default function ServiceTicketsManagement() {
                         <motion.tr
                           initial={{ opacity: 0 }}
                           animate={{ opacity: 1 }}
-                          className={`hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors ${isSelected ? 'bg-blue-50 dark:bg-blue-900/20' : ''}`}
+                          transition={{ duration: 0.2 }}
+                          className={`hover:bg-gray-50 dark:hover:bg-gray-800 transition-all duration-200 ${isSelected ? 'bg-blue-50 dark:bg-blue-900/20' : ''}`}
                         >
                           <td className="px-4 py-4">
                             <Checkbox
@@ -775,6 +801,7 @@ export default function ServiceTicketsManagement() {
                               initial={{ opacity: 0, height: 0 }}
                               animate={{ opacity: 1, height: 'auto' }}
                               exit={{ opacity: 0, height: 0 }}
+                              transition={{ duration: 0.3, ease: 'easeInOut' }}
                             >
                               <td colSpan={7} className="px-4 py-4 bg-gray-50 dark:bg-gray-800">
                                 <div className="space-y-4">
