@@ -11,60 +11,86 @@ import {
   BarChart3,
   Shield
 } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 
 interface NavigationProps {
-  activeTab: string;
-  onTabChange: (tab: string) => void;
+  // Remove props that are no longer needed
 }
 
-const tabs = [
-  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { id: "enquiries", label: "Client Enquiries", icon: FileText },
-  { id: "partners", label: "Service Partners", icon: Building2 },
-  { id: "clients", label: "Active Clients", icon: Users },
-  { id: "billing", label: "Client Billing", icon: Receipt },
-  { id: "vendor-billing", label: "Vendor Billing", icon: CreditCard },
-  { id: "tickets", label: "Service Tickets", icon: Ticket },
-  { id: "rentals", label: "Car Rentals", icon: Car },
-  { id: "analytics", label: "Analytics", icon: BarChart3 },
+const navigationItems = [
+  { path: "/", label: "Dashboard", icon: LayoutDashboard },
+  { path: "/enquiries", label: "Client Enquiries", icon: FileText },
+  { path: "/partners", label: "Service Partners", icon: Building2 },
+  { path: "/clients", label: "Active Clients", icon: Users },
+  { path: "/service-tickets", label: "Service Tickets", icon: Ticket },
+  { path: "/billing", label: "Client Billing", icon: Receipt },
+  { path: "/vendor-billing", label: "Vendor Billing", icon: CreditCard },
+  { path: "/analytics", label: "Analytics", icon: BarChart3 },
 ];
 
-export default function Navigation({ activeTab, onTabChange }: NavigationProps) {
+// Custom NavLink component with active state detection
+interface NavLinkProps {
+  to: string;
+  children: React.ReactNode;
+  className?: string;
+  activeClassName?: string;
+}
+
+function NavLink({ to, children, className = "", activeClassName = "" }: NavLinkProps) {
+  const [location] = useLocation();
+  const isActive = location === to || (to !== "/" && location.startsWith(to));
+  
+  return (
+    <Link href={to}>
+      <div className={cn(className, isActive && activeClassName)}>
+        {children}
+      </div>
+    </Link>
+  );
+}
+
+export default function Navigation(props: NavigationProps) {
+  const [location] = useLocation();
+  
   return (
     <nav className="bg-gradient-to-b from-blue-900 via-blue-800 to-blue-700 border-b border-blue-800 shadow-lg">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex space-x-6 overflow-x-auto items-center py-1">
-          {tabs.map((tab) => {
-            const IconComponent = tab.icon;
-            const isActive = activeTab === tab.id;
+          {navigationItems.map((item) => {
+            const IconComponent = item.icon;
+            const isActive = location === item.path || (item.path !== "/" && location.startsWith(item.path));
+            
             return (
-              <button
-                key={tab.id}
-                onClick={() => onTabChange(tab.id)}
+              <NavLink
+                key={item.path}
+                to={item.path}
                 className={cn(
-                  "flex items-center px-4 py-3 rounded-lg text-sm font-medium transition-all duration-200 whitespace-nowrap relative",
-                  isActive 
-                    ? "bg-white/20 text-white shadow-lg backdrop-blur-sm" 
-                    : "text-blue-100 hover:text-white hover:bg-white/10"
+                  "flex items-center px-4 py-3 rounded-lg text-sm font-medium transition-all duration-200 whitespace-nowrap relative cursor-pointer",
+                  "text-blue-100 hover:text-white hover:bg-white/10"
                 )}
+                activeClassName="bg-white/20 text-white shadow-lg backdrop-blur-sm"
               >
                 <IconComponent className={cn(
                   "h-4 w-4 mr-2",
                   isActive ? "text-white" : "text-blue-200"
                 )} />
-                <span>{tab.label}</span>
-              </button>
+                <span>{item.label}</span>
+              </NavLink>
             );
           })}
           
           {/* Admin Link */}
-          <Link href="/admin">
-            <button className="flex items-center px-4 py-3 rounded-lg text-sm font-medium text-blue-100 hover:text-white hover:bg-white/10 transition-all duration-200 whitespace-nowrap">
-              <Shield className="h-4 w-4 mr-2 text-blue-200" />
-              <span>Admin</span>
-            </button>
-          </Link>
+          <NavLink
+            to="/admin"
+            className="flex items-center px-4 py-3 rounded-lg text-sm font-medium text-blue-100 hover:text-white hover:bg-white/10 transition-all duration-200 whitespace-nowrap cursor-pointer"
+            activeClassName="bg-white/20 text-white shadow-lg backdrop-blur-sm"
+          >
+            <Shield className={cn(
+              "h-4 w-4 mr-2",
+              location === "/admin" ? "text-white" : "text-blue-200"
+            )} />
+            <span>Admin</span>
+          </NavLink>
         </div>
       </div>
     </nav>

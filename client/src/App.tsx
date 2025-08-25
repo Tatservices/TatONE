@@ -16,6 +16,11 @@ import DirectAuth from "@/pages/direct-auth";
 import DashboardDirect from "@/pages/dashboard-direct";
 import TestAuth from "@/pages/test-auth";
 import NotFound from "@/pages/not-found";
+import ServiceTicketsManagement from "@/components/service-tickets/service-tickets-management";
+import EnquiriesPage from "@/pages/enquiries";
+import PartnersPage from "@/pages/partners";
+import ClientsPage from "@/pages/clients";
+import BillingPage from "@/pages/billing";
 
 // Placeholder pages for navigation
 function PlaceholderPage({ title }: { title: string }) {
@@ -67,7 +72,9 @@ function Router() {
       <Switch>
         <Route path="/" component={Dashboard} />
         <Route path="/service-tickets">
-          <Dashboard />
+          <ProtectedRoute>
+            <ServiceTicketsManagement />
+          </ProtectedRoute>
         </Route>
         <Route path="/admin" component={AdminManagement} />
         <Route path="/gst-invoice">
@@ -75,24 +82,36 @@ function Router() {
             <GSTInvoicePage />
           </ProtectedRoute>
         </Route>
-        {/* Placeholder routes for navigation */}
+        {/* Main Business Module Routes */}
         <Route path="/enquiries">
-          <PlaceholderPage title="Client Enquiries" />
+          <ProtectedRoute>
+            <EnquiriesPage />
+          </ProtectedRoute>
         </Route>
         <Route path="/partners">
-          <PlaceholderPage title="Service Partners" />
+          <ProtectedRoute>
+            <PartnersPage />
+          </ProtectedRoute>
         </Route>
         <Route path="/clients">
-          <PlaceholderPage title="Active Clients" />
+          <ProtectedRoute>
+            <ClientsPage />
+          </ProtectedRoute>
         </Route>
         <Route path="/billing">
-          <PlaceholderPage title="Client Billing" />
+          <ProtectedRoute requirePermission="view_client_billing">
+            <BillingPage />
+          </ProtectedRoute>
         </Route>
         <Route path="/vendor-billing">
-          <PlaceholderPage title="Vendor Billing" />
+          <ProtectedRoute requirePermission="view_vendor_billing">
+            <BillingPage />
+          </ProtectedRoute>
         </Route>
         <Route path="/tickets">
-          <Dashboard />
+          <ProtectedRoute>
+            <ServiceTicketsManagement />
+          </ProtectedRoute>
         </Route>
         <Route path="/tatgo">
           <PlaceholderPage title="TatGo Services" />
