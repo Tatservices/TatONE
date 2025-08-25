@@ -83,7 +83,7 @@ export default function SimpleEnquiryForm() {
         },
         body: JSON.stringify({
           ...data,
-          date: new Date().toISOString(),
+          date: new Date(),
           status: 'pending',
           expectedBudget: data.expectedBudget ? parseFloat(data.expectedBudget) : null,
         }),
