@@ -16,6 +16,10 @@ import RentalForm from "@/components/rentals/rental-form";
 import RentalList from "@/components/rentals/rental-list";
 import MessageTemplates from "@/components/rentals/message-templates";
 import CarRentalsManagement from "@/components/rentals/car-rentals-management";
+import EnquiryWizard from "@/components/enquiries/enquiry-wizard";
+import RateMaster from "@/components/car-rentals/rate-master";
+import ServiceTicketsSLA from "@/components/service-tickets/ticket-sla";
+import SettingsPage from "@/pages/settings";
 import { DashboardStats } from "@/types";
 import { formatCurrency } from "@/lib/utils";
 import { formatINR } from "@/lib/format";
@@ -116,7 +120,8 @@ import {
   Workflow,
   Bell,
   Sun,
-  Moon
+  Moon,
+  Clock
 } from "lucide-react";
 import { motion } from "framer-motion";
 import React from "react";
@@ -183,11 +188,14 @@ export default function Dashboard() {
     { id: "dashboard", title: "Dashboard", icon: LayoutDashboard },
     { id: "rentals", title: "TatGo Services", icon: Car },
     { id: "enquiries", title: "Client Enquiries", icon: FileText },
+    { id: "enquiry-wizard", title: "Enquiry Wizard", icon: Workflow },
     { id: "partners", title: "Service Partners", icon: Building2 },
     { id: "clients", title: "Active Clients", icon: UserCheck },
     { id: "billing", title: "Client Billing", icon: Receipt },
     { id: "vendor-billing", title: "Vendor Billing", icon: FileSpreadsheet },
     { id: "tickets", title: "Service Tickets", icon: Ticket },
+    { id: "sla-tickets", title: "SLA Dashboard", icon: Clock },
+    { id: "rate-master", title: "Rate Master", icon: DollarSign },
     { id: "analytics", title: "Analytics", icon: BarChart3 },
   ];
 
@@ -676,6 +684,21 @@ export default function Dashboard() {
           </div>
         );
 
+      case "enquiry-wizard":
+        return <EnquiryWizard />;
+
+      case "rate-master":
+        return <RateMaster />;
+
+      case "sla-tickets":
+        return <ServiceTicketsSLA />;
+
+      case "profile":
+        return <SettingsPage />;
+
+      case "settings":
+        return <SettingsPage />;
+
       case "admin":
         return (
           <div className="space-y-8">
@@ -779,17 +802,8 @@ export default function Dashboard() {
               )}
             </Button>
 
-            {/* Theme Toggle */}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={toggleTheme}
-              className="p-2 text-white hover:bg-blue-600"
-            >
-              {isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
-            </Button>
 
-            {/* User Profile Dropdown */}
+            {/* Enhanced User Profile Dropdown 2.0 */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="flex items-center space-x-2 p-2 text-white hover:bg-blue-600">
@@ -809,24 +823,39 @@ export default function Dashboard() {
                   </div>
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuContent align="end" className="w-64">
                 <DropdownMenuLabel>My Account</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setActiveTab("profile")}>
                   <User className="mr-2 h-4 w-4" />
-                  <span>Profile Settings</span>
+                  <span>Profile</span>
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setIsDarkMode(!isDarkMode)}>
-                  {isDarkMode ? (
-                    <Sun className="mr-2 h-4 w-4" />
-                  ) : (
-                    <Moon className="mr-2 h-4 w-4" />
-                  )}
-                  <span>{isDarkMode ? 'Light Mode' : 'Dark Mode'}</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setActiveTab("admin")}>
+                <DropdownMenuItem onClick={() => setActiveTab("settings")}>
                   <Settings className="mr-2 h-4 w-4" />
-                  <span>System Settings</span>
+                  <span>Settings</span>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                
+                {/* Theme Toggle Section Inside Dropdown */}
+                <div className="px-2 py-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium">Theme</span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={toggleTheme}
+                      className="gap-2 h-8"
+                    >
+                      {isDarkMode ? <Sun className="h-3 w-3" /> : <Moon className="h-3 w-3" />}
+                      {isDarkMode ? 'Light' : 'Dark'}
+                    </Button>
+                  </div>
+                </div>
+                
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => setActiveTab("admin")}>
+                  <Shield className="mr-2 h-4 w-4" />
+                  <span>Admin Panel</span>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={logout} className="text-red-600 focus:text-red-600">
