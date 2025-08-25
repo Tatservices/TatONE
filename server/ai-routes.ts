@@ -4,7 +4,7 @@ export function registerAIRoutes(app: express.Application) {
   // AI Copilot endpoint for natural language queries
   app.post("/api/ai/interpret", async (req: Request, res: Response) => {
     try {
-      const { query } = req.body;
+      const { query, feedbackHistory = [] } = req.body;
       
       if (!query || typeof query !== 'string') {
         return res.status(400).json({ error: "Query is required" });
@@ -53,7 +53,20 @@ Respond with JSON containing:
 - explanation: Brief explanation of what you'll do
 - searchTerm: (optional) If applicable, search term to pre-fill
 
-Always provide a helpful action, even if suggesting the closest alternative.`
+Always provide a helpful action, even if suggesting the closest alternative.
+
+IMPORTANT: Respond with JSON containing:
+- action: Human-readable action description
+- path: Route to navigate to  
+- explanation: Brief explanation of what you'll do
+- confidence: Number between 0-1 indicating how confident you are
+- alternatives: (optional) Array of alternative suggestions if confidence < 0.7
+
+If confidence < 0.7, provide 2-3 alternative suggestions to help the user.`
+          },
+          {
+            role: "system", 
+            content: `User feedback history (learn from this): ${JSON.stringify(feedbackHistory)}`
           },
           {
             role: "user",

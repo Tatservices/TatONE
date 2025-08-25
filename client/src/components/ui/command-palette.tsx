@@ -37,10 +37,35 @@ const navigationItems = [
   { label: "Profile", path: "/profile", icon: User },
 ];
 
+// Feedback logging utility
+function saveFeedback(query: string, aiPath: string, feedback: "correct" | "wrong", userAction?: string) {
+  const logs = JSON.parse(localStorage.getItem("ai_feedback") || "[]");
+  logs.push({ 
+    query, 
+    ai_suggestion: aiPath, 
+    user_action: userAction || aiPath,
+    feedback, 
+    timestamp: new Date().toISOString() 
+  });
+  localStorage.setItem("ai_feedback", JSON.stringify(logs));
+}
+
+// Get recent feedback for AI context
+function getRecentFeedback(limit = 10) {
+  const logs = JSON.parse(localStorage.getItem("ai_feedback") || "[]");
+  return logs.slice(-limit);
+}
+
 // AI Copilot Panel Component
 function AICopilotPanel({ query, onNavigate }: { query: string; onNavigate: (path: string) => void }) {
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<{ action?: string; path?: string; explanation?: string } | null>(null);
+  const [result, setResult] = useState<{ 
+    action?: string; 
+    path?: string; 
+    explanation?: string; 
+    confidence?: number;
+    alternatives?: Array<{ action: string; path: string; explanation: string }>;
+  } | null>(null);
 
   useEffect(() => {
     if (!query.trim()) {
@@ -52,11 +77,14 @@ function AICopilotPanel({ query, onNavigate }: { query: string; onNavigate: (pat
     
     // Add debouncing to prevent rapid requests
     const timeoutId = setTimeout(() => {
-      // Call AI backend
+      // Get recent feedback for AI context
+      const recentFeedback = getRecentFeedback();
+      
+      // Call AI backend with feedback context
       fetch("/api/ai/interpret", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query })
+        body: JSON.stringify({ query, feedbackHistory: recentFeedback })
       })
         .then(res => res.json())
         .then(data => setResult(data))
@@ -101,15 +129,81 @@ function AICopilotPanel({ query, onNavigate }: { query: string; onNavigate: (pat
           <p className="text-sm text-gray-700 dark:text-gray-300">
             {result.explanation}
           </p>
+          
+          {/* Confidence indicator */}
+          {result.confidence && (
+            <div className="flex items-center gap-2 text-xs text-gray-500">
+              <div className="flex-1 bg-gray-200 dark:bg-gray-700 rounded-full h-1">
+                <div 
+                  className="bg-blue-500 h-1 rounded-full transition-all" 
+                  style={{ width: `${result.confidence * 100}%` }}
+                />
+              </div>
+              <span>{Math.round(result.confidence * 100)}% confident</span>
+            </div>
+          )}
+          
+          {/* Primary action */}
           {result.path && result.action && (
-            <Button 
-              onClick={() => onNavigate(result.path!)} 
-              className="bg-blue-600 hover:bg-blue-700 w-full"
-              data-testid="ai-action-button"
-            >
-              <Sparkles className="h-4 w-4 mr-2" />
-              {result.action}
-            </Button>
+            <div className="space-y-2">
+              <Button 
+                onClick={() => {
+                  saveFeedback(query, result.path!, "correct");
+                  onNavigate(result.path!);
+                }} 
+                className="bg-blue-600 hover:bg-blue-700 w-full"
+                data-testid="ai-action-button"
+              >
+                <Sparkles className="h-4 w-4 mr-2" />
+                {result.action}
+              </Button>
+              
+              {/* Feedback buttons */}
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => saveFeedback(query, result.path!, "wrong")}
+                  className="flex-1 text-xs"
+                  data-testid="feedback-wrong"
+                >
+                  Wrong Suggestion
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => saveFeedback(query, result.path!, "correct")}
+                  className="flex-1 text-xs"
+                  data-testid="feedback-correct"
+                >
+                  👍 Helpful
+                </Button>
+              </div>
+            </div>
+          )}
+          
+          {/* Alternative suggestions for low confidence */}
+          {result.alternatives && result.alternatives.length > 0 && (
+            <div className="space-y-2 pt-2 border-t border-gray-200 dark:border-gray-700">
+              <p className="text-xs font-medium text-gray-600 dark:text-gray-400">
+                Other suggestions:
+              </p>
+              {result.alternatives.map((alt, idx) => (
+                <Button
+                  key={idx}
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    saveFeedback(query, alt.path, "correct", alt.path);
+                    onNavigate(alt.path);
+                  }}
+                  className="w-full justify-start text-xs"
+                  data-testid={`alternative-${idx}`}
+                >
+                  {alt.action}
+                </Button>
+              ))}
+            </div>
           )}
         </div>
       )}
@@ -181,7 +275,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
               placeholder={
                 tab === "search" 
                   ? "Search modules... (e.g., dashboard, tickets, clients)" 
-                  : "Ask me anything... (e.g., show me pending tickets)"
+                  : "Ask in plain English... (e.g., show open tickets for ABC Company)"
               }
               className="border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
               data-testid="command-palette-input"
@@ -212,10 +306,15 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
             )}
 
             {tab === "ai" && (
-              <AICopilotPanel 
-                query={query} 
-                onNavigate={(path) => { handleSelect(path); }} 
-              />
+              <>
+                <AICopilotPanel 
+                  query={query} 
+                  onNavigate={(path) => { handleSelect(path); }} 
+                />
+                <div className="px-4 pb-3 text-[11px] text-gray-500 border-t border-gray-200 dark:border-gray-700 pt-2">
+                  💡 Feedback improves suggestions over time. Logs stored in localStorage.
+                </div>
+              </>
             )}
           </div>
         </div>
