@@ -705,28 +705,10 @@ export default function Dashboard() {
         {/* Logo Header */}
         <div className="p-4 border-b border-blue-600/50">
           <div className="flex justify-center">
-            <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center p-1">
-              <img 
-                src="/attached_assets/jpg-01_1756111154286.jpg" 
-                alt="TAT Logo" 
-                className="w-14 h-14 object-contain rounded-full"
-                onLoad={() => console.log('Logo loaded successfully')}
-                onError={(e) => {
-                  console.log('Logo failed to load, trying fallback');
-                  const currentTarget = e.currentTarget;
-                  currentTarget.src = '/attached_assets/jpg-01_1756109476335.jpg';
-                  currentTarget.onError = () => {
-                    currentTarget.src = '/attached_assets/jpg-01_1754366846628.jpg';
-                    currentTarget.onError = () => {
-                      currentTarget.style.display = 'none';
-                      const parent = currentTarget.parentElement;
-                      if (parent) {
-                        parent.innerHTML = '<div class="text-blue-900 font-bold text-xl flex items-center justify-center">TAT</div>';
-                      }
-                    };
-                  };
-                }}
-              />
+            <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center">
+              <div className="text-blue-900 font-bold text-xl flex items-center justify-center">
+                TAT
+              </div>
             </div>
           </div>
         </div>
