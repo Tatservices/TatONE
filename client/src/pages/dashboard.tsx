@@ -110,7 +110,10 @@ import {
   User,
   LogOut,
   Shield,
-  Workflow
+  Workflow,
+  Bell,
+  Sun,
+  Moon
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { Link } from "wouter";
@@ -653,96 +656,141 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="flex bg-gradient-to-r from-blue-50 to-blue-100 min-h-screen">
+    <div className="flex bg-gray-50 min-h-screen">
       {/* Sidebar - Fixed */}
-      <aside className="fixed left-0 top-0 w-64 h-screen bg-gradient-to-b from-blue-900 to-blue-700 text-white shadow-lg p-6 space-y-6 border-r border-blue-800 overflow-y-auto z-40">
-        <div className="flex justify-center">
-          <img 
-            src={logoImage} 
-            alt="Company Logo" 
-            className="w-20 h-20 rounded-full border-2 border-white object-contain"
-            data-testid="img-logo"
-          />
+      <aside className="fixed left-0 top-0 w-64 h-screen bg-gradient-to-b from-blue-900 via-blue-800 to-blue-700 text-white shadow-2xl overflow-y-auto z-40">
+        {/* Logo Header */}
+        <div className="p-4 border-b border-blue-600/50">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center">
+              <span className="text-blue-900 font-bold text-lg">T</span>
+            </div>
+            <div>
+              <h1 className="text-lg font-bold">TAT IFM</h1>
+              <p className="text-xs text-blue-200">Facility Management</p>
+            </div>
+          </div>
         </div>
-        <nav className="space-y-3 pt-4">
+        
+        {/* Navigation */}
+        <nav className="p-4 space-y-2">
           {menuItems.map((item, i) => (
             <div 
               key={i} 
-              className={`flex items-center gap-3 p-2 rounded-lg cursor-pointer transition ${
-                activeTab === item.id ? 'bg-blue-600' : 'hover:bg-blue-600'
+              className={`flex items-center gap-3 p-3 rounded-lg cursor-pointer transition-all relative ${
+                activeTab === item.id ? 'bg-white/20 backdrop-blur-sm shadow-lg' : 'hover:bg-white/10'
               }`}
               onClick={() => setActiveTab(item.id)}
               data-testid={`nav-${item.id}`}
             >
-              <item.icon size={20} />
-              <span>{item.title}</span>
+              <item.icon size={18} />
+              <span className="text-sm font-medium">{item.title}</span>
+              {(item.id === 'enquiries' || item.id === 'tickets') && (
+                <span className="ml-auto px-2 py-0.5 text-xs bg-red-500 text-white rounded-full font-semibold">
+                  {item.id === 'enquiries' ? '5' : '18'}
+                </span>
+              )}
             </div>
           ))}
           
           {/* Admin Link */}
           <Link href="/admin">
-            <div className="flex items-center gap-3 hover:bg-blue-600 p-2 rounded-lg cursor-pointer transition" data-testid="nav-admin">
-              <Settings size={20} />
-              <span>Admin</span>
+            <div className="flex items-center gap-3 hover:bg-white/10 p-3 rounded-lg cursor-pointer transition-all" data-testid="nav-admin">
+              <Settings size={18} />
+              <span className="text-sm font-medium">Admin</span>
             </div>
           </Link>
         </nav>
-        
-        {/* User Profile in Sidebar */}
-        {user && (
-          <div className="mt-auto pt-6 border-t border-blue-600">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <div className="flex items-center space-x-3 p-2 rounded-lg hover:bg-blue-600 cursor-pointer transition" data-testid="button-user-menu">
-                  <Avatar className="h-8 w-8">
-                    <AvatarFallback className="bg-gradient-to-br from-orange-500 to-amber-500 text-white font-bold text-sm">
-                      {user.username.substring(0, 2).toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{user.username}</p>
-                    <div className="flex items-center space-x-1">
-                      <span className={`text-xs ${getRoleColor(user.role)}`}>
-                        {getRoleIcon(user.role)}
-                      </span>
-                      <span className="text-xs opacity-80 capitalize">{user.role}</span>
-                    </div>
-                  </div>
-                </div>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-56" align="end" forceMount>
-                <DropdownMenuLabel className="font-normal">
-                  <div className="flex flex-col space-y-1">
-                    <p className="text-sm font-medium leading-none">{user.username}</p>
-                    <div className="flex items-center space-x-1">
-                      <span className={`text-xs ${getRoleColor(user.role)}`}>
-                        {getRoleIcon(user.role)}
-                      </span>
-                      <span className={`text-xs font-medium capitalize ${getRoleColor(user.role)}`}>
-                        {user.role}
-                      </span>
-                    </div>
-                  </div>
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem disabled>
-                  <Settings className="mr-2 h-4 w-4" />
-                  <span>Settings</span>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={logout} className="text-red-600 dark:text-red-400" data-testid="button-logout">
-                  <LogOut className="mr-2 h-4 w-4" />
-                  <span>Sign Out</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        )}
       </aside>
 
-      {/* Main Content - With left margin to account for fixed sidebar */}
-      <div className="flex-1 ml-64 p-8 space-y-8 min-h-screen overflow-y-auto">
-        {renderTabContent()}
+      {/* Main Content */}
+      <div className="flex-1 ml-64 flex flex-col">
+        {/* Header */}
+        <header className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
+          </div>
+          
+          <div className="flex items-center gap-4">
+            {/* Notifications */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="sm" className="relative p-2">
+                  <Bell className="w-5 h-5" />
+                  <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">
+                    3
+                  </span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-80">
+                <div className="p-4 border-b">
+                  <h3 className="font-semibold">Notifications</h3>
+                </div>
+                <div className="max-h-64 overflow-y-auto">
+                  <div className="p-4 hover:bg-gray-50 border-b">
+                    <p className="text-sm font-medium">New enquiry received</p>
+                    <p className="text-xs text-gray-500">2 minutes ago</p>
+                  </div>
+                  <div className="p-4 hover:bg-gray-50 border-b">
+                    <p className="text-sm font-medium">Service ticket updated</p>
+                    <p className="text-xs text-gray-500">15 minutes ago</p>
+                  </div>
+                  <div className="p-4 hover:bg-gray-50">
+                    <p className="text-sm font-medium">Payment received</p>
+                    <p className="text-xs text-gray-500">1 hour ago</p>
+                  </div>
+                </div>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            {/* Theme Toggle */}
+            <Button variant="ghost" size="sm" className="p-2" onClick={() => console.log('Toggle theme')}>
+              <Moon className="w-5 h-5" />
+            </Button>
+
+            {/* Profile Dropdown */}
+            {user && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <div className="flex items-center gap-3 cursor-pointer hover:bg-gray-100 p-2 rounded-lg transition-colors">
+                    <Avatar className="h-8 w-8">
+                      <AvatarFallback className="bg-blue-500 text-white font-bold text-sm">
+                        {user.username.substring(0, 2).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="text-left">
+                      <p className="text-sm font-medium">{user.username}</p>
+                      <p className="text-xs text-gray-500 capitalize">{user.role}</p>
+                    </div>
+                  </div>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuLabel>
+                    <div className="flex flex-col space-y-1">
+                      <p className="text-sm font-medium">{user.username}</p>
+                      <p className="text-xs text-gray-500 capitalize">{user.role}</p>
+                    </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem disabled>
+                    <Settings className="mr-2 h-4 w-4" />
+                    <span>Settings</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={logout} className="text-red-600">
+                    <LogOut className="mr-2 h-4 w-4" />
+                    <span>Sign Out</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </div>
+        </header>
+
+        {/* Content Area */}
+        <main className="flex-1 p-6 overflow-y-auto">
+          {renderTabContent()}
+        </main>
       </div>
     </div>
   );
