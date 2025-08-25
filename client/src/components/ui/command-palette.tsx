@@ -37,17 +37,32 @@ const navigationItems = [
   { label: "Profile", path: "/profile", icon: User },
 ];
 
-// Feedback logging utility
+// Feedback logging utility - now saves to server
 function saveFeedback(query: string, aiPath: string, feedback: "correct" | "wrong", userAction?: string) {
+  // Save to localStorage for immediate access
   const logs = JSON.parse(localStorage.getItem("ai_feedback") || "[]");
-  logs.push({ 
+  const entry = { 
     query, 
     ai_suggestion: aiPath, 
     user_action: userAction || aiPath,
     feedback, 
     timestamp: new Date().toISOString() 
-  });
+  };
+  logs.push(entry);
   localStorage.setItem("ai_feedback", JSON.stringify(logs));
+  
+  // Also save to server for centralized learning
+  fetch("/api/ai/feedback", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      query,
+      ai_suggestion: aiPath,
+      feedback,
+      path: userAction || aiPath,
+      userId: "current-user" // TODO: get from auth context
+    })
+  }).catch(err => console.log("Failed to save feedback to server:", err));
 }
 
 // Get recent feedback for AI context
@@ -84,14 +99,29 @@ function AICopilotPanel({ query, onNavigate }: { query: string; onNavigate: (pat
       fetch("/api/ai/interpret", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query, feedbackHistory: recentFeedback })
+        body: JSON.stringify({ 
+          query, 
+          feedbackHistory: recentFeedback,
+          user: { role: "user", id: "current-user" } // TODO: get from auth context
+        })
       })
         .then(res => res.json())
-        .then(data => setResult(data))
+        .then(data => {
+          // Extra safety: ensure we have a clean object
+          if (typeof data === 'string') {
+            try {
+              data = JSON.parse(data.replace(/```json|```/g, ''));
+            } catch {
+              data = { explanation: data, action: null, path: null, confidence: 0.3 };
+            }
+          }
+          setResult(data);
+        })
         .catch(error => {
           console.error('AI request failed:', error);
           setResult({ 
-            explanation: "I'm having trouble processing that request right now. Try using the quick search instead." 
+            explanation: "I'm having trouble processing that request right now. Try using the quick search instead.",
+            confidence: 0.1
           });
         })
         .finally(() => setLoading(false));
@@ -131,15 +161,18 @@ function AICopilotPanel({ query, onNavigate }: { query: string; onNavigate: (pat
           </p>
           
           {/* Confidence indicator */}
-          {result.confidence && (
+          {result.confidence !== undefined && result.confidence > 0 && (
             <div className="flex items-center gap-2 text-xs text-gray-500">
-              <div className="flex-1 bg-gray-200 dark:bg-gray-700 rounded-full h-1">
+              <div className="flex-1 bg-gray-200 dark:bg-gray-700 rounded-full h-1.5">
                 <div 
-                  className="bg-blue-500 h-1 rounded-full transition-all" 
+                  className={`h-1.5 rounded-full transition-all ${
+                    result.confidence >= 0.75 ? 'bg-green-500' :
+                    result.confidence >= 0.5 ? 'bg-yellow-500' : 'bg-red-500'
+                  }`}
                   style={{ width: `${result.confidence * 100}%` }}
                 />
               </div>
-              <span>{Math.round(result.confidence * 100)}% confident</span>
+              <span className="font-medium">{Math.round(result.confidence * 100)}%</span>
             </div>
           )}
           

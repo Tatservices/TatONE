@@ -9,6 +9,28 @@ export function registerRoutes(app: express.Application) {
   // Register AI routes
   registerAIRoutes(app);
 
+  // AI Feedback endpoint for learning loop
+  app.post("/api/ai/feedback", async (req: Request, res: Response) => {
+    try {
+      const { query, ai_suggestion, feedback, path, userId } = req.body;
+      
+      // Store feedback in database (for now, we'll log it - later can add to schema)
+      console.log('AI Feedback:', {
+        query,
+        ai_suggestion,
+        feedback,
+        path,
+        userId,
+        timestamp: new Date().toISOString()
+      });
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error('AI feedback error:', error);
+      res.status(500).json({ error: "Failed to record feedback" });
+    }
+  });
+
   // Authentication routes
   app.post("/api/auth/login", async (req: Request, res: Response) => {
     try {
