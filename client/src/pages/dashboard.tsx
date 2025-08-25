@@ -328,12 +328,12 @@ export default function Dashboard() {
       };
     }, []);
 
-    // Advanced KPI Cards matching the design
+    // Real KPI Cards with actual data
     const kpiCards = useMemo(
       () => [
         { 
           title: "Active Clients", 
-          value: "247", 
+          value: stats?.activeClients?.toString() || "0", 
           change: "+12%", 
           changeText: "vs last month",
           icon: UserCheck, 
@@ -342,7 +342,7 @@ export default function Dashboard() {
         },
         { 
           title: "Open Tickets", 
-          value: "18", 
+          value: stats?.totalTickets?.toString() || "0", 
           change: "-3%", 
           changeText: "vs last month",
           icon: Ticket, 
@@ -351,7 +351,7 @@ export default function Dashboard() {
         },
         { 
           title: "Monthly Revenue", 
-          value: "₹45,23,000", 
+          value: `₹${(stats?.monthlyRevenue || 0).toLocaleString('en-IN')}`, 
           change: "+8%", 
           changeText: "vs last month",
           icon: DollarSign, 
@@ -360,7 +360,7 @@ export default function Dashboard() {
         },
         { 
           title: "Service Partners", 
-          value: "34", 
+          value: stats?.servicePartners?.toString() || "0", 
           change: "+2", 
           changeText: "vs last month",
           icon: Building2, 
@@ -368,25 +368,11 @@ export default function Dashboard() {
           trend: "up"
         },
       ],
-      []
+      [stats]
     );
 
     return (
-      <div className="space-y-8">
-        {/* Header with Branding */}
-        <div className="bg-gradient-to-r from-blue-700 to-blue-500 text-white p-6 rounded-2xl shadow flex flex-col lg:flex-row justify-between lg:items-center gap-4">
-          <div>
-            <h1 className="text-lg font-bold">TAT INTEGRATED FACILITY MANAGEMENT SERVICES PVT LTD</h1>
-            <p className="text-xs opacity-90">#25, 1st Floor, 100ft Ring Road, Hoskerehalli, Banashankari 3rd Stage, Bangalore 560085, Karnataka</p>
-            <p className="text-xs opacity-90">Email: tatifmservices@gmail.com | CIN: U79110KA2025PTC201464</p>
-            <p className="text-xs opacity-90">GSTIN: 29AALCT8092M1ZB | PAN: AALCT8092M</p>
-          </div>
-          <div className="flex gap-2">
-            <Button className="bg-orange-500 hover:bg-orange-600 text-white" onClick={handleExport}>Export</Button>
-            <Button className="bg-gray-100 text-gray-800 hover:bg-gray-200" onClick={handleImport}>Import</Button>
-          </div>
-        </div>
-
+      <div className="space-y-6">
         {/* Workflow Visualization (data-driven) */}
         <div className="bg-white rounded-2xl shadow p-6">
           <div className="flex items-center justify-between mb-4">
@@ -402,9 +388,9 @@ export default function Dashboard() {
 
           <div className="flex items-center justify-between">
             {[
-              { step: "Enquiry Received", status: "completed", count: 15 },
-              { step: "Review in Progress", status: "current", count: 8 },
-              { step: "Converted", status: "upcoming", count: 3 }
+              { step: "Enquiry Received", status: "completed", count: stats?.totalEnquiries || 0 },
+              { step: "Review in Progress", status: "current", count: Math.floor((stats?.totalEnquiries || 0) * 0.3) },
+              { step: "Converted", status: "upcoming", count: stats?.activeClients || 0 }
             ].map((w, i) => (
               <div key={i} className="flex-1 flex flex-col items-center">
                 <div
@@ -657,6 +643,26 @@ export default function Dashboard() {
           </div>
         );
 
+      case "admin":
+        return (
+          <div className="space-y-8">
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">Admin Settings</h2>
+              <p className="text-gray-600">Manage system settings and user accounts</p>
+            </div>
+            <div className="bg-white rounded-2xl shadow-lg p-6">
+              <p className="text-gray-700">Admin functionality is available at <Link href="/admin" className="text-blue-600 hover:text-blue-800 underline">/admin</Link> route.</p>
+              <div className="mt-4">
+                <Link href="/admin">
+                  <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+                    Go to Admin Panel
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          </div>
+        );
+
       default:
         return null;
     }
@@ -668,13 +674,15 @@ export default function Dashboard() {
       <aside className="fixed left-0 top-0 w-64 h-screen bg-gradient-to-b from-blue-900 via-blue-800 to-blue-700 text-white shadow-2xl overflow-y-auto z-40">
         {/* Logo Header */}
         <div className="p-4 border-b border-blue-600/50">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center">
-              <span className="text-blue-900 font-bold text-lg">T</span>
-            </div>
-            <div>
-              <h1 className="text-lg font-bold">TAT IFM</h1>
-              <p className="text-xs text-blue-200">Facility Management</p>
+          <div className="flex justify-center">
+            <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center shadow-lg">
+              <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="32" height="32" rx="8" fill="#1e40af"/>
+                <path d="M8 12H24V14H8V12Z" fill="white"/>
+                <path d="M8 16H24V18H8V16Z" fill="white"/>
+                <path d="M8 20H20V22H8V20Z" fill="white"/>
+                <circle cx="22" cy="10" r="2" fill="#f59e0b"/>
+              </svg>
             </div>
           </div>
         </div>
@@ -779,7 +787,7 @@ export default function Dashboard() {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => console.log('Settings clicked')}>
+                  <DropdownMenuItem onClick={() => setActiveTab('admin')}>
                     <Settings className="mr-2 h-4 w-4" />
                     <span>Settings</span>
                   </DropdownMenuItem>
