@@ -705,10 +705,22 @@ export default function Dashboard() {
         {/* Logo Header */}
         <div className="p-4 border-b border-blue-600/50">
           <div className="flex justify-center">
-            <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center">
-              <div className="text-blue-900 font-bold text-xl flex items-center justify-center">
-                TAT
-              </div>
+            <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center p-1">
+              <img 
+                src="/attached_assets/jpg-01_1756111154286.jpg" 
+                alt="TAT Logo" 
+                className="w-full h-full object-contain"
+                style={{ maxWidth: '100%', maxHeight: '100%' }}
+                onLoad={() => console.log('Logo loaded')}
+                onError={(e) => {
+                  const img = e.target as HTMLImageElement;
+                  img.style.display = 'none';
+                  const fallback = document.createElement('div');
+                  fallback.className = 'text-blue-900 font-bold text-lg flex items-center justify-center w-full h-full';
+                  fallback.textContent = 'TAT';
+                  img.parentNode?.appendChild(fallback);
+                }}
+              />
             </div>
           </div>
         </div>
@@ -726,44 +738,14 @@ export default function Dashboard() {
             >
               <item.icon size={18} />
               <span className="text-sm font-medium">{item.title}</span>
-              {item.id === 'enquiries' && (
-                <span className="ml-auto px-2 py-0.5 text-xs bg-red-500 text-white rounded-full font-semibold">
-                  {stats?.totalEnquiries || 0}
-                </span>
-              )}
-              {item.id === 'partners' && (
-                <span className="ml-auto px-2 py-0.5 text-xs bg-green-500 text-white rounded-full font-semibold">
-                  0
-                </span>
-              )}
-              {item.id === 'clients' && (
-                <span className="ml-auto px-2 py-0.5 text-xs bg-blue-500 text-white rounded-full font-semibold">
-                  {stats?.activeClients || 0}
-                </span>
-              )}
-              {item.id === 'billing' && (
-                <span className="ml-auto px-2 py-0.5 text-xs bg-orange-500 text-white rounded-full font-semibold">
-                  0
-                </span>
-              )}
-              {item.id === 'vendor-billing' && (
-                <span className="ml-auto px-2 py-0.5 text-xs bg-purple-500 text-white rounded-full font-semibold">
-                  0
-                </span>
-              )}
-              {item.id === 'tickets' && (
-                <span className="ml-auto px-2 py-0.5 text-xs bg-red-500 text-white rounded-full font-semibold">
-                  {stats?.openTickets || 0}
-                </span>
-              )}
-              {item.id === 'tatgo-services' && (
-                <span className="ml-auto px-2 py-0.5 text-xs bg-indigo-500 text-white rounded-full font-semibold">
-                  0
-                </span>
-              )}
-              {item.id === 'analytics' && (
-                <span className="ml-auto px-2 py-0.5 text-xs bg-yellow-500 text-white rounded-full font-semibold">
-                  ₹0
+              {(item.id === 'enquiries' || item.id === 'partners' || item.id === 'clients' || 
+                item.id === 'billing' || item.id === 'vendor-billing' || item.id === 'tickets' || 
+                item.id === 'tatgo-services' || item.id === 'analytics') && (
+                <span className="ml-auto min-w-[20px] h-5 px-2 flex items-center justify-center text-xs bg-red-500 text-white rounded-full font-bold shadow-sm border border-red-600">
+                  {item.id === 'enquiries' ? (stats?.totalEnquiries || 0) :
+                   item.id === 'clients' ? (stats?.activeClients || 0) :
+                   item.id === 'tickets' ? (stats?.openTickets || 0) :
+                   item.id === 'analytics' ? '₹0' : '0'}
                 </span>
               )}
             </div>
