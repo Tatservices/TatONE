@@ -1,0 +1,264 @@
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { motion } from "framer-motion";
+import { useState } from "react";
+
+const steps = ["Client Details", "Address", "Services", "Notes & Status"];
+
+export default function ClientEnquiryForm() {
+  const [step, setStep] = useState(0);
+  const [formData, setFormData] = useState({
+    company: "",
+    contact: "",
+    phone: "",
+    email: "",
+    mode: "",
+    address: "",
+    state: "Karnataka",
+    city: "Bangalore",
+    pincode: "",
+    budget: "",
+    category: "",
+    subCategory: "",
+    notes: "",
+    status: "",
+    followup: "",
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // field-level validator (used onChange + before step change)
+  const validateField = (field: string, value: string) => {
+    switch (field) {
+      case "phone":
+        return /^\d{10}$/.test(value) ? "" : "Enter a valid 10-digit mobile number.";
+      case "email":
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? "" : "Enter a valid email address.";
+      case "pincode":
+        return value === "" || /^\d+$/.test(value) ? "" : "PIN Code must be numeric.";
+      case "budget":
+        return value === "" || /^\d+$/.test(value) ? "" : "Budget must be numeric.";
+      default:
+        return "";
+    }
+  };
+
+  // Single source of truth for changes + real-time errors
+  const handleChange = (field: string, raw: string) => {
+    // force digits only for these fields
+    const value =
+      ["phone", "pincode", "budget"].includes(field) ? raw.replace(/\D/g, "") : raw;
+
+    setFormData((prev) => ({ ...prev, [field]: value }));
+    const msg = validateField(field, value);
+    setErrors((prev) => ({ ...prev, [field]: msg }));
+  };
+
+  // Validate current step before moving forward
+  const validateStep = () => {
+    const stepFields: Record<number, string[]> = {
+      0: ["phone", "email"],        // client details
+      1: ["pincode", "budget"],     // address & finance
+      2: [],                        // services
+      3: [],                        // notes & status
+    };
+
+    const fields = stepFields[step] || [];
+    const newErrs: Record<string, string> = {};
+    fields.forEach((f) => {
+      const msg = validateField(f, (formData as any)[f] ?? "");
+      if (msg) newErrs[f] = msg;
+    });
+
+    setErrors((prev) => ({ ...prev, ...newErrs }));
+    return Object.keys(newErrs).length === 0;
+  };
+
+  const nextStep = () => {
+    if (!validateStep()) return;
+    if (!window.confirm("Please review the data before proceeding to the next step. Continue?")) return;
+    setStep((s) => Math.min(s + 1, steps.length - 1));
+  };
+
+  const prevStep = () => setStep((s) => Math.max(s - 1, 0));
+
+  return (
+    <div className="p-8 bg-gradient-to-br from-blue-50 to-blue-100 min-h-screen flex items-center justify-center">
+      <Card className="shadow-2xl rounded-3xl bg-white w-full max-w-4xl">
+        <CardContent className="p-8 space-y-8">
+          {/* Stepper */}
+          <div className="flex items-center justify-between mb-6">
+            {steps.map((label, i) => (
+              <div key={i} className="flex-1 flex flex-col items-center relative">
+                <div className={`w-10 h-10 flex items-center justify-center rounded-full border-2 font-semibold transition-all
+                  ${i <= step ? "bg-blue-700 text-white border-blue-700" : "bg-gray-100 text-gray-400 border-gray-300"}`}>
+                  {i + 1}
+                </div>
+                <span className={`text-xs mt-2 ${i <= step ? "text-blue-700" : "text-gray-400"}`}>{label}</span>
+                {i < steps.length - 1 && (
+                  <div className={`absolute top-5 left-1/2 w-full h-0.5 ${i < step ? "bg-blue-700" : "bg-gray-300"}`} />
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* Step 1 — Client Details */}
+          {step === 0 && (
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div>
+                <Label>Company Name</Label>
+                <Input value={formData.company} onChange={(e)=>handleChange("company", e.target.value)} placeholder="Enter company name" className="mt-1"/>
+              </div>
+              <div>
+                <Label>Contact Person</Label>
+                <Input value={formData.contact} onChange={(e)=>handleChange("contact", e.target.value)} placeholder="Enter contact person" className="mt-1"/>
+              </div>
+              <div>
+                <Label>Phone Number</Label>
+                <Input
+                  value={formData.phone}
+                  onChange={(e)=>handleChange("phone", e.target.value)}
+                  placeholder="Enter 10-digit mobile number"
+                  className={`mt-1 ${errors.phone ? "border-red-500" : ""}`}
+                />
+                {errors.phone && <p className="text-red-600 text-xs mt-1">{errors.phone}</p>}
+              </div>
+              <div>
+                <Label>Email</Label>
+                <Input
+                  type="email"
+                  value={formData.email}
+                  onChange={(e)=>handleChange("email", e.target.value)}
+                  placeholder="Enter email address"
+                  className={`mt-1 ${errors.email ? "border-red-500" : ""}`}
+                />
+                {errors.email && <p className="text-red-600 text-xs mt-1">{errors.email}</p>}
+              </div>
+              <div className="lg:col-span-2">
+                <Label>Enquiry Mode</Label>
+                <Select onValueChange={(v)=>handleChange("mode", v)} value={formData.mode}>
+                  <SelectTrigger className="mt-1"><SelectValue placeholder="Select mode" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="referral">Referral</SelectItem>
+                    <SelectItem value="email">Email</SelectItem>
+                    <SelectItem value="lead">Lead Follow-up</SelectItem>
+                    <SelectItem value="call">Call</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </motion.div>
+          )}
+
+          {/* Step 2 — Address */}
+          {step === 1 && (
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="lg:col-span-2">
+                <Label>Address</Label>
+                <Textarea value={formData.address} onChange={(e)=>handleChange("address", e.target.value)} placeholder="Enter company address" className="mt-1"/>
+              </div>
+              <div>
+                <Label>State</Label>
+                <Input
+                  value={formData.state}
+                  onChange={(e)=>handleChange("state", e.target.value)}
+                  placeholder="Karnataka"
+                  className="mt-1 text-gray-500"
+                />
+              </div>
+              <div>
+                <Label>City</Label>
+                <Input
+                  value={formData.city}
+                  onChange={(e)=>handleChange("city", e.target.value)}
+                  placeholder="Bangalore"
+                  className="mt-1 text-gray-500"
+                />
+              </div>
+              <div>
+                <Label>PIN Code</Label>
+                <Input
+                  value={formData.pincode}
+                  onChange={(e)=>handleChange("pincode", e.target.value)}
+                  placeholder="Enter numeric PIN code"
+                  className={`mt-1 ${errors.pincode ? "border-red-500" : ""}`}
+                />
+                {errors.pincode && <p className="text-red-600 text-xs mt-1">{errors.pincode}</p>}
+              </div>
+              <div>
+                <Label>Expected Budget</Label>
+                <Input
+                  value={formData.budget}
+                  onChange={(e)=>handleChange("budget", e.target.value)}
+                  placeholder="Enter numeric budget"
+                  className={`mt-1 ${errors.budget ? "border-red-500" : ""}`}
+                />
+                {errors.budget && <p className="text-red-600 text-xs mt-1">{errors.budget}</p>}
+              </div>
+            </motion.div>
+          )}
+
+          {/* Step 3 — Services */}
+          {step === 2 && (
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div>
+                <Label>Service Category</Label>
+                <Select onValueChange={(v)=>handleChange("category", v)} value={formData.category}>
+                  <SelectTrigger className="mt-1"><SelectValue placeholder="Select category" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="transport">Corporate Transportation</SelectItem>
+                    <SelectItem value="facility">Facility Management</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Sub Category</Label>
+                <Input value={formData.subCategory} onChange={(e)=>handleChange("subCategory", e.target.value)} placeholder="Enter sub category" className="mt-1"/>
+              </div>
+            </motion.div>
+          )}
+
+          {/* Step 4 — Notes & Status */}
+          {step === 3 && (
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
+              <div>
+                <Label>Requirement / Notes</Label>
+                <Textarea value={formData.notes} onChange={(e)=>handleChange("notes", e.target.value)} placeholder="Enter detailed requirement" className="mt-1"/>
+              </div>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div>
+                  <Label>Status</Label>
+                  <Select onValueChange={(v)=>handleChange("status", v)} value={formData.status}>
+                    <SelectTrigger className="mt-1"><SelectValue placeholder="Select status" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="open">Open</SelectItem>
+                      <SelectItem value="converted">Converted</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label>Follow Up Date</Label>
+                  <Input type="date" value={formData.followup} onChange={(e)=>handleChange("followup", e.target.value)} className="mt-1"/>
+                </div>
+              </div>
+            </motion.div>
+          )}
+
+          {/* Nav Buttons */}
+          <div className="flex justify-between pt-6">
+            {step > 0 ? (
+              <Button variant="outline" onClick={prevStep}>Back</Button>
+            ) : <span />}
+            {step < steps.length - 1 ? (
+              <Button className="bg-blue-700 hover:bg-blue-800 text-white" onClick={nextStep}>Next</Button>
+            ) : (
+              <Button className="bg-green-700 hover:bg-green-800 text-white">Save Enquiry</Button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
