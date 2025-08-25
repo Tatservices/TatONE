@@ -57,63 +57,9 @@ export default function PartnerGrid() {
     );
   }
 
-  const activePartners = partners?.filter(p => p.status === 'active')?.length || 0;
-  const pendingPartners = partners?.filter(p => p.status === 'pending')?.length || 0;
-  const inactivePartners = partners?.filter(p => p.status === 'inactive')?.length || 0;
-  const totalPartners = partners?.length || 0;
 
   return (
     <div className="space-y-6">
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="bg-white rounded-2xl shadow-lg p-6 border-none" data-testid="card-total-partners">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-600">Total Partners</p>
-              <p className="text-2xl font-bold text-gray-900">{totalPartners}</p>
-            </div>
-            <div className="p-3 bg-blue-100 rounded-full">
-              <span className="material-icons text-blue-600">business</span>
-            </div>
-          </div>
-        </div>
-        
-        <div className="bg-white rounded-2xl shadow-lg p-6 border-none" data-testid="card-active-partners">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-600">Active</p>
-              <p className="text-2xl font-bold text-green-600">{activePartners}</p>
-            </div>
-            <div className="p-3 bg-green-100 rounded-full">
-              <span className="material-icons text-green-600">check_circle</span>
-            </div>
-          </div>
-        </div>
-        
-        <div className="bg-white rounded-2xl shadow-lg p-6 border-none" data-testid="card-pending-partners">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-600">Pending</p>
-              <p className="text-2xl font-bold text-orange-600">{pendingPartners}</p>
-            </div>
-            <div className="p-3 bg-orange-100 rounded-full">
-              <span className="material-icons text-orange-600">pending</span>
-            </div>
-          </div>
-        </div>
-        
-        <div className="bg-white rounded-2xl shadow-lg p-6 border-none" data-testid="card-inactive-partners">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-600">Inactive</p>
-              <p className="text-2xl font-bold text-red-600">{inactivePartners}</p>
-            </div>
-            <div className="p-3 bg-red-100 rounded-full">
-              <span className="material-icons text-red-600">cancel</span>
-            </div>
-          </div>
-        </div>
-      </div>
 
       {/* Search and Actions */}
       <div className="bg-white rounded-2xl shadow-lg p-6 border-none">

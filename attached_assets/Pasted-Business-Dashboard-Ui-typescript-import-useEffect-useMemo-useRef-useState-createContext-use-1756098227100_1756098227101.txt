@@ -1,0 +1,125 @@
+Business Dashboard Ui
+· typescript
+import { useEffect, useMemo, useRef, useState, createContext, useContext } from "react";
+        </div>
+        <nav className="flex-1 p-4 space-y-2">
+          {menuItems.map((item, i) => (
+            <div key={i} className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-blue-600 cursor-pointer transition">
+              <item.icon size={18} />
+              <span className="text-sm">{item.title}</span>
+            </div>
+          ))}
+        </nav>
+        <div className="p-4 border-t border-blue-600 text-xs opacity-70 flex items-center justify-between">
+          <span>Admin • O Admin</span>
+          <Button size="sm" variant="outline" className="h-7" onClick={logout}>Logout</Button>
+        </div>
+      </aside>
+
+
+      {/* Main */}
+      <div className="flex-1 p-6 lg:p-10 space-y-8">
+        <div className="bg-gradient-to-r from-blue-700 to-blue-500 text-white p-6 rounded-2xl shadow flex flex-col lg:flex-row justify-between lg:items-center gap-4">
+          <div>
+            <h1 className="text-lg font-bold">TAT INTEGRATED FACILITY MANAGEMENT SERVICES PVT LTD</h1>
+            <p className="text-xs opacity-90">#25, 1st Floor, 100ft Ring Road, Hoskerehalli, Banashankari 3rd Stage, Bangalore 560085, Karnataka</p>
+            <p className="text-xs opacity-90">Email: tatifmservices@gmail.com | CIN: U79110KA2025PTC201464</p>
+            <p className="text-xs opacity-90">GSTIN: 29AALCT8092M1ZB | PAN: AALCT8092M</p>
+          </div>
+          <div className="flex gap-2">
+            <Button className="bg-orange-500 hover:bg-orange-600 text-white">Export</Button>
+            <Button className="bg-gray-100 text-gray-800 hover:bg-gray-200">Import</Button>
+            <Button className="bg-green-600 hover:bg-green-700">Live</Button>
+          </div>
+        </div>
+
+
+        <WorkflowBar />
+
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {statCards.map((stat, i) => (
+            <motion.div key={i} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+              <Card className="shadow-md rounded-2xl border-none bg-white hover:shadow-lg transition">
+                <CardContent className="flex items-center gap-4 p-6">
+                  <div className={`p-3 rounded-full ${stat.color}`}>
+                    <stat.icon size={22} />
+                  </div>
+                  <div>
+                    <p className="text-gray-500 text-xs">{stat.title}</p>
+                    <h2 className="text-lg font-semibold text-gray-800">{stat.value as any}</h2>
+                  </div>
+                </CardContent>
+              </Card>
+            </motion.div>
+          ))}
+        </div>
+
+
+        <ActivityTimeline />
+      </div>
+    </div>
+  );
+}
+
+
+/***********************
+ * ROUTER + GUARD
+ ***********************/
+function PrivateRoute({ children }: { children: JSX.Element }) {
+  const { user, loading } = useAuth();
+  if (loading) return <div className="p-8 text-gray-500">Loading…</div>;
+  if (!user) return <Navigate to="/login" replace />;
+  return children;
+}
+
+
+/***********************
+ * APP (DEFAULT EXPORT)
+ ***********************/
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/" element={<PrivateRoute><EnterpriseDashboard /></PrivateRoute>} />
+        </Routes>
+      </AuthProvider>
+    </BrowserRouter>
+  );
+}
+
+
+
+All set! I dropped a complete, wired flow into your canvas:
+
+Login page → stores session (JWT or cookie) and redirects to /.
+
+Private route guard → blocks the dashboard until authenticated.
+
+Auth provider → bootstraps session from /api/auth/me, exposes login() and logout().
+
+Dashboard → now calls your API via apiFetch (auto-attaches token, refreshes on 401, or redirects to /login).
+
+What you can tweak
+
+In the code header, set:
+
+VITE_API_BASE in your Replit Secrets (e.g., https://your-backend.repl.co).
+
+COOKIE_MODE = true if your backend uses session cookies instead of JWT.
+
+Backend endpoints expected
+
+POST /api/auth/login → { access_token, refresh_token } (JWT) or sets session cookie.
+
+GET /api/auth/me → current user object.
+
+POST /api/auth/refresh → { access_token } (JWT only).
+
+POST /api/auth/logout → clears session/tokens.
+
+GET /api/dashboard → returns workflow/metrics/activities (unchanged).
+
+If anything errors, the workflow card shows Retry, and an UNAUTHORIZED triggers a redirect to the login page.
