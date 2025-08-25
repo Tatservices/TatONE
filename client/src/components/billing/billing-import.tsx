@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Upload, Download, FileSpreadsheet, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Upload, Download, FileSpreadsheet, AlertCircle, CheckCircle2, FolderOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
 import { ObjectUploader } from "../ObjectUploader";
 import type { UploadResult } from "@uppy/core";
+import VendorBillingDirectory from "./vendor-billing-directory";
 
 interface ImportResult {
   success: number;
@@ -20,6 +21,7 @@ interface BillingImportProps {
 export default function BillingImport({ type }: BillingImportProps) {
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [showDirectory, setShowDirectory] = useState(false);
   const { toast } = useToast();
 
   const handleGetUploadParameters = async () => {
@@ -63,6 +65,10 @@ export default function BillingImport({ type }: BillingImportProps) {
             title: "Import Successful",
             description: `Successfully imported ${importResult.success} ${type} billing records`,
           });
+          // Show directory view for vendor billing after successful import
+          if (type === 'vendor' && importResult.success > 0) {
+            setShowDirectory(true);
+          }
         } else {
           throw new Error(importResult.error || 'Import failed');
         }
@@ -103,6 +109,31 @@ export default function BillingImport({ type }: BillingImportProps) {
       });
     }
   };
+
+  // If showing directory view for vendor billing, display it
+  if (showDirectory && type === 'vendor') {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <FolderOpen className="h-5 w-5" />
+            <h3 className="text-lg font-semibold">Vendor Billing Directory</h3>
+          </div>
+          <Button 
+            variant="outline" 
+            onClick={() => setShowDirectory(false)}
+            data-testid="button-back-to-import"
+          >
+            ← Back to Import
+          </Button>
+        </div>
+        <VendorBillingDirectory 
+          importResult={importResult}
+          showImportedOnly={true}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

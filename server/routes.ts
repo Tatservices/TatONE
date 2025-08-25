@@ -935,6 +935,98 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update vendor billing record
+  app.put("/api/vendor-billing/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const validatedData = insertVendorBillingSchema.parse(req.body);
+      const billing = await storage.updateVendorBilling(id, validatedData);
+      res.json(billing);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+      }
+      console.error("Error updating vendor billing:", error);
+      res.status(500).json({ message: "Failed to update vendor billing" });
+    }
+  });
+
+  // Update vendor billing status
+  app.patch("/api/vendor-billing/:id/status", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { status } = req.body;
+      
+      if (!['pending', 'approved', 'paid'].includes(status)) {
+        return res.status(400).json({ message: "Invalid status value" });
+      }
+      
+      const billing = await storage.updateVendorBillingStatus(id, status);
+      res.json(billing);
+    } catch (error) {
+      console.error("Error updating vendor billing status:", error);
+      res.status(500).json({ message: "Failed to update status" });
+    }
+  });
+
+  // Bulk approve vendor billing records
+  app.post("/api/vendor-billing/bulk-approve", async (req, res) => {
+    try {
+      const { ids } = req.body;
+      
+      if (!Array.isArray(ids) || ids.length === 0) {
+        return res.status(400).json({ message: "Invalid IDs array" });
+      }
+      
+      const approvedCount = await storage.bulkApproveVendorBilling(ids);
+      res.json({ approved: approvedCount });
+    } catch (error) {
+      console.error("Error bulk approving vendor billing:", error);
+      res.status(500).json({ message: "Failed to bulk approve" });
+    }
+  });
+
+  // Delete vendor billing record
+  app.delete("/api/vendor-billing/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteVendorBilling(id);
+      res.json({ message: "Record deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting vendor billing:", error);
+      res.status(500).json({ message: "Failed to delete record" });
+    }
+  });
+
+  // Vendor Billing Data Export
+  app.get("/api/vendor-billing/export", async (req, res) => {
+    try {
+      const billingData = await storage.getVendorBilling();
+      const headers = ['Vendor Name', 'Invoice Number', 'Amount', 'Status', 'Invoice Date', 'Payment Due Date', 'Service Type', 'Billing Period', 'Description'];
+      
+      const exportData = billingData.map(record => ({
+        'Vendor Name': (record as any).vendorName || '',
+        'Invoice Number': record.invoiceNumber || '',
+        'Amount': record.amount || '',
+        'Status': record.status || '',
+        'Invoice Date': record.invoiceDate ? new Date(record.invoiceDate).toISOString().split('T')[0] : '',
+        'Payment Due Date': record.paymentDue ? new Date(record.paymentDue).toISOString().split('T')[0] : '',
+        'Service Type': record.serviceType || '',
+        'Billing Period': record.billingPeriod || '',
+        'Description': record.description || ''
+      }));
+      
+      const buffer = createExcelTemplate(headers, exportData);
+      
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', 'attachment; filename=vendor-billing-export.xlsx');
+      res.send(buffer);
+    } catch (error) {
+      console.error("Error exporting vendor billing:", error);
+      res.status(500).json({ error: "Failed to export data" });
+    }
+  });
+
   // Vendor Billing Template Download
   app.get("/api/vendor-billing/template", async (req, res) => {
     try {

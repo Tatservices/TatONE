@@ -71,6 +71,9 @@ export interface IStorage {
   getVendorBilling(): Promise<VendorBilling[]>;
   createVendorBilling(billing: InsertVendorBilling): Promise<VendorBilling>;
   updateVendorBilling(id: string, billing: Partial<InsertVendorBilling>): Promise<VendorBilling>;
+  updateVendorBillingStatus(id: string, status: string): Promise<VendorBilling>;
+  bulkApproveVendorBilling(ids: string[]): Promise<number>;
+  deleteVendorBilling(id: string): Promise<void>;
 
   // Client Rates
   getClientRates(): Promise<ClientRate[]>;
@@ -389,7 +392,30 @@ export class DatabaseStorage implements IStorage {
 
   // Vendor Billing
   async getVendorBilling(): Promise<VendorBilling[]> {
-    return await db.select().from(vendorBilling).orderBy(desc(vendorBilling.createdAt));
+    const result = await db
+      .select({
+        id: vendorBilling.id,
+        vendorId: vendorBilling.vendorId,
+        vendorName: servicePartners.companyName,
+        invoiceNumber: vendorBilling.invoiceNumber,
+        amount: vendorBilling.amount,
+        status: vendorBilling.status,
+        invoiceDate: vendorBilling.invoiceDate,
+        paymentDue: vendorBilling.paymentDue,
+        serviceType: vendorBilling.serviceType,
+        serviceSubCategory: vendorBilling.serviceSubCategory,
+        billingPeriod: vendorBilling.billingPeriod,
+        description: vendorBilling.description,
+        approvedBy: vendorBilling.approvedBy,
+        paidDate: vendorBilling.paidDate,
+        createdAt: vendorBilling.createdAt,
+        updatedAt: vendorBilling.updatedAt,
+      })
+      .from(vendorBilling)
+      .leftJoin(servicePartners, eq(vendorBilling.vendorId, servicePartners.id))
+      .orderBy(desc(vendorBilling.createdAt));
+    
+    return result as any;
   }
 
   async createVendorBilling(billing: InsertVendorBilling): Promise<VendorBilling> {
@@ -407,6 +433,42 @@ export class DatabaseStorage implements IStorage {
       .where(eq(vendorBilling.id, id))
       .returning();
     return updatedBilling;
+  }
+
+  async updateVendorBillingStatus(id: string, status: string): Promise<VendorBilling> {
+    const updateData: any = { status, updatedAt: sql`now()` };
+    
+    if (status === 'paid') {
+      updateData.paidDate = sql`now()`;
+    }
+    
+    const [updatedBilling] = await db
+      .update(vendorBilling)
+      .set(updateData)
+      .where(eq(vendorBilling.id, id))
+      .returning();
+    return updatedBilling;
+  }
+
+  async bulkApproveVendorBilling(ids: string[]): Promise<number> {
+    const result = await db
+      .update(vendorBilling)
+      .set({ 
+        status: 'approved', 
+        updatedAt: sql`now()` 
+      })
+      .where(
+        and(
+          sql`${vendorBilling.id} = ANY(${ids})`,
+          eq(vendorBilling.status, 'pending')
+        )
+      );
+    
+    return result.rowCount || 0;
+  }
+
+  async deleteVendorBilling(id: string): Promise<void> {
+    await db.delete(vendorBilling).where(eq(vendorBilling.id, id));
   }
 
   // Client Rates
