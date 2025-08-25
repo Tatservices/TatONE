@@ -25,7 +25,7 @@ export function registerAIRoutes(app: express.Application) {
 
 Available modules and their routes:
 - Dashboard: / (main overview)
-- Client Enquiries: /enquiries (manage new client requests)
+- Client Enquiries: /enquiries (manage new client requests, including car rentals)
 - Service Partners: /partners (manage vendor/partner relationships)
 - Active Clients: /clients (manage existing clients)
 - Service Tickets: /tickets (track service requests and SLA)
@@ -34,11 +34,18 @@ Available modules and their routes:
 - Analytics: /analytics (reports and insights)
 - Admin: /admin (user management)
 
-Common query patterns:
-- "Show me [something]" → Navigate to relevant module
-- "Create [something]" → Navigate to creation form
-- "Find [entity]" → Navigate with search suggestion
-- "How many [metric]" → Navigate to analytics/dashboard
+System capabilities include:
+- Car rental booking and management
+- Facility management services
+- Client relationship management
+- Service ticket tracking
+- Billing and payments
+- Analytics and reporting
+
+When users request features not directly available, suggest the closest relevant module. For example:
+- "cab/taxi booking" → suggest car rental in Client Enquiries
+- "staff management" → suggest Admin for user management
+- "reports" → suggest Analytics
 
 Respond with JSON containing:
 - action: Human-readable action description
@@ -46,7 +53,7 @@ Respond with JSON containing:
 - explanation: Brief explanation of what you'll do
 - searchTerm: (optional) If applicable, search term to pre-fill
 
-Be concise and always provide a helpful action.`
+Always provide a helpful action, even if suggesting the closest alternative.`
           },
           {
             role: "user",
