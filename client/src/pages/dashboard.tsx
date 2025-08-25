@@ -703,20 +703,16 @@ export default function Dashboard() {
       {/* Sidebar - Fixed */}
       <aside className="fixed left-0 top-0 w-64 h-screen bg-gradient-to-b from-blue-900 via-blue-800 to-blue-700 text-white shadow-2xl overflow-y-auto z-40">
         {/* Logo Header */}
-        <div className="p-6 border-b border-blue-600/50">
-          <div className="flex justify-center">
-            <div className="w-24 h-24 bg-white rounded-full flex items-center justify-center p-2">
-              <img 
-                src="/tat-logo.jpg" 
-                alt="TAT Logo" 
-                className="w-20 h-20 object-contain rounded-full"
-                onError={(e) => {
-                  console.log('Logo load failed');
-                  e.currentTarget.style.display = 'none';
-                }}
-              />
-            </div>
-          </div>
+        <div className="p-4 border-b border-blue-600/50 flex items-center justify-center h-32">
+          <img 
+            src="/tat-logo.jpg" 
+            alt="TAT Logo" 
+            className="w-full h-full object-contain max-w-[200px] max-h-[120px]"
+            onError={(e) => {
+              console.log('Logo load failed');
+              e.currentTarget.style.display = 'none';
+            }}
+          />
         </div>
         
         {/* Navigation */}
