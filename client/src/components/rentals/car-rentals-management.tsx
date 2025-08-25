@@ -16,6 +16,7 @@ import { Car, Users, Building2, Calculator, Plus, Search, Edit, Trash2, Phone, M
 import RentalForm from "./rental-form";
 import RentalList from "./rental-list";
 import RateManagement from "./rate-management";
+import TatgoRateCard from "./tatgo-rate-card";
 import { CarRental } from "@shared/schema";
 
 interface CarRentalsManagementProps {

@@ -219,9 +219,41 @@ export default function RentalList({ onEdit }: RentalListProps) {
   };
 
   const handlePrintBooking = (rental: CarRental) => {
+    // Create booking details content
+    const bookingDetails = `
+BOOKING DETAILS
+===============
+Booking ID: ${rental.bookingId}
+Customer: ${rental.customerName}
+Phone: ${rental.customerPhone}
+Company: ${rental.companyName}
+Date & Time: ${formatDateTime(rental.dateTime)}
+Vehicle: ${rental.vehicleType}
+Pickup: ${rental.pickupLocation}
+Drop: ${rental.dropLocation}
+Status: ${rental.status.toUpperCase()}
+Driver: ${rental.driverName || 'Not Assigned'}
+Driver Phone: ${rental.driverMobile || 'N/A'}
+Vehicle Reg: ${rental.vehicleRegNo || 'N/A'}
+Amount: ₹${calculateAmount(rental).toLocaleString()}
+Notes: ${rental.notes || 'None'}
+===============
+`;
+
+    // Create and download as text file
+    const blob = new Blob([bookingDetails], { type: 'text/plain' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `booking-${rental.bookingId}.txt`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+
     toast({
-      title: "Print",
-      description: `Printing booking ${rental.bookingId}`,
+      title: "Download Complete",
+      description: `Booking ${rental.bookingId} details downloaded successfully`,
     });
   };
 

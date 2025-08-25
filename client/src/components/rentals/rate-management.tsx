@@ -20,7 +20,7 @@ import { VEHICLE_TYPES, CAR_RENTAL_SERVICE_TYPES } from '@/types';
 const rateFormSchema = z.object({
   clientId: z.string().min(1, 'Client is required'),
   serviceType: z.string().min(1, 'Service type is required'),
-  vehicleType: z.string().optional(),
+  vehicleType: z.string().min(1, 'Vehicle type is required'),
   baseRate: z.string().min(1, 'Base rate is required'),
   extraHourRate: z.string().optional(),
   dayAllowanceRate: z.string().optional(),
@@ -47,7 +47,8 @@ export default function RateManagement() {
   const form = useForm<RateFormData>({
     resolver: zodResolver(rateFormSchema),
     defaultValues: {
-      serviceType: 'Car Rental',
+      serviceType: 'Custom Entry',
+      vehicleType: 'Sedan',
       gstPercentage: '18.00',
       effectiveDate: new Date().toISOString().split('T')[0],
       isActive: true,

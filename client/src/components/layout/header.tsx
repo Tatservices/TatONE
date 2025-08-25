@@ -86,10 +86,14 @@ export default function Header() {
               <Upload className="h-4 w-4 mr-2" />
               Import
             </Button>
-            <div className="flex items-center px-5 py-3 bg-gradient-to-r from-emerald-500 to-green-500 rounded-xl shadow-xl backdrop-blur-sm border border-emerald-400/20">
-              <Wifi className="h-4 w-4 text-white mr-2" />
-              <span className="text-sm text-white font-bold">Live</span>
-            </div>
+            <Button 
+              onClick={logout}
+              className="bg-gradient-to-r from-red-500 to-pink-500 hover:from-red-600 hover:to-pink-600 text-white font-semibold flex items-center text-sm px-6 py-3 rounded-xl shadow-xl transform transition hover:scale-105 backdrop-blur-sm border border-red-400/20"
+              size="sm"
+            >
+              <LogOut className="h-4 w-4 mr-2" />
+              Logout
+            </Button>
             
             {user && (
               <DropdownMenu>
@@ -120,11 +124,6 @@ export default function Header() {
                   <DropdownMenuItem disabled>
                     <Settings className="mr-2 h-4 w-4" />
                     <span>Settings</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={logout} className="text-red-600 dark:text-red-400">
-                    <LogOut className="mr-2 h-4 w-4" />
-                    <span>Sign Out</span>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
