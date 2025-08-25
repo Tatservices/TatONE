@@ -124,7 +124,14 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 export default function Dashboard() {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [editingRental, setEditingRental] = useState<any>(null);
+  const [isDarkMode, setIsDarkMode] = useState(false);
   const { user, logout } = useSimpleAuth();
+
+  // Toggle theme function
+  const toggleTheme = () => {
+    setIsDarkMode(!isDarkMode);
+    document.documentElement.classList.toggle('dark');
+  };
 
   const { data: stats, isLoading: statsLoading } = useQuery<DashboardStats>({
     queryKey: ["/api/dashboard/stats"],
@@ -344,7 +351,7 @@ export default function Dashboard() {
         },
         { 
           title: "Monthly Revenue", 
-          value: "$45,230", 
+          value: "₹45,23,000", 
           change: "+8%", 
           changeText: "vs last month",
           icon: DollarSign, 
@@ -656,7 +663,7 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="flex bg-gray-50 min-h-screen">
+    <div className={`flex bg-gray-50 dark:bg-gray-900 min-h-screen ${isDarkMode ? 'dark' : ''}`}>
       {/* Sidebar - Fixed */}
       <aside className="fixed left-0 top-0 w-64 h-screen bg-gradient-to-b from-blue-900 via-blue-800 to-blue-700 text-white shadow-2xl overflow-y-auto z-40">
         {/* Logo Header */}
@@ -706,9 +713,9 @@ export default function Dashboard() {
       {/* Main Content */}
       <div className="flex-1 ml-64 flex flex-col">
         {/* Header */}
-        <header className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
+        <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-6 py-3 flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
+            <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">Dashboard</h1>
           </div>
           
           <div className="flex items-center gap-4">
@@ -744,8 +751,8 @@ export default function Dashboard() {
             </DropdownMenu>
 
             {/* Theme Toggle */}
-            <Button variant="ghost" size="sm" className="p-2" onClick={() => console.log('Toggle theme')}>
-              <Moon className="w-5 h-5" />
+            <Button variant="ghost" size="sm" className="p-2" onClick={toggleTheme}>
+              {isDarkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
             </Button>
 
             {/* Profile Dropdown */}
@@ -772,7 +779,7 @@ export default function Dashboard() {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem disabled>
+                  <DropdownMenuItem onClick={() => console.log('Settings clicked')}>
                     <Settings className="mr-2 h-4 w-4" />
                     <span>Settings</span>
                   </DropdownMenuItem>
@@ -788,7 +795,7 @@ export default function Dashboard() {
         </header>
 
         {/* Content Area */}
-        <main className="flex-1 p-6 overflow-y-auto">
+        <main className="flex-1 p-4 overflow-y-auto">
           {renderTabContent()}
         </main>
       </div>
