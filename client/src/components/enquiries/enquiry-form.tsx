@@ -181,18 +181,18 @@ export default function EnquiryForm() {
       ...data,
       // Convert date string to ISO timestamp for backend
       date: new Date(data.date).toISOString(),
-      // Convert expectedBudget to decimal string or null
-      expectedBudget: data.expectedBudget && data.expectedBudget.trim() ? data.expectedBudget : null,
+      // Convert expectedBudget to decimal string or undefined
+      expectedBudget: data.expectedBudget && data.expectedBudget.trim() ? data.expectedBudget : undefined,
       // Convert followUpDate to ISO timestamp if provided
-      followUpDate: data.followUpDate && data.followUpDate.trim() ? new Date(data.followUpDate).toISOString() : null,
+      followUpDate: data.followUpDate && data.followUpDate.trim() ? new Date(data.followUpDate).toISOString() : undefined,
       // Ensure serviceCategories is properly formatted
       serviceCategories: validCategories,
-      // Clean up empty strings to null for optional fields
-      address: data.address?.trim() || null,
-      state: data.state?.trim() || null,
-      city: data.city?.trim() || null,
-      pinCode: data.pinCode?.trim() || null,
-      requirements: data.requirements?.trim() || null,
+      // Clean up empty strings to undefined for optional fields
+      address: data.address?.trim() || undefined,
+      state: data.state?.trim() || undefined,
+      city: data.city?.trim() || undefined,
+      pinCode: data.pinCode?.trim() || undefined,
+      requirements: data.requirements?.trim() || undefined,
       email: data.email?.trim() || undefined,
     };
     

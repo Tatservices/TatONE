@@ -25,7 +25,7 @@ function PartnerKPICards() {
   const { data: partners, isLoading } = useQuery<any[]>({
     queryKey: ["/api/service-partners"],
     queryFn: async () => {
-      const token = localStorage.getItem("tat_access_token");
+      const token = localStorage.getItem("auth-token");
       const headers: Record<string, string> = { "accept": "application/json" };
       if (token) {
         headers["Authorization"] = `Bearer ${token}`;
@@ -242,8 +242,8 @@ export default function Dashboard() {
       try {
         setApiError(null);
         
-        // Get auth token from localStorage  
-        const token = localStorage.getItem("tat_access_token");
+        // Get auth token from localStorage (matching the key used by SimpleAuthProvider)
+        const token = localStorage.getItem("auth-token");
         if (!token) {
           setApiError("No authentication token found");
           setLoading(false);

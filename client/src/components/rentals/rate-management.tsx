@@ -260,10 +260,10 @@ export default function RateManagement() {
                     />
                   </div>
 
-                  {/* Service Type Grid */}
-                  <div className="bg-gray-50 p-4 rounded-lg">
-                    <h3 className="font-semibold mb-4 flex items-center gap-2">
-                      <span className="bg-blue-600 text-white px-2 py-1 rounded text-xs">SERVICE TYPE</span>
+                  {/* Service Type Grid - TatGO Style */}
+                  <div className="bg-blue-50 border border-blue-200 p-6 rounded-xl">
+                    <h3 className="font-bold mb-6 flex items-center gap-3 text-blue-900">
+                      <span className="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium">SERVICE TYPE</span>
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <FormField
@@ -296,8 +296,8 @@ export default function RateManagement() {
                         name="vehicleType"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Vehicle Type (Car Rental only)</FormLabel>
-                            <Select value={field.value} onValueChange={field.onChange} disabled={form.watch('serviceType') !== 'Car Rental'}>
+                            <FormLabel>Vehicle Type</FormLabel>
+                            <Select value={field.value} onValueChange={field.onChange}>
                               <FormControl>
                                 <SelectTrigger>
                                   <SelectValue placeholder="Select vehicle type..." />
