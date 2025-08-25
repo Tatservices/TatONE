@@ -318,18 +318,47 @@ export default function Dashboard() {
       };
     }, []);
 
-    // Derived stat cards
-    const statCards = useMemo(
+    // Advanced KPI Cards matching the design
+    const kpiCards = useMemo(
       () => [
-        { title: "Total Enquiries", value: metrics.total_enquiries, icon: FileText, color: "bg-indigo-100 text-indigo-600" },
-        { title: "Active Clients", value: metrics.active_clients, icon: Users, color: "bg-green-100 text-green-600" },
-        { title: "Service Partners", value: metrics.service_partners, icon: Building2, color: "bg-purple-100 text-purple-600" },
-        { title: "Open Tickets", value: metrics.open_tickets, icon: Ticket, color: "bg-red-100 text-red-600" },
-        { title: "Monthly Revenue", value: inr(metrics.monthly_revenue), icon: TrendingUp, color: "bg-blue-100 text-blue-600" },
-        { title: "Profit Margin", value: pct(metrics.profit_margin), icon: Activity, color: "bg-green-100 text-green-600" },
-        { title: "Active Revenue", value: inr(metrics.active_revenue), icon: DollarSign, color: "bg-pink-100 text-pink-600" },
+        { 
+          title: "Active Clients", 
+          value: "247", 
+          change: "+12%", 
+          changeText: "vs last month",
+          icon: UserCheck, 
+          color: "bg-blue-500",
+          trend: "up"
+        },
+        { 
+          title: "Open Tickets", 
+          value: "18", 
+          change: "-3%", 
+          changeText: "vs last month",
+          icon: Ticket, 
+          color: "bg-orange-500",
+          trend: "down"
+        },
+        { 
+          title: "Monthly Revenue", 
+          value: "$45,230", 
+          change: "+8%", 
+          changeText: "vs last month",
+          icon: DollarSign, 
+          color: "bg-green-500",
+          trend: "up"
+        },
+        { 
+          title: "Service Partners", 
+          value: "34", 
+          change: "+2", 
+          changeText: "vs last month",
+          icon: Building2, 
+          color: "bg-purple-500",
+          trend: "up"
+        },
       ],
-      [metrics]
+      []
     );
 
     return (
@@ -362,34 +391,57 @@ export default function Dashboard() {
           </div>
 
           <div className="flex items-center justify-between">
-            {workflowSteps.map((w, i) => (
+            {[
+              { step: "Enquiry Received", status: "completed", count: 15 },
+              { step: "Review in Progress", status: "current", count: 8 },
+              { step: "Converted", status: "upcoming", count: 3 }
+            ].map((w, i) => (
               <div key={i} className="flex-1 flex flex-col items-center">
                 <div
-                  className={`w-8 h-8 flex items-center justify-center rounded-full border-2 text-xs font-bold mb-2
+                  className={`w-12 h-12 flex items-center justify-center rounded-full border-2 text-sm font-bold mb-3
                   ${w.status === "completed" ? "bg-green-600 text-white border-green-600" :
                     w.status === "current" ? "bg-blue-600 text-white border-blue-600" :
                     "bg-gray-200 text-gray-500 border-gray-300"}`}
                 >
                   {i + 1}
                 </div>
-                <p className="text-xs text-gray-600 text-center px-2">{w.step}</p>
+                <p className="text-sm font-medium text-gray-700 text-center mb-1">{w.step}</p>
+                <p className="text-xs text-gray-500 text-center">
+                  {w.status === "completed" ? "Completed" : w.status === "current" ? "Current" : "Upcoming"}
+                </p>
+                <p className="text-lg font-bold text-gray-900 mt-1">{w.count}</p>
               </div>
             ))}
           </div>
         </div>
 
-        {/* Stats Grid */}
+        {/* Advanced KPI Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {statCards.map((stat, i) => (
-            <motion.div key={i} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-              <Card className="shadow-md rounded-2xl border-none bg-white hover:shadow-lg transition">
-                <CardContent className="flex items-center gap-4 p-6">
-                  <div className={`p-3 rounded-full ${stat.color}`}>
-                    <stat.icon size={22} />
+          {kpiCards.map((kpi, i) => (
+            <motion.div
+              key={i}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.1 }}
+            >
+              <Card className="bg-white border-none shadow-lg rounded-xl overflow-hidden hover:shadow-xl transition-all duration-300">
+                <CardContent className="p-6">
+                  <div className="flex justify-between items-start mb-4">
+                    <div className="space-y-1">
+                      <p className="text-gray-500 text-sm font-medium">{kpi.title}</p>
+                      <p className="text-3xl font-bold text-gray-900">{kpi.value}</p>
+                    </div>
+                    <div className={`p-3 rounded-full ${kpi.color} text-white`}>
+                      <kpi.icon size={24} />
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-gray-500 text-xs">{stat.title}</p>
-                    <h2 className="text-lg font-semibold text-gray-800">{stat.value as any}</h2>
+                  <div className="flex items-center gap-2">
+                    <span className={`text-sm font-semibold ${
+                      kpi.trend === 'up' ? 'text-green-600' : 'text-red-600'
+                    }`}>
+                      {kpi.change}
+                    </span>
+                    <span className="text-gray-500 text-sm">{kpi.changeText}</span>
                   </div>
                 </CardContent>
               </Card>
@@ -397,16 +449,27 @@ export default function Dashboard() {
           ))}
         </div>
 
-        {/* Activity Feed */}
-        <div>
-          <h2 className="text-lg font-semibold text-gray-700 mb-4">Recent Activity</h2>
-          <div className="bg-white rounded-2xl shadow p-6 space-y-4">
-            {activities.map((a, i) => (
-              <div key={i} className="flex gap-4 items-start">
-                <div className="w-2 h-2 mt-2 rounded-full bg-blue-600"></div>
-                <div>
-                  <p className="text-xs text-gray-400">{new Date(a.ts).toLocaleString()}</p>
-                  <p className="text-sm text-gray-700">{a.text}</p>
+        {/* Recent Activities */}
+        <div className="bg-white rounded-2xl shadow-lg p-6">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-lg font-semibold text-gray-700">Recent Activities</h2>
+            <Button variant="outline" size="sm" className="text-xs">View All Activities</Button>
+          </div>
+          <div className="space-y-4">
+            {[
+              { id: 1, type: "enquiry", message: "New enquiry from ABC Corp", time: "2 mins ago", priority: "high" },
+              { id: 2, type: "ticket", message: "Service ticket #1234 resolved", time: "15 mins ago", priority: "medium" },
+              { id: 3, type: "billing", message: "Invoice #INV-001 paid", time: "1 hour ago", priority: "low" },
+              { id: 4, type: "partner", message: "New service partner onboarded", time: "3 hours ago", priority: "medium" }
+            ].map((activity) => (
+              <div key={activity.id} className="flex items-start gap-4 p-3 rounded-lg hover:bg-gray-50 transition-colors">
+                <div className={`w-3 h-3 rounded-full mt-1.5 ${
+                  activity.priority === 'high' ? 'bg-red-500' : 
+                  activity.priority === 'medium' ? 'bg-yellow-500' : 'bg-green-500'
+                }`}></div>
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-gray-900">{activity.message}</p>
+                  <p className="text-xs text-gray-500 mt-1">{activity.time}</p>
                 </div>
               </div>
             ))}
