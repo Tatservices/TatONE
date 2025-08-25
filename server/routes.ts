@@ -1,93 +1,97 @@
-import { parse as parseExcel } from 'xlsx';
+import express, { type Request, type Response } from "express";
+import { storage } from "./storage";
+import { parseExcelFile } from "./excel-utils";
 
-// Add after existing vendor billing routes (around line 1160)
+export function registerRoutes(app: express.Application) {
+  // Import Wizard API Routes
+  app.post("/api/import/parse", async (req: Request, res: Response) => {
+    try {
+      const { fileUrl, fileName, type } = req.body;
+      
+      // Download file from object storage
+      const response = await fetch(fileUrl);
+      const buffer = Buffer.from(await response.arrayBuffer());
+      
+      // Parse Excel file
+      const data = parseExcelFile(buffer);
+      
+      if (!data || data.length === 0) {
+        return res.status(400).json({ message: "No data found in the uploaded file" });
+      }
 
-// Import Wizard API Routes
-app.post("/api/import/parse", async (req, res) => {
-  try {
-    const { fileUrl, fileName, type } = req.body;
-    
-    // Download file from object storage
-    const response = await fetch(fileUrl);
-    const buffer = Buffer.from(await response.arrayBuffer());
-    
-    // Parse Excel file
-    const data = parseExcelFile(buffer);
-    
-    if (!data || data.length === 0) {
-      return res.status(400).json({ message: "No data found in the uploaded file" });
+      // Get headers from first row
+      const headers = Object.keys(data[0]);
+      const rows = data.map(row => headers.map(header => row[header]));
+
+      // Validate data based on import type
+      const validationResult = await validateImportData(data, type);
+      
+      res.json({
+        headers,
+        rows,
+        valid: validationResult.valid,
+        invalid: validationResult.invalid,
+        duplicates: validationResult.duplicates,
+        conflicts: validationResult.conflicts,
+      });
+      
+    } catch (error) {
+      console.error("Error parsing import file:", error);
+      res.status(500).json({ message: "Failed to parse file" });
     }
+  });
 
-    // Get headers from first row
-    const headers = Object.keys(data[0]);
-    const rows = data.map(row => headers.map(header => row[header]));
+  app.post("/api/import/process", async (req: Request, res: Response) => {
+    try {
+      const { type, data, fieldMapping, options } = req.body;
+      
+      let importResult = {
+        success: 0,
+        errors: [] as string[],
+        warnings: [] as string[],
+        skipped: 0,
+        merged: 0,
+        created: 0,
+      };
 
-    // Validate data based on import type
-    const validationResult = await validateImportData(data, type);
-    
-    res.json({
-      headers,
-      rows,
-      valid: validationResult.valid,
-      invalid: validationResult.invalid,
-      duplicates: validationResult.duplicates,
-      conflicts: validationResult.conflicts,
-    });
-    
-  } catch (error) {
-    console.error("Error parsing import file:", error);
-    res.status(500).json({ message: "Failed to parse file" });
-  }
-});
+      // Process based on import type
+      switch (type) {
+        case 'vendor-billing':
+          importResult = await processVendorBillingImport(data, fieldMapping, options);
+          break;
+        case 'client-billing':
+          importResult = await processClientBillingImport(data, fieldMapping, options);
+          break;
+        case 'service-partners':
+          importResult = await processServicePartnersImport(data, fieldMapping, options);
+          break;
+        case 'active-clients':
+          importResult = await processActiveClientsImport(data, fieldMapping, options);
+          break;
+        case 'enquiries':
+          importResult = await processEnquiriesImport(data, fieldMapping, options);
+          break;
+        default:
+          return res.status(400).json({ message: "Unsupported import type" });
+      }
 
-app.post("/api/import/process", async (req, res) => {
-  try {
-    const { type, data, fieldMapping, options } = req.body;
-    
-    let importResult = {
-      success: 0,
-      errors: [],
-      warnings: [],
-      skipped: 0,
-      merged: 0,
-      created: 0,
-    };
-
-    // Process based on import type
-    switch (type) {
-      case 'vendor-billing':
-        importResult = await processVendorBillingImport(data, fieldMapping, options);
-        break;
-      case 'client-billing':
-        importResult = await processClientBillingImport(data, fieldMapping, options);
-        break;
-      case 'service-partners':
-        importResult = await processServicePartnersImport(data, fieldMapping, options);
-        break;
-      case 'active-clients':
-        importResult = await processActiveClientsImport(data, fieldMapping, options);
-        break;
-      case 'enquiries':
-        importResult = await processEnquiriesImport(data, fieldMapping, options);
-        break;
-      default:
-        return res.status(400).json({ message: "Unsupported import type" });
+      res.json(importResult);
+      
+    } catch (error) {
+      console.error("Error processing import:", error);
+      res.status(500).json({ 
+        success: 0,
+        errors: [error instanceof Error ? error.message : "Import failed"],
+        warnings: [],
+        skipped: 0,
+        merged: 0,
+        created: 0,
+      });
     }
+  });
 
-    res.json(importResult);
-    
-  } catch (error) {
-    console.error("Error processing import:", error);
-    res.status(500).json({ 
-      success: 0,
-      errors: [error.message || "Import failed"],
-      warnings: [],
-      skipped: 0,
-      merged: 0,
-      created: 0,
-    });
-  }
-});
+  return app;
+}
 
 // Helper functions
 async function validateImportData(data: any[], type: string) {
@@ -118,11 +122,11 @@ async function validateImportData(data: any[], type: string) {
           }
         }
       } else {
-        record._errors = validation.errors;
+        (record as any)._errors = validation.errors;
         invalid.push(record);
       }
     } catch (error) {
-      record._errors = [error.message];
+      (record as any)._errors = [error instanceof Error ? error.message : "Unknown error"];
       invalid.push(record);
     }
   }
@@ -183,27 +187,27 @@ async function checkForDuplicate(record: any, type: string): Promise<boolean> {
     switch (type) {
       case 'vendor-billing':
         const existingVendorBilling = await storage.getVendorBilling();
-        return existingVendorBilling.some(bill => bill.invoiceNumber === record.invoiceNumber);
+        return existingVendorBilling.some((bill: any) => bill.invoiceNumber === record.invoiceNumber);
         
       case 'client-billing':
         const existingClientBilling = await storage.getClientBilling();
-        return existingClientBilling.some(bill => bill.invoiceNumber === record.invoiceNumber);
+        return existingClientBilling.some((bill: any) => bill.invoiceNumber === record.invoiceNumber);
         
       case 'service-partners':
         const existingPartners = await storage.getServicePartners();
-        return existingPartners.some(partner => 
+        return existingPartners.some((partner: any) => 
           partner.companyName?.toLowerCase() === record.companyName?.toLowerCase()
         );
         
       case 'active-clients':
         const existingClients = await storage.getActiveClients();
-        return existingClients.some(client => 
+        return existingClients.some((client: any) => 
           client.companyName?.toLowerCase() === record.companyName?.toLowerCase()
         );
         
       case 'enquiries':
         const existingEnquiries = await storage.getEnquiries();
-        return existingEnquiries.some(enquiry => 
+        return existingEnquiries.some((enquiry: any) => 
           enquiry.companyName?.toLowerCase() === record.companyName?.toLowerCase() &&
           enquiry.contactPerson?.toLowerCase() === record.contactPerson?.toLowerCase()
         );
@@ -226,8 +230,8 @@ async function checkForConflict(record: any, type: string): Promise<boolean> {
 async function processVendorBillingImport(data: any[], fieldMapping: any, options: any) {
   const result = {
     success: 0,
-    errors: [],
-    warnings: [],
+    errors: [] as string[],
+    warnings: [] as string[],
     skipped: 0,
     merged: 0,
     created: 0,
@@ -236,14 +240,14 @@ async function processVendorBillingImport(data: any[], fieldMapping: any, option
   for (const record of data) {
     try {
       // Map fields according to fieldMapping
-      const mappedRecord = {};
+      const mappedRecord: any = {};
       Object.entries(fieldMapping).forEach(([excelField, dbField]) => {
-        mappedRecord[dbField] = record[excelField];
+        mappedRecord[dbField as string] = record[excelField];
       });
 
       // Check if record already exists
       const existingVendorBilling = await storage.getVendorBilling();
-      const existing = existingVendorBilling.find(bill => 
+      const existing = existingVendorBilling.find((bill: any) => 
         bill.invoiceNumber === mappedRecord.invoiceNumber
       );
 
@@ -271,7 +275,7 @@ async function processVendorBillingImport(data: any[], fieldMapping: any, option
 
       result.success++;
     } catch (error) {
-      result.errors.push(`Record ${result.success + 1}: ${error.message}`);
+      result.errors.push(`Record ${result.success + 1}: ${error instanceof Error ? error.message : "Unknown error"}`);
     }
   }
 
@@ -282,8 +286,8 @@ async function processClientBillingImport(data: any[], fieldMapping: any, option
   // Similar implementation for client billing
   const result = {
     success: 0,
-    errors: [],
-    warnings: [],
+    errors: [] as string[],
+    warnings: [] as string[],
     skipped: 0,
     merged: 0,
     created: 0,
@@ -291,13 +295,13 @@ async function processClientBillingImport(data: any[], fieldMapping: any, option
 
   for (const record of data) {
     try {
-      const mappedRecord = {};
+      const mappedRecord: any = {};
       Object.entries(fieldMapping).forEach(([excelField, dbField]) => {
-        mappedRecord[dbField] = record[excelField];
+        mappedRecord[dbField as string] = record[excelField];
       });
 
       const existingClientBilling = await storage.getClientBilling();
-      const existing = existingClientBilling.find(bill => 
+      const existing = existingClientBilling.find((bill: any) => 
         bill.invoiceNumber === mappedRecord.invoiceNumber
       );
 
@@ -322,7 +326,7 @@ async function processClientBillingImport(data: any[], fieldMapping: any, option
 
       result.success++;
     } catch (error) {
-      result.errors.push(`Record ${result.success + 1}: ${error.message}`);
+      result.errors.push(`Record ${result.success + 1}: ${error instanceof Error ? error.message : "Unknown error"}`);
     }
   }
 
@@ -332,8 +336,8 @@ async function processClientBillingImport(data: any[], fieldMapping: any, option
 async function processServicePartnersImport(data: any[], fieldMapping: any, options: any) {
   const result = {
     success: 0,
-    errors: [],
-    warnings: [],
+    errors: [] as string[],
+    warnings: [] as string[],
     skipped: 0,
     merged: 0,
     created: 0,
@@ -341,13 +345,13 @@ async function processServicePartnersImport(data: any[], fieldMapping: any, opti
 
   for (const record of data) {
     try {
-      const mappedRecord = {};
+      const mappedRecord: any = {};
       Object.entries(fieldMapping).forEach(([excelField, dbField]) => {
-        mappedRecord[dbField] = record[excelField];
+        mappedRecord[dbField as string] = record[excelField];
       });
 
       const existingPartners = await storage.getServicePartners();
-      const existing = existingPartners.find(partner => 
+      const existing = existingPartners.find((partner: any) => 
         partner.companyName?.toLowerCase() === mappedRecord.companyName?.toLowerCase()
       );
 
@@ -372,7 +376,7 @@ async function processServicePartnersImport(data: any[], fieldMapping: any, opti
 
       result.success++;
     } catch (error) {
-      result.errors.push(`Record ${result.success + 1}: ${error.message}`);
+      result.errors.push(`Record ${result.success + 1}: ${error instanceof Error ? error.message : "Unknown error"}`);
     }
   }
 
@@ -382,8 +386,8 @@ async function processServicePartnersImport(data: any[], fieldMapping: any, opti
 async function processActiveClientsImport(data: any[], fieldMapping: any, options: any) {
   const result = {
     success: 0,
-    errors: [],
-    warnings: [],
+    errors: [] as string[],
+    warnings: [] as string[],
     skipped: 0,
     merged: 0,
     created: 0,
@@ -391,13 +395,13 @@ async function processActiveClientsImport(data: any[], fieldMapping: any, option
 
   for (const record of data) {
     try {
-      const mappedRecord = {};
+      const mappedRecord: any = {};
       Object.entries(fieldMapping).forEach(([excelField, dbField]) => {
-        mappedRecord[dbField] = record[excelField];
+        mappedRecord[dbField as string] = record[excelField];
       });
 
       const existingClients = await storage.getActiveClients();
-      const existing = existingClients.find(client => 
+      const existing = existingClients.find((client: any) => 
         client.companyName?.toLowerCase() === mappedRecord.companyName?.toLowerCase()
       );
 
@@ -422,7 +426,7 @@ async function processActiveClientsImport(data: any[], fieldMapping: any, option
 
       result.success++;
     } catch (error) {
-      result.errors.push(`Record ${result.success + 1}: ${error.message}`);
+      result.errors.push(`Record ${result.success + 1}: ${error instanceof Error ? error.message : "Unknown error"}`);
     }
   }
 
@@ -432,8 +436,8 @@ async function processActiveClientsImport(data: any[], fieldMapping: any, option
 async function processEnquiriesImport(data: any[], fieldMapping: any, options: any) {
   const result = {
     success: 0,
-    errors: [],
-    warnings: [],
+    errors: [] as string[],
+    warnings: [] as string[],
     skipped: 0,
     merged: 0,
     created: 0,
@@ -441,13 +445,13 @@ async function processEnquiriesImport(data: any[], fieldMapping: any, options: a
 
   for (const record of data) {
     try {
-      const mappedRecord = {};
+      const mappedRecord: any = {};
       Object.entries(fieldMapping).forEach(([excelField, dbField]) => {
-        mappedRecord[dbField] = record[excelField];
+        mappedRecord[dbField as string] = record[excelField];
       });
 
       const existingEnquiries = await storage.getEnquiries();
-      const existing = existingEnquiries.find(enquiry => 
+      const existing = existingEnquiries.find((enquiry: any) => 
         enquiry.companyName?.toLowerCase() === mappedRecord.companyName?.toLowerCase() &&
         enquiry.contactPerson?.toLowerCase() === mappedRecord.contactPerson?.toLowerCase()
       );
@@ -473,7 +477,7 @@ async function processEnquiriesImport(data: any[], fieldMapping: any, options: a
 
       result.success++;
     } catch (error) {
-      result.errors.push(`Record ${result.success + 1}: ${error.message}`);
+      result.errors.push(`Record ${result.success + 1}: ${error instanceof Error ? error.message : "Unknown error"}`);
     }
   }
 

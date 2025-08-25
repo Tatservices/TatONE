@@ -294,7 +294,7 @@ async function startServer() {
     });
 
     console.log('Registering API routes...');
-    const server = await registerRoutes(app);
+    await registerRoutes(app);
     console.log('✓ API routes registered successfully');
 
     // Enhanced Express error handler with better logging and resilience
@@ -350,18 +350,6 @@ async function startServer() {
       }
     });
 
-    // importantly only setup vite in development and after
-    // setting up all the other routes so the catch-all route
-    // doesn't interfere with the other routes
-    console.log(`Setting up ${app.get("env") === "development" ? "Vite development server" : "static file serving"}...`);
-    if (app.get("env") === "development") {
-      await setupVite(app, server);
-      console.log('✓ Vite development server configured');
-    } else {
-      serveStatic(app);
-      console.log('✓ Static file serving configured');
-    }
-
   // ALWAYS serve the app on the port specified in the environment variable PORT
   // Other ports are firewalled. Default to 5000 if not specified.
   // this serves both the API and the client.
@@ -376,6 +364,22 @@ async function startServer() {
   }
   
   console.log(`Starting server on ${host}:${port}...`);
+  
+  // Create HTTP server from Express app
+  const { createServer } = await import('http');
+  const server = createServer(app);
+
+    // importantly only setup vite in development and after
+    // setting up all the other routes so the catch-all route
+    // doesn't interfere with the other routes
+    console.log(`Setting up ${app.get("env") === "development" ? "Vite development server" : "static file serving"}...`);
+    if (app.get("env") === "development") {
+      await setupVite(app, server);
+      console.log('✓ Vite development server configured');
+    } else {
+      serveStatic(app);
+      console.log('✓ Static file serving configured');
+    }
   
   // Enhanced server startup with error handling and timeout
   const serverStartPromise = new Promise<void>((resolve, reject) => {

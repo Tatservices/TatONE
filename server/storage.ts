@@ -505,23 +505,20 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getActiveRateForClient(clientId: string, serviceType: string, vehicleType?: string): Promise<ClientRate | undefined> {
-    let query = db.select().from(clientRates)
-      .where(and(
-        eq(clientRates.clientId, clientId),
-        eq(clientRates.serviceType, serviceType),
-        eq(clientRates.isActive, true)
-      ));
+    const whereConditions = [
+      eq(clientRates.clientId, clientId),
+      eq(clientRates.serviceType, serviceType),
+      eq(clientRates.isActive, true)
+    ];
     
     if (vehicleType) {
-      query = query.where(and(
-        eq(clientRates.clientId, clientId),
-        eq(clientRates.serviceType, serviceType),
-        eq(clientRates.vehicleType, vehicleType),
-        eq(clientRates.isActive, true)
-      ));
+      whereConditions.push(eq(clientRates.vehicleType, vehicleType));
     }
     
-    const result = await query.orderBy(desc(clientRates.effectiveDate));
+    const result = await db.select()
+      .from(clientRates)
+      .where(and(...whereConditions))
+      .orderBy(desc(clientRates.effectiveDate));
     return result[0];
   }
 
