@@ -62,8 +62,8 @@ export const SERVICE_CATEGORIES = {
   ]
 } as const;
 
-// Car Rental Service Types (updated to booking types)
-export const CAR_RENTAL_SERVICE_TYPES = [
+// TatGo Service Types (updated to booking types)
+export const TATGO_SERVICE_TYPES = [
   "Select Service",
   "Local Booking",
   "Outstation Booking", 

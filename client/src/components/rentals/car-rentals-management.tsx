@@ -46,14 +46,14 @@ export default function CarRentalsManagement({ activeTab = "bookings" }: CarRent
           <div>
             <h1 className="text-2xl font-bold flex items-center gap-2">
               <Car className="h-6 w-6" />
-              Car Rentals Management
+              TatGo Services Management
             </h1>
             <p className="text-blue-100 mt-1">Comprehensive booking, vendor, driver, and rate management system</p>
           </div>
           <div className="flex items-center gap-4">
             <div className="text-right">
               <p className="text-sm opacity-90">TAT INTEGRATED FACILITY MANAGEMENT</p>
-              <p className="text-xs opacity-75">Complete Car Rental Solution</p>
+              <p className="text-xs opacity-75">Complete TatGo Services Solution</p>
             </div>
           </div>
         </div>

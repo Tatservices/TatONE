@@ -14,7 +14,7 @@ import { Plus, Edit, Trash2, Save, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import type { ActiveClient, ClientRate, InsertClientRate } from '@shared/schema';
-import { VEHICLE_TYPES, CAR_RENTAL_SERVICE_TYPES } from '@/types';
+import { VEHICLE_TYPES, TATGO_SERVICE_TYPES } from '@/types';
 
 // TatGO Style Rate Form Schema
 const tatgoRateSchema = z.object({

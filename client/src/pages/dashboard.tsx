@@ -147,13 +147,13 @@ export default function Dashboard() {
 
   const menuItems = [
     { id: "dashboard", title: "Dashboard", icon: LayoutDashboard },
+    { id: "rentals", title: "TatGo Services", icon: Car },
     { id: "enquiries", title: "Client Enquiries", icon: FileText },
     { id: "partners", title: "Service Partners", icon: Building2 },
     { id: "clients", title: "Active Clients", icon: UserCheck },
     { id: "billing", title: "Client Billing", icon: Receipt },
     { id: "vendor-billing", title: "Vendor Billing", icon: FileSpreadsheet },
     { id: "tickets", title: "Service Tickets", icon: Ticket },
-    { id: "rentals", title: "Car Rentals", icon: Car },
     { id: "analytics", title: "Analytics", icon: BarChart3 },
   ];
 

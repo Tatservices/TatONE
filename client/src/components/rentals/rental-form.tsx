@@ -121,7 +121,7 @@ export default function RentalForm({ editingRental, onCancel }: RentalFormProps)
     onSuccess: () => {
       toast({
         title: "Success",
-        description: `Car rental booking ${isEditing ? 'updated' : 'created'} successfully`,
+        description: `TatGo booking ${isEditing ? 'updated' : 'created'} successfully`,
       });
       queryClient.invalidateQueries({ queryKey: ["/api/car-rentals"] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
@@ -150,7 +150,7 @@ export default function RentalForm({ editingRental, onCancel }: RentalFormProps)
     onError: () => {
       toast({
         title: "Error",
-        description: `Failed to ${isEditing ? 'update' : 'create'} car rental booking`,
+        description: `Failed to ${isEditing ? 'update' : 'create'} TatGo booking`,
         variant: "destructive",
       });
     },

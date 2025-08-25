@@ -19,7 +19,7 @@ const SERVICE_CATEGORIES = {
   "Maintenance": ["Electrical", "Plumbing", "HVAC", "General Repairs"],
   "Landscaping": ["Garden Maintenance", "Lawn Care", "Tree Trimming", "Pest Control"],
   "Catering": ["Office Catering", "Event Catering", "Vending Services", "Pantry Management"],
-  "Transport": ["Employee Transport", "Goods Transport", "Logistics", "Car Rental"]
+  "Transport": ["Employee Transport", "Goods Transport", "Logistics", "TatGo Services"]
 };
 
 const STATES = [
