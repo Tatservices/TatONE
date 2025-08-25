@@ -3,8 +3,12 @@ import { storage } from "./storage";
 import { parseExcelFile } from "./excel-utils";
 import { generateAuthToken, validateAuthToken, revokeAuthToken } from "./token-auth";
 import bcrypt from "bcryptjs";
+import { registerAIRoutes } from "./ai-routes";
 
 export function registerRoutes(app: express.Application) {
+  // Register AI routes
+  registerAIRoutes(app);
+
   // Authentication routes
   app.post("/api/auth/login", async (req: Request, res: Response) => {
     try {
