@@ -19,6 +19,9 @@ export default function EnquiryList() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  // Debug state changes
+  console.log("EnquiryList render - isViewDialogOpen:", isViewDialogOpen, "isEditDialogOpen:", isEditDialogOpen, "selectedEnquiry:", selectedEnquiry?.id);
+
   const { data: enquiries, isLoading } = useQuery<Enquiry[]>({
     queryKey: ["/api/enquiries", searchQuery],
     queryFn: async () => {
@@ -171,7 +174,10 @@ export default function EnquiryList() {
                       size="sm" 
                       variant="default" 
                       className="text-xs px-3 py-1" 
-                      onClick={() => {
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        console.log("View button clicked for enquiry:", enquiry.id);
                         setSelectedEnquiry(enquiry);
                         setIsViewDialogOpen(true);
                       }}
@@ -182,7 +188,10 @@ export default function EnquiryList() {
                       size="sm" 
                       variant="secondary" 
                       className="text-xs px-3 py-1" 
-                      onClick={() => {
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        console.log("Edit button clicked for enquiry:", enquiry.id);
                         setSelectedEnquiry(enquiry);
                         setIsEditDialogOpen(true);
                       }}
@@ -193,7 +202,10 @@ export default function EnquiryList() {
                       size="sm"
                       variant="outline"
                       className="text-xs px-3 py-1"
-                      onClick={() => {
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        console.log("Follow Up button clicked for enquiry:", enquiry.id);
                         setSelectedEnquiry({...enquiry, status: "follow_up"});
                         setIsEditDialogOpen(true);
                       }}
