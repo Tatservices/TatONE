@@ -1,0 +1,276 @@
+Below is what I’d fix before going live, followed by concrete code-level upgrades you can paste in.
+
+What to fix now (blocking / high impact)
+
+Auth is stubbed
+
+In AuthProvider.login() you hard-set the user and never persist/refresh a real token.
+
+apiFetch throws UNAUTHORIZED if there’s no token, but nothing ever sets one.
+
+Action
+
+Decide on JWT + refresh cookie or secure session cookie.
+
+Implement real login(), logout(), refresh(). Example flow:
+
+POST /auth/login → sets access_token (memory) + refresh_token (httpOnly cookie).
+
+apiFetch attaches Authorization: Bearer access_token; if 401, call refresh, retry once.
+
+On logout: revoke refresh server-side and clear memory.
+
+Routes are all stubs
+
+Most menu items route to <Stub/>. Users can click around but nothing “works.”
+
+Action
+
+Replace /service-tickets with your real tickets screen (you already built a great one).
+
+For Enquiries, Billing, Partners, etc., at least ship MVP tables that read from the API with server-side pagination.
+
+Validation gaps
+
+The wizard validations we discussed aren’t wired here yet (email/phone/PIN/budget, service row completion).
+
+Action
+
+Add step-scoped validation (see snippets below). Inline field errors; avoid cross-step toasts.
+
+Radix Dialog console warning (from your screenshots)
+
+You show dialogs (rate cards, etc.) without <DialogDescription>.
+
+Action
+
+Add <DialogDescription> or set aria-describedby={undefined} on each <DialogContent>.
+
+Cookie/JWT mode mismatch
+
+COOKIE_MODE=false, but you never set an access token, so any apiFetch to a protected endpoint will 401.
+
+Action
+
+If your backend uses cookies, set COOKIE_MODE=true and configure CORS credentials: include on both sides.
+
+Strong improvements (polish / robustness)
+A. Navigation & shell
+
+Keep your animated sidebar (nice!). Add active route highlight (use NavLink to auto-apply an active class).
+
+Move theme toggle into the profile dropdown (you did this on a later version—great).
+
+Add role-based sections (e.g., only Admin sees Admin, Billing sees billing menus).
+
+import { NavLink } from "react-router-dom";
+<NavLink to="/service-tickets"
+  className={({isActive}) =>
+    `flex items-center gap-2 px-3 py-2 rounded hover:bg-blue-600 ${isActive ? 'bg-blue-700' : ''}`
+  }>
+  <Ticket size={16}/> {!collapsed && "Service Tickets"}
+</NavLink>
+
+B. Data fetching & tables
+
+Use server-side pagination; persist filters to localStorage or URL.
+
+Cache and de-dup requests using React Query (TanStack Query) or SWR.
+
+Export CSV for current result set.
+
+You already have a generic DataTable approach in our earlier pass: reuse that, or move to a table lib (e.g., TanStack Table) with server data mode.
+
+C. Client Enquiry wizard (step-scoped validation)
+
+Validate only current step on Next; full schema on Save.
+
+Email format; 10-digit mobile; 6-digit PIN; numeric budget; default Karnataka / Bangalore.
+
+For Services step, require at least one complete row (category+subcategory+base).
+
+Snippet (lightweight, no libs):
+
+const validators: Record<number,(d:any)=>string[]> = {
+  1: d => {
+    const e:string[]=[];
+    if (!d.company?.trim()) e.push('Company name is required');
+    if (!/^\S+@\S+\.\S+$/.test(d.email||'')) e.push('Valid email required');
+    if (!/^\d{10}$/.test(String(d.phone||''))) e.push('Mobile must be 10 digits');
+    return e;
+  },
+  2: d => {
+    const e:string[]=[];
+    if (!d.address?.trim()) e.push('Address is required');
+    if (!/^\d{6}$/.test(String(d.pin||''))) e.push('PIN must be 6 digits');
+    if (d.budget === '' || isNaN(Number(d.budget))) e.push('Budget must be numeric');
+    return e;
+  },
+  3: d => {
+    const e:string[]=[];
+    const complete = (d.services||[]).some((r:any)=> r.category && r.subcategory && Number.isFinite(+r.base));
+    if (!complete) e.push('Add at least one complete service row');
+    return e;
+  },
+  4: () => []
+};
+
+D. Tickets & SLA
+
+Your enhanced tickets screen is great. Add:
+
+Indeterminate “select all” checkbox.
+
+Reduced motion support with useReducedMotion.
+
+Convert “21 minutes ago” to Intl.RelativeTimeFormat.
+
+SLA badge logic server-side (optional), and show the breach ETA (e.g., “–2h”).
+
+// Select-all checkbox
+<input
+  ref={el => { if (el) el.indeterminate = someSelected; }}
+  checked={allSelected}
+  onChange={handleSelectAll}
+/>
+
+E. Error handling & observability
+
+You have an ErrorBoundary (nice). Add Sentry/LogRocket or server log endpoint for error IDs.
+
+apiFetch: centralize retry on 401 with refresh; show a toast for network errors.
+
+try { const res = await apiFetch('/endpoint'); }
+catch (e) {
+  if (String(e).includes('UNAUTHORIZED')) { /* redirect to login */ }
+  // else toast.error('Network error, please retry')
+}
+
+F. Performance
+
+Code split big routes: lazy(() => import('./features/tickets')) + Suspense.
+
+Debounce search inputs (tickets, enquiries).
+
+Virtualize long lists (TanStack Virtual / react-virtual).
+
+G. Accessibility
+
+Add labels (<Label htmlFor>), keyboard support in menus, focus trap in dialogs, aria-expanded on expanders.
+
+Respect prefers-reduced-motion.
+
+H. Security
+
+Hide credentials, rotate them in all envs.
+
+Rate limit login; lockout after N attempts; optional CAPTCHA.
+
+CSRF if cookies; HSTS, CSP, X-Frame-Options, Referrer-Policy, X-Content-Type-Options headers.
+
+I. Visual polish
+
+Consistent chip component (Badge).
+
+Skeleton loaders for cards/tables while fetching.
+
+Toast confirmations for destructive actions.
+
+Print/PDF templates for invoices (and email them).
+
+Concrete patches you can drop in
+1) Auth (JWT+refresh cookie pattern)
+// login
+const login = async (username:string, password:string) => {
+  const res = await fetch(`${API_BASE}/auth/login`, {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    credentials:'include', // refresh cookie set here
+    body: JSON.stringify({ username, password })
+  });
+  if (!res.ok) throw new Error('Bad credentials');
+  const { access_token, user } = await res.json();
+  setAccessToken(access_token);
+  setUser(user);
+};
+
+// refresh
+const refresh = async () => {
+  const res = await fetch(`${API_BASE}/auth/refresh`, { credentials:'include' });
+  if (!res.ok) throw new Error('Refresh failed');
+  const { access_token } = await res.json();
+  setAccessToken(access_token);
+  return access_token;
+};
+
+// apiFetch with auto-refresh
+const apiFetch = async (path:string, opts:RequestInit={}) => {
+  const url = path.startsWith('http') ? path : `${API_BASE}${path}`;
+  const token = getAccessToken();
+  const headers:any = { Accept:'application/json', ...(opts.headers||{}) };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  let res = await fetch(url, { ...opts, headers, credentials:'include' });
+  if (res.status === 401) {
+    const newToken = await refresh();
+    const retryHeaders:any = { Accept:'application/json', ...(opts.headers||{}), Authorization:`Bearer ${newToken}` };
+    res = await fetch(url, { ...opts, headers: retryHeaders, credentials:'include' });
+  }
+  return res;
+};
+
+2) Active link styles (sidebar)
+import { NavLink } from 'react-router-dom';
+
+<NavLink
+  to="/service-tickets"
+  className={({isActive}) =>
+    `flex items-center gap-2 px-3 py-2 rounded hover:bg-blue-600 ${isActive ? 'bg-blue-700' : ''}`
+  }
+>
+  <Ticket size={16}/> {!collapsed && 'Service Tickets'}
+</NavLink>
+
+3) Dialog a11y
+<DialogContent aria-describedby={undefined}>
+  <DialogHeader>
+    <DialogTitle>Add Service Rate</DialogTitle>
+    <DialogDescription>
+      Fill base rate, extra kms/hrs, DA and fees (INR).
+    </DialogDescription>
+  </DialogHeader>
+  …
+</DialogContent>
+
+4) Debounced search + useMemo in tickets
+const [searchTerm, setSearchTerm] = useState(localStorage.getItem('tickets:q') || '');
+const [query, setQuery] = useState(searchTerm);
+useEffect(()=>{ const id=setTimeout(()=>setQuery(searchTerm),250); return ()=>clearTimeout(id); },[searchTerm]);
+useEffect(()=>{ localStorage.setItem('tickets:q', searchTerm); },[searchTerm]);
+
+const filteredTickets = useMemo(() => { /* your filter using `query` */ }, [query, quickFilters]);
+
+5) Indeterminate Select All
+const allIds = filteredTickets.map(t=>t.id);
+const allSelected = selectedTickets.length === allIds.length && allIds.length>0;
+const someSelected = selectedTickets.length > 0 && !allSelected;
+
+<input
+  type="checkbox"
+  ref={el => { if (el) el.indeterminate = someSelected; }}
+  checked={allSelected}
+  onChange={() => setSelectedTickets(allSelected ? [] : allIds)}
+/>
+
+Suggested rollout plan
+
+Lock auth (real login, refresh, logout) and flip COOKIE_MODE depending on your backend.
+
+Replace /service-tickets with your EnhancedTicketsInterface (with the patches above).
+
+Wire Enquiry Wizard with step-scoped validation + API submit.
+
+Replace stubs with MVP pages (server tables) for Enquiries, Partners, Clients, Billing.
+
+Add Sentry + central toast handling; skeletons on cards/tables.
+
+Harden headers & CORS; run a quick Lighthouse + axe pass for a11y.
