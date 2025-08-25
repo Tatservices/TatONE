@@ -67,7 +67,7 @@ export default function ServiceTicketForm({ ticket, onSuccess, onCancel }: Servi
       priority: 'medium',
       status: 'open',
       description: '',
-      assignedPartnerId: '',
+      assignedPartnerId: 'unassigned',
       partnerSpocName: '',
       slaDays: 2,
       slaHours: 24,
@@ -86,7 +86,7 @@ export default function ServiceTicketForm({ ticket, onSuccess, onCancel }: Servi
         priority: ticket.priority || 'medium',
         status: ticket.status || 'open',
         description: ticket.description || '',
-        assignedPartnerId: ticket.assignedPartnerId || '',
+        assignedPartnerId: ticket.assignedPartnerId || 'unassigned',
         partnerSpocName: ticket.partnerSpocName || '',
         slaDays: ticket.slaDays || 2,
         slaHours: ticket.slaHours || 24,
@@ -324,7 +324,7 @@ export default function ServiceTicketForm({ ticket, onSuccess, onCancel }: Servi
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="">No Assignment</SelectItem>
+                    <SelectItem value="unassigned">No Assignment</SelectItem>
                     {servicePartners.map((partner: any) => (
                       <SelectItem key={partner.id} value={partner.id}>
                         {partner.companyName} - {partner.contactPerson}
