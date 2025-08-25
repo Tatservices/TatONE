@@ -18,6 +18,9 @@ import MessageTemplates from "@/components/rentals/message-templates";
 import CarRentalsManagement from "@/components/rentals/car-rentals-management";
 import { DashboardStats } from "@/types";
 import { formatCurrency } from "@/lib/utils";
+import { formatINR } from "@/lib/format";
+import { StatusChip } from "@/components/ui/status-chip";
+import { DashboardCardSkeleton } from "@/components/ui/skeleton";
 import { useSimpleAuth } from "@/components/auth/SimpleAuthProvider";
 import { useToast } from "@/hooks/use-toast";
 
@@ -45,7 +48,7 @@ function PartnerKPICards() {
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
         {[1,2,3,4].map(i => (
-          <div key={i} className="h-24 bg-gray-100 rounded-2xl animate-pulse"></div>
+          <DashboardCardSkeleton key={i} />
         ))}
       </div>
     );
@@ -196,9 +199,9 @@ export default function Dashboard() {
   ];
 
   const revenueStats = [
-    { title: "Monthly Revenue", value: formatCurrency(stats?.monthlyRevenue || 0), icon: TrendingUp, color: "bg-blue-700 text-white" },
+    { title: "Monthly Revenue", value: formatINR(stats?.monthlyRevenue || 0), icon: TrendingUp, color: "bg-blue-700 text-white" },
     { title: "Profit Margin", value: `${stats?.profitMargin || 0}%`, icon: Activity, color: "bg-green-700 text-white" },
-    { title: "Active Revenue", value: formatCurrency(stats?.activeClientsRevenue || 0), icon: DollarSign, color: "bg-red-700 text-white" },
+    { title: "Active Revenue", value: formatINR(stats?.activeClientsRevenue || 0), icon: DollarSign, color: "bg-red-700 text-white" },
   ];
 
   const handleExport = () => {
@@ -380,7 +383,7 @@ export default function Dashboard() {
         },
         { 
           title: "Monthly Revenue", 
-          value: `₹${(stats?.monthlyRevenue || 0).toLocaleString('en-IN')}`, 
+          value: formatINR(stats?.monthlyRevenue || 0), 
           change: null, // Remove hardcoded percentage
           changeText: null,
           icon: DollarSign, 
@@ -799,7 +802,8 @@ export default function Dashboard() {
                     <p className="text-sm font-medium">
                       {user?.username || 'Admin'}
                     </p>
-                    <p className="text-xs opacity-75 capitalize">
+                    <p className="text-xs opacity-75 capitalize flex items-center gap-1">
+                      <Shield size={12} />
                       {user?.role || 'admin'}
                     </p>
                   </div>
@@ -808,13 +812,26 @@ export default function Dashboard() {
               <DropdownMenuContent align="end" className="w-56">
                 <DropdownMenuLabel>My Account</DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                <DropdownMenuItem>
+                  <User className="mr-2 h-4 w-4" />
+                  <span>Profile Settings</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setIsDarkMode(!isDarkMode)}>
+                  {isDarkMode ? (
+                    <Sun className="mr-2 h-4 w-4" />
+                  ) : (
+                    <Moon className="mr-2 h-4 w-4" />
+                  )}
+                  <span>{isDarkMode ? 'Light Mode' : 'Dark Mode'}</span>
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setActiveTab("admin")}>
                   <Settings className="mr-2 h-4 w-4" />
-                  <span>Settings</span>
+                  <span>System Settings</span>
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={logout}>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={logout} className="text-red-600 focus:text-red-600">
                   <LogOut className="mr-2 h-4 w-4" />
-                  <span>Log out</span>
+                  <span>Sign Out</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
