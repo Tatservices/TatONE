@@ -99,32 +99,22 @@ export default function TatgoStyleRateCard() {
   const createRatesMutation = useMutation({
     mutationFn: async (data: RateCardFormData) => {
       const promises = data.rates.map(row => 
-        fetch('/api/client-rates', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${localStorage.getItem('auth-token')}`,
-          },
-          body: JSON.stringify({
-            clientId: data.clientId,
-            serviceType: row.serviceType,
-            vehicleType: row.vehicleType,
-            baseRate: parseFloat(row.baseRate),
-            extraKmsRate: row.extraKmsRate ? parseFloat(row.extraKmsRate) : null,
-            extraHourRate: row.extraHourRate ? parseFloat(row.extraHourRate) : null,
-            dayAllowanceRate: row.dayAllowanceRate ? parseFloat(row.dayAllowanceRate) : null,
-            nightAllowanceRate: row.nightAllowanceRate ? parseFloat(row.nightAllowanceRate) : null,
-            tollFees: row.tollFees ? parseFloat(row.tollFees) : null,
-            parkingFees: row.parkingFees ? parseFloat(row.parkingFees) : null,
-            gstPercentage: parseFloat(data.gstPercentage),
-            effectiveDate: new Date(data.effectiveDate),
-            isActive: data.isActive,
-            notes: data.notes || null,
-          }),
-        }).then(response => {
-          if (!response.ok) throw new Error('Failed to create rate card');
-          return response.json();
-        })
+        apiRequest('POST', '/api/client-rates', {
+          clientId: data.clientId,
+          serviceType: row.serviceType,
+          vehicleType: row.vehicleType,
+          baseRate: parseFloat(row.baseRate),
+          extraKmsRate: row.extraKmsRate ? parseFloat(row.extraKmsRate) : null,
+          extraHourRate: row.extraHourRate ? parseFloat(row.extraHourRate) : null,
+          dayAllowanceRate: row.dayAllowanceRate ? parseFloat(row.dayAllowanceRate) : null,
+          nightAllowanceRate: row.nightAllowanceRate ? parseFloat(row.nightAllowanceRate) : null,
+          tollFees: row.tollFees ? parseFloat(row.tollFees) : null,
+          parkingFees: row.parkingFees ? parseFloat(row.parkingFees) : null,
+          gstPercentage: parseFloat(data.gstPercentage),
+          effectiveDate: new Date(data.effectiveDate),
+          isActive: data.isActive,
+          notes: data.notes || null,
+        }).then(response => response.json())
       );
       return Promise.all(promises);
     },
