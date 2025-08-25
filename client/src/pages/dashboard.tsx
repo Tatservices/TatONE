@@ -9,7 +9,6 @@ import PartnerGrid from "@/components/partners/partner-grid";
 import PartnerForm from "@/components/partners/partner-form";
 import ClientGrid from "@/components/clients/client-grid";
 import ClientForm from "@/components/clients/client-form";
-import ClientKPICards from "@/components/clients/client-kpi-cards";
 import ClientBilling from "@/components/billing/client-billing";
 import VendorBilling from "@/components/billing/vendor-billing";
 import TicketList from "@/components/tickets/ticket-list";
@@ -20,6 +19,7 @@ import CarRentalsManagement from "@/components/rentals/car-rentals-management";
 import { DashboardStats } from "@/types";
 import { formatCurrency } from "@/lib/utils";
 import { useSimpleAuth } from "@/components/auth/SimpleAuthProvider";
+import { useToast } from "@/hooks/use-toast";
 
 // KPI Cards Component for Partners - Positioned at the very top
 function PartnerKPICards() {
@@ -116,8 +116,8 @@ import {
   Moon
 } from "lucide-react";
 import { motion } from "framer-motion";
+import React from "react";
 import { Link } from "wouter";
-import logoImage from "@assets/jpg-01_1754366846628.jpg";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
@@ -126,12 +126,33 @@ export default function Dashboard() {
   const [editingRental, setEditingRental] = useState<any>(null);
   const [isDarkMode, setIsDarkMode] = useState(false);
   const { user, logout } = useSimpleAuth();
+  const { toast } = useToast();
 
   // Toggle theme function
   const toggleTheme = () => {
-    setIsDarkMode(!isDarkMode);
-    document.documentElement.classList.toggle('dark');
+    const newTheme = !isDarkMode;
+    setIsDarkMode(newTheme);
+    
+    if (newTheme) {
+      document.documentElement.classList.add('dark');
+      localStorage.setItem('theme', 'dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+      localStorage.setItem('theme', 'light');
+    }
   };
+
+  // Initialize theme on component mount
+  useEffect(() => {
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme === 'dark') {
+      setIsDarkMode(true);
+      document.documentElement.classList.add('dark');
+    } else {
+      setIsDarkMode(false);
+      document.documentElement.classList.remove('dark');
+    }
+  }, []);
 
   const { data: stats, isLoading: statsLoading } = useQuery<DashboardStats>({
     queryKey: ["/api/dashboard/stats"],
@@ -181,11 +202,19 @@ export default function Dashboard() {
   ];
 
   const handleExport = () => {
-    console.log("Export data");
+    // TODO: Implement export functionality
+    toast({
+      title: "Export",
+      description: "Export functionality will be implemented soon",
+    });
   };
 
   const handleImport = () => {
-    console.log("Import data");
+    // TODO: Implement import functionality
+    toast({
+      title: "Import", 
+      description: "Import functionality will be implemented soon",
+    });
   };
 
   const getRoleColor = (role: string) => {
@@ -328,44 +357,44 @@ export default function Dashboard() {
       };
     }, []);
 
-    // Real KPI Cards with actual data
+    // Real KPI Cards with actual data - no hardcoded percentages
     const kpiCards = useMemo(
       () => [
         { 
           title: "Active Clients", 
           value: stats?.activeClients?.toString() || "0", 
-          change: "+12%", 
-          changeText: "vs last month",
+          change: null, // Remove hardcoded percentage
+          changeText: null,
           icon: UserCheck, 
           color: "bg-blue-500",
-          trend: "up"
+          trend: "neutral"
         },
         { 
           title: "Open Tickets", 
           value: stats?.openTickets?.toString() || "0", 
-          change: "-3%", 
-          changeText: "vs last month",
+          change: null, // Remove hardcoded percentage
+          changeText: null,
           icon: Ticket, 
           color: "bg-orange-500",
-          trend: "down"
+          trend: "neutral"
         },
         { 
           title: "Monthly Revenue", 
           value: `₹${(stats?.monthlyRevenue || 0).toLocaleString('en-IN')}`, 
-          change: "+8%", 
-          changeText: "vs last month",
+          change: null, // Remove hardcoded percentage
+          changeText: null,
           icon: DollarSign, 
           color: "bg-green-500",
-          trend: "up"
+          trend: "neutral"
         },
         { 
           title: "Service Partners", 
           value: stats?.activePartners?.toString() || "0", 
-          change: "+2", 
-          changeText: "vs last month",
+          change: null, // Remove hardcoded percentage
+          changeText: null,
           icon: Building2, 
           color: "bg-purple-500",
-          trend: "up"
+          trend: "neutral"
         },
       ],
       [stats]
@@ -445,14 +474,16 @@ export default function Dashboard() {
                       <kpi.icon size={24} />
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className={`text-sm font-semibold ${
-                      kpi.trend === 'up' ? 'text-green-600' : 'text-red-600'
-                    }`}>
-                      {kpi.change}
-                    </span>
-                    <span className="text-gray-500 text-sm">{kpi.changeText}</span>
-                  </div>
+                  {kpi.change && (
+                    <div className="flex items-center gap-2">
+                      <span className={`text-sm font-semibold ${
+                        kpi.trend === 'up' ? 'text-green-600' : kpi.trend === 'down' ? 'text-red-600' : 'text-gray-500'
+                      }`}>
+                        {kpi.change}
+                      </span>
+                      <span className="text-gray-500 text-sm">{kpi.changeText}</span>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </motion.div>
@@ -524,7 +555,6 @@ export default function Dashboard() {
         return (
           <div className="space-y-6">
             {/* KPI Cards at the very top */}
-            <ClientKPICards />
             <div>
               <h2 className="text-2xl font-semibold text-gray-900 mb-2">Active Clients Management</h2>
               <p className="text-base text-gray-600">Manage active client relationships and contracts</p>
@@ -688,14 +718,8 @@ export default function Dashboard() {
       <aside className="fixed left-0 top-0 w-64 h-screen bg-gradient-to-b from-blue-900 via-blue-800 to-blue-700 text-white shadow-2xl overflow-y-auto z-40">
         {/* Logo Header */}
         <div className="p-4 border-b border-blue-600/50">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center">
-              <span className="text-blue-900 font-bold text-lg">T</span>
-            </div>
-            <div>
-              <h1 className="text-lg font-bold">TAT IFM</h1>
-              <p className="text-xs text-blue-200">Facility Management</p>
-            </div>
+          <div className="flex justify-center">
+            <img src="/attached_assets/jpg-01_1756109476335.jpg" alt="TAT Logo" className="w-14 h-14 object-contain bg-white rounded-lg p-1" />
           </div>
         </div>
         
