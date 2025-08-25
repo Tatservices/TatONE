@@ -437,7 +437,7 @@ export default function Dashboard() {
                 <p className="text-xs text-gray-500 text-center">
                   {w.status === "completed" ? "Completed" : w.status === "current" ? "Current" : "Upcoming"}
                 </p>
-                <p className="text-4xl font-black text-blue-900 mt-1 tracking-tight">{w.count}</p>
+                <p className="text-2xl font-black text-blue-900 mt-1 tracking-tight">{w.count}</p>
               </div>
             ))}
           </div>
@@ -457,7 +457,7 @@ export default function Dashboard() {
                   <div className="flex justify-between items-start mb-4">
                     <div className="space-y-1">
                       <p className="text-gray-500 text-sm font-medium">{kpi.title}</p>
-                      <p className="text-5xl font-black text-blue-900 tracking-tight leading-none">{kpi.value}</p>
+                      <p className="text-3xl font-black text-blue-900 tracking-tight leading-none">{kpi.value}</p>
                     </div>
                     <div className={`p-3 rounded-full ${kpi.color} text-white`}>
                       <kpi.icon size={24} />
