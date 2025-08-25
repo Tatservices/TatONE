@@ -705,7 +705,9 @@ export default function Dashboard() {
         {/* Logo Header */}
         <div className="p-4 border-b border-blue-600/50">
           <div className="flex justify-center">
-            <img src="/attached_assets/jpg-01_1756109476335.jpg" alt="TAT Logo" className="w-16 h-16 object-contain bg-white rounded-lg p-2" />
+            <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center p-2">
+              <img src="/attached_assets/jpg-01_1756109476335.jpg" alt="TAT Logo" className="w-12 h-12 object-contain rounded-full" />
+            </div>
           </div>
         </div>
         
@@ -722,9 +724,44 @@ export default function Dashboard() {
             >
               <item.icon size={18} />
               <span className="text-sm font-medium">{item.title}</span>
-              {(item.id === 'enquiries' || item.id === 'tickets') && (
+              {item.id === 'enquiries' && (
                 <span className="ml-auto px-2 py-0.5 text-xs bg-red-500 text-white rounded-full font-semibold">
-                  {item.id === 'enquiries' ? (stats?.totalEnquiries || 0) : (stats?.openTickets || 0)}
+                  {stats?.totalEnquiries || 0}
+                </span>
+              )}
+              {item.id === 'partners' && (
+                <span className="ml-auto px-2 py-0.5 text-xs bg-green-500 text-white rounded-full font-semibold">
+                  {stats?.totalPartners || 0}
+                </span>
+              )}
+              {item.id === 'clients' && (
+                <span className="ml-auto px-2 py-0.5 text-xs bg-blue-500 text-white rounded-full font-semibold">
+                  {stats?.activeClients || 0}
+                </span>
+              )}
+              {item.id === 'billing' && (
+                <span className="ml-auto px-2 py-0.5 text-xs bg-orange-500 text-white rounded-full font-semibold">
+                  {stats?.totalBilling || 0}
+                </span>
+              )}
+              {item.id === 'vendor-billing' && (
+                <span className="ml-auto px-2 py-0.5 text-xs bg-purple-500 text-white rounded-full font-semibold">
+                  {stats?.totalVendorBilling || 0}
+                </span>
+              )}
+              {item.id === 'tickets' && (
+                <span className="ml-auto px-2 py-0.5 text-xs bg-red-500 text-white rounded-full font-semibold">
+                  {stats?.openTickets || 0}
+                </span>
+              )}
+              {item.id === 'tatgo-services' && (
+                <span className="ml-auto px-2 py-0.5 text-xs bg-indigo-500 text-white rounded-full font-semibold">
+                  {stats?.totalBookings || 0}
+                </span>
+              )}
+              {item.id === 'analytics' && (
+                <span className="ml-auto px-2 py-0.5 text-xs bg-yellow-500 text-white rounded-full font-semibold">
+                  {stats?.totalRevenue ? '₹' + (Math.round((stats.totalRevenue / 100000) * 100) / 100) + 'L' : '₹0'}
                 </span>
               )}
             </div>
@@ -742,87 +779,6 @@ export default function Dashboard() {
 
       {/* Main Content */}
       <div className="flex-1 ml-64 flex flex-col">
-        {/* Header */}
-        <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-6 py-3 flex items-center justify-between">
-          <div>
-            <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">Dashboard</h1>
-          </div>
-          
-          <div className="flex items-center gap-4">
-            {/* Notifications */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="relative p-2">
-                  <Bell className="w-5 h-5" />
-                  <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">
-                    3
-                  </span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-80">
-                <div className="p-4 border-b">
-                  <h3 className="font-semibold">Notifications</h3>
-                </div>
-                <div className="max-h-64 overflow-y-auto">
-                  <div className="p-4 hover:bg-gray-50 border-b">
-                    <p className="text-sm font-medium">New enquiry received</p>
-                    <p className="text-xs text-gray-500">2 minutes ago</p>
-                  </div>
-                  <div className="p-4 hover:bg-gray-50 border-b">
-                    <p className="text-sm font-medium">Service ticket updated</p>
-                    <p className="text-xs text-gray-500">15 minutes ago</p>
-                  </div>
-                  <div className="p-4 hover:bg-gray-50">
-                    <p className="text-sm font-medium">Payment received</p>
-                    <p className="text-xs text-gray-500">1 hour ago</p>
-                  </div>
-                </div>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            {/* Theme Toggle */}
-            <Button variant="ghost" size="sm" className="p-2" onClick={toggleTheme}>
-              {isDarkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-            </Button>
-
-            {/* Profile Dropdown */}
-            {user && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <div className="flex items-center gap-3 cursor-pointer hover:bg-gray-100 p-2 rounded-lg transition-colors">
-                    <Avatar className="h-8 w-8">
-                      <AvatarFallback className="bg-blue-500 text-white font-bold text-sm">
-                        {user.username.substring(0, 2).toUpperCase()}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="text-left">
-                      <p className="text-sm font-medium">{user.username}</p>
-                      <p className="text-xs text-gray-500 capitalize">{user.role}</p>
-                    </div>
-                  </div>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuLabel>
-                    <div className="flex flex-col space-y-1">
-                      <p className="text-sm font-medium">{user.username}</p>
-                      <p className="text-xs text-gray-500 capitalize">{user.role}</p>
-                    </div>
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => setActiveTab('admin')}>
-                    <Settings className="mr-2 h-4 w-4" />
-                    <span>Settings</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={logout} className="text-red-600">
-                    <LogOut className="mr-2 h-4 w-4" />
-                    <span>Sign Out</span>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-          </div>
-        </header>
 
         {/* Company Details Header - Always at Top */}
         <div className="bg-gradient-to-r from-blue-700 to-blue-500 text-white p-4 flex flex-col lg:flex-row justify-between lg:items-center gap-4">
@@ -832,9 +788,60 @@ export default function Dashboard() {
             <p className="text-xs opacity-90">Email: tatifmservices@gmail.com | CIN: U79110KA2025PTC201464</p>
             <p className="text-xs opacity-90">GSTIN: 29AALCT8092M1ZB | PAN: AALCT8092M</p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2">
             <Button className="bg-orange-500 hover:bg-orange-600 text-white" onClick={handleExport}>Export</Button>
             <Button className="bg-gray-100 text-gray-800 hover:bg-gray-200" onClick={handleImport}>Import</Button>
+            
+            {/* Notification Icon */}
+            <Button variant="ghost" size="sm" className="relative text-white hover:bg-blue-600">
+              <Bell size={20} />
+              <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
+                3
+              </span>
+            </Button>
+
+            {/* Theme Toggle */}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={toggleTheme}
+              className="p-2 text-white hover:bg-blue-600"
+            >
+              {isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
+            </Button>
+
+            {/* User Profile Dropdown */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="flex items-center space-x-2 p-2 text-white hover:bg-blue-600">
+                  <Avatar className="h-8 w-8">
+                    <AvatarFallback className="bg-blue-600 text-white">
+                      {user?.name?.charAt(0) || 'A'}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="text-left">
+                    <p className="text-sm font-medium">
+                      {user?.name || 'Admin'}
+                    </p>
+                    <p className="text-xs opacity-75 capitalize">
+                      {user?.role || 'admin'}
+                    </p>
+                  </div>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuLabel>My Account</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => setActiveTab("admin")}>
+                  <Settings className="mr-2 h-4 w-4" />
+                  <span>Settings</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={logout}>
+                  <LogOut className="mr-2 h-4 w-4" />
+                  <span>Log out</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
 
