@@ -81,10 +81,7 @@ export default function SimpleEnquiryForm() {
 
   const createEnquiryMutation = useMutation({
     mutationFn: async (data: EnquiryFormData) => {
-      const response = await apiRequest("POST", "/api/enquiries", {
-        ...data,
-        date: new Date(), // Send as Date object, not string
-      });
+      const response = await apiRequest("POST", "/api/enquiries", data);
       return response.json();
     },
     onSuccess: () => {

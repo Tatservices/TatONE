@@ -231,6 +231,13 @@ export const insertEnquirySchema = createInsertSchema(enquiries).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+}).extend({
+  date: z.union([z.date(), z.string()]).transform((val) => 
+    typeof val === 'string' ? new Date(val) : val
+  ),
+  followUpDate: z.union([z.date(), z.string(), z.undefined()]).transform((val) => 
+    typeof val === 'string' ? new Date(val) : val
+  ).optional(),
 });
 
 export const insertServicePartnerSchema = createInsertSchema(servicePartners).omit({
@@ -273,6 +280,10 @@ export const insertClientRateSchema = createInsertSchema(clientRates).omit({
   id: true,
   createdAt: true,
   lastModified: true,
+}).extend({
+  effectiveDate: z.union([z.date(), z.string()]).transform((val) => 
+    typeof val === 'string' ? new Date(val) : val
+  ),
 });
 
 // Permission constants

@@ -86,7 +86,7 @@ export default function SimpleRateCard() {
         tollFees: data.tollFees ? parseFloat(data.tollFees) : null,
         parkingFees: data.parkingFees ? parseFloat(data.parkingFees) : null,
         gstPercentage: data.gstPercentage,
-        effectiveDate: new Date(data.effectiveDate),
+        effectiveDate: data.effectiveDate,
         isActive: data.isActive,
         notes: data.notes || null,
       });
