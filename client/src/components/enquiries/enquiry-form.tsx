@@ -176,11 +176,27 @@ export default function EnquiryForm() {
       return;
     }
     
-    createEnquiryMutation.mutate({
+    // Transform form data to match backend schema expectations
+    const transformedData = {
       ...data,
+      // Convert date string to ISO timestamp for backend
+      date: new Date(data.date).toISOString(),
+      // Convert expectedBudget to decimal string or null
+      expectedBudget: data.expectedBudget && data.expectedBudget.trim() ? data.expectedBudget : null,
+      // Convert followUpDate to ISO timestamp if provided
+      followUpDate: data.followUpDate && data.followUpDate.trim() ? new Date(data.followUpDate).toISOString() : null,
+      // Ensure serviceCategories is properly formatted
       serviceCategories: validCategories,
-      expectedBudget: data.expectedBudget ? parseFloat(data.expectedBudget).toString() : undefined,
-    });
+      // Clean up empty strings to null for optional fields
+      address: data.address?.trim() || null,
+      state: data.state?.trim() || null,
+      city: data.city?.trim() || null,
+      pinCode: data.pinCode?.trim() || null,
+      requirements: data.requirements?.trim() || null,
+      email: data.email?.trim() || null,
+    };
+    
+    createEnquiryMutation.mutate(transformedData);
   };
 
   return (
