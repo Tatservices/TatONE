@@ -344,7 +344,6 @@ export default function Dashboard() {
           <div className="flex gap-2">
             <Button className="bg-orange-500 hover:bg-orange-600 text-white" onClick={handleExport}>Export</Button>
             <Button className="bg-gray-100 text-gray-800 hover:bg-gray-200" onClick={handleImport}>Import</Button>
-            <Button className="bg-green-600 hover:bg-green-700">Live</Button>
           </div>
         </div>
 

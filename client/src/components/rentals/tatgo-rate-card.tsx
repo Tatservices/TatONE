@@ -93,15 +93,15 @@ export default function TatgoRateCard() {
           serviceType: rate.serviceType,
           vehicleType: rate.vehicleType,
           baseRate: rate.baseRate,
-          extraHourRate: rate.extraHourRate || undefined,
-          dayAllowanceRate: rate.dayAllowanceRate || undefined,
-          nightAllowanceRate: rate.nightAllowanceRate || undefined,
-          tollFees: rate.tollFees || undefined,
-          parkingFees: rate.parkingFees || undefined,
+          extraHourRate: rate.extraHourRate || null,
+          dayAllowanceRate: rate.dayAllowanceRate || null,
+          nightAllowanceRate: rate.nightAllowanceRate || null,
+          tollFees: rate.tollFees || null,
+          parkingFees: rate.parkingFees || null,
           gstPercentage: data.gstPercentage,
-          effectiveDate: data.effectiveDate,
+          effectiveDate: new Date(data.effectiveDate).toISOString(),
           isActive: data.isActive,
-          notes: data.notes,
+          notes: data.notes || null,
         })
       );
       return Promise.all(promises);
