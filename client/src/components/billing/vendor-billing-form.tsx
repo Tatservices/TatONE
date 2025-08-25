@@ -65,9 +65,9 @@ export default function VendorBillingForm({ vendorBilling, onSuccess }: VendorBi
       paymentDue: "",
       status: "pending",
       description: "",
-      contactPerson: "",
-      contactEmail: "",
-      contactPhone: "",
+      contactPerson: "TaT Services",
+      contactEmail: "tatifmservices@gmail.com",
+      contactPhone: "9886852952",
     },
   });
 

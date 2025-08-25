@@ -16,6 +16,7 @@ import CarRentalsManagement from "@/components/rentals/car-rentals-management";
 import EnquiryWizard from "@/components/enquiries/enquiry-wizard";
 import ServiceTicketsSLA from "@/components/service-tickets/ticket-sla";
 import SettingsPage from "@/pages/settings";
+import DataTable from "@/components/ui/data-table";
 import { DashboardStats } from "@/types";
 import { formatCurrency } from "@/lib/utils";
 import { formatINR } from "@/lib/format";
@@ -516,7 +517,41 @@ export default function Dashboard() {
         return <EnhancedDashboardView />;
 
       case "enquiries":
-        return <EnquiryWizard />;
+        return (
+          <div className="space-y-8">
+            <div>
+              <h2 className="text-2xl font-semibold text-gray-900 mb-2">Client Enquiries Management</h2>
+              <p className="text-base text-gray-600">Multi-step enquiry wizard and enquiry directory with advanced search</p>
+            </div>
+            <div className="grid gap-8">
+              <EnquiryWizard />
+              <div className="space-y-4">
+                <h3 className="text-xl font-semibold text-gray-900">Enquiries Directory</h3>
+                <DataTable
+                  endpoint="/api/enquiries"
+                  title="All Enquiries"
+                  columns={[
+                    { key: "clientId", label: "Client ID" },
+                    { key: "companyName", label: "Company" },
+                    { key: "contactPerson", label: "Contact Person" },
+                    { key: "phone", label: "Phone" },
+                    { key: "email", label: "Email" },
+                    { key: "enquiryMode", label: "Mode" },
+                    { key: "expectedBudget", label: "Budget", render: (value: any) => value ? `₹${value}` : "-" },
+                    { key: "status", label: "Status", render: (value: string) => <StatusChip status={value} /> },
+                    { key: "date", label: "Date", render: (value: any) => value ? new Date(value).toLocaleDateString() : "-" }
+                  ]}
+                  searchPlaceholder="Search enquiries by company, contact person, or phone..."
+                  actions={[
+                    { label: "View", variant: "default", onClick: (row: any) => console.log("View", row) },
+                    { label: "Edit", variant: "secondary", onClick: (row: any) => console.log("Edit", row) },
+                    { label: "Follow Up", variant: "outline", onClick: (row: any) => console.log("Follow Up", row) }
+                  ]}
+                />
+              </div>
+            </div>
+          </div>
+        );
 
       case "partners":
         return (

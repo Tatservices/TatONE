@@ -3,8 +3,17 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useToast } from '@/hooks/use-toast';
+import { apiRequest } from '@/lib/queryClient';
 import DataTable from '@/components/ui/data-table';
-import { Clock, AlertTriangle, CheckCircle, XCircle, Filter } from 'lucide-react';
+import { Clock, AlertTriangle, CheckCircle, XCircle, Filter, Plus } from 'lucide-react';
 import { formatINR } from '@/lib/format';
 
 interface Ticket {
@@ -84,6 +93,63 @@ const SAMPLE_TICKETS: Ticket[] = [
 ];
 
 export default function ServiceTicketsSLA() {
+  const ticketFormSchema = z.object({
+    clientId: z.string().min(1, 'Client is required'),
+    serviceType: z.string().min(1, 'Service type is required'),
+    serviceCategory: z.string().min(1, 'Service category is required'),
+    serviceSubCategory: z.string().min(1, 'Service sub-category is required'),
+    clientCustomerStatement: z.string().min(1, 'Customer statement is required'),
+    priority: z.enum(['low', 'medium', 'high', 'critical']),
+    description: z.string().min(1, 'Description is required'),
+    assignedTo: z.string().optional(),
+  });
+
+  type TicketFormData = z.infer<typeof ticketFormSchema>;
+
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [showForm, setShowForm] = useState(false);
+
+  const form = useForm<TicketFormData>({
+    resolver: zodResolver(ticketFormSchema),
+    defaultValues: {
+      priority: 'medium',
+      serviceType: '',
+      serviceCategory: '',
+      serviceSubCategory: '',
+      clientId: '',
+      clientCustomerStatement: '',
+      description: '',
+      assignedTo: '',
+    },
+  });
+
+  const createTicketMutation = useMutation({
+    mutationFn: async (data: TicketFormData) => {
+      const response = await apiRequest("POST", "/api/service-tickets", data);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/service-tickets'] });
+      toast({
+        title: "Success",
+        description: "Service ticket created successfully!",
+      });
+      form.reset();
+      setShowForm(false);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to create service ticket",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const onSubmit = (data: TicketFormData) => {
+    createTicketMutation.mutate(data);
+  };
   const [tickets, setTickets] = useState<Ticket[]>(SAMPLE_TICKETS);
   const [currentTime, setCurrentTime] = useState(Date.now());
   const [sortBy, setSortBy] = useState<'age' | 'sla' | 'priority'>('age');
@@ -250,12 +316,154 @@ export default function ServiceTicketsSLA() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Service Tickets</h1>
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Service Tickets & SLA</h1>
             <p className="text-gray-600 dark:text-gray-400 mt-1">
               Monitor SLA compliance and ticket escalation
             </p>
           </div>
+          <Button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2">
+            <Plus size={16} />
+            {showForm ? 'Hide Form' : 'Create Ticket'}
+          </Button>
         </div>
+
+        {showForm && (
+          <Card className="shadow-lg">
+            <CardHeader>
+              <CardTitle>Create New Service Ticket</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="clientId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Client ID *</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Enter client ID" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="priority"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Priority *</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select priority" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="low">Low</SelectItem>
+                              <SelectItem value="medium">Medium</SelectItem>
+                              <SelectItem value="high">High</SelectItem>
+                              <SelectItem value="critical">Critical</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="serviceType"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Service Type *</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Enter service type" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="serviceCategory"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Service Category *</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Enter service category" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="serviceSubCategory"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Service Sub-Category *</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Enter service sub-category" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="assignedTo"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Assigned To</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Enter assignee name" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  <FormField
+                    control={form.control}
+                    name="clientCustomerStatement"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Customer Statement *</FormLabel>
+                        <FormControl>
+                          <Textarea placeholder="Enter customer statement" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="description"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Description *</FormLabel>
+                        <FormControl>
+                          <Textarea placeholder="Enter detailed description" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <div className="flex gap-2">
+                    <Button type="submit" disabled={createTicketMutation.isPending}>
+                      {createTicketMutation.isPending ? 'Creating...' : 'Create Ticket'}
+                    </Button>
+                    <Button type="button" variant="outline" onClick={() => setShowForm(false)}>
+                      Cancel
+                    </Button>
+                  </div>
+                </form>
+              </Form>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Summary Cards */}
         <div className="grid grid-cols-1 md:grid-cols-5 gap-4">

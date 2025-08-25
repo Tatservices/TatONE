@@ -151,11 +151,12 @@ export default function EnquiryWizard() {
           state: data.state,
           city: data.city,
           pinCode: data.pinCode,
-          expectedBudget: Number(data.expectedBudget) || 0,
+          expectedBudget: data.expectedBudget,
           serviceCategories: data.serviceCategories,
           requirements: data.requirements,
           notes: data.notes,
-          status: data.status
+          status: data.status,
+          date: new Date().toISOString()
         })
       });
 
