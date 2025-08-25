@@ -12,6 +12,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Plus, Save, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { apiRequest } from '@/lib/queryClient';
 import type { ActiveClient } from '@shared/schema';
 
 const VEHICLE_TYPES = ['Sedan', 'Hatchback', 'SUV', 'MUV', 'Premium Sedan', 'Luxury Car', 'Tempo Traveller', 'Bus'];

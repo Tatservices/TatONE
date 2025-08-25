@@ -76,10 +76,20 @@ export default function SimpleEnquiryForm() {
   const createEnquiryMutation = useMutation({
     mutationFn: async (data: EnquiryFormData) => {
       const response = await apiRequest("POST", "/api/enquiries", {
-        ...data,
+        companyName: data.companyName,
+        contactPerson: data.contactPerson,
+        email: data.email || null,
+        phone: data.phone,
+        enquiryMode: data.enquiryMode,
+        address: data.address || null,
+        state: data.state || null,
+        city: data.city || null,
+        pinCode: data.pinCode || null,
+        expectedBudget: data.expectedBudget ? parseFloat(data.expectedBudget) : null,
+        serviceCategories: data.serviceCategories,
+        requirements: data.requirements || null,
         date: new Date(),
         status: 'pending',
-        expectedBudget: data.expectedBudget ? parseFloat(data.expectedBudget) : null,
       });
       return response.json();
     },
