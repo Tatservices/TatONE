@@ -11,23 +11,21 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import { SERVICE_CATEGORIES } from '@/types';
+import { useQuery } from '@tanstack/react-query';
 
 const vendorBillingSchema = z.object({
-  vendorName: z.string().min(1, 'Vendor name is required'),
+  vendorId: z.string().optional(),
   invoiceNumber: z.string().min(1, 'Invoice number is required'),
   amount: z.string().min(1, 'Amount is required').refine((val) => !isNaN(Number(val)) && Number(val) > 0, {
     message: 'Amount must be a valid positive number',
   }),
   invoiceDate: z.string().min(1, 'Invoice date is required'),
+  paymentDue: z.string().min(1, 'Payment due date is required'),
   serviceType: z.string().min(1, 'Service category is required'),
   serviceSubCategory: z.string().optional(),
   billingPeriod: z.string().min(1, 'Billing period is required'),
-  paymentDue: z.string().min(1, 'Payment due date is required'),
+  description: z.string().optional(),
   status: z.string().default('pending'),
-  description: z.string().min(1, 'Description is required'),
-  contactPerson: z.string().min(1, 'Contact person is required'),
-  contactEmail: z.string().email('Valid email is required').min(1, 'Contact email is required'),
-  contactPhone: z.string().min(1, 'Contact phone is required'),
 });
 
 type VendorBillingFormData = z.infer<typeof vendorBillingSchema>;
@@ -44,20 +42,18 @@ export default function VendorBillingForm({ vendorBilling, onSuccess }: VendorBi
   const form = useForm<VendorBillingFormData>({
     resolver: zodResolver(vendorBillingSchema),
     defaultValues: vendorBilling ? {
-      vendorName: vendorBilling.vendorName || "",
+      vendorId: vendorBilling.vendorId || "",
       invoiceNumber: vendorBilling.invoiceNumber || "",
       amount: vendorBilling.amount?.toString() || "",
-      invoiceDate: vendorBilling.invoiceDate || new Date().toISOString().split('T')[0],
+      invoiceDate: vendorBilling.invoiceDate ? new Date(vendorBilling.invoiceDate).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
       serviceType: vendorBilling.serviceType || "",
+      serviceSubCategory: vendorBilling.serviceSubCategory || "",
       billingPeriod: vendorBilling.billingPeriod || "",
-      paymentDue: vendorBilling.paymentDue || "",
+      paymentDue: vendorBilling.paymentDue ? new Date(vendorBilling.paymentDue).toISOString().split('T')[0] : "",
       status: vendorBilling.status || "pending",
       description: vendorBilling.description || "",
-      contactPerson: vendorBilling.contactPerson || "",
-      contactEmail: vendorBilling.contactEmail || "",
-      contactPhone: vendorBilling.contactPhone || "",
     } : {
-      vendorName: "",
+      vendorId: "",
       invoiceNumber: "",
       amount: "",
       invoiceDate: new Date().toISOString().split('T')[0],
@@ -67,9 +63,6 @@ export default function VendorBillingForm({ vendorBilling, onSuccess }: VendorBi
       paymentDue: "",
       status: "pending",
       description: "",
-      contactPerson: "TaT Services",
-      contactEmail: "tatifmservices@gmail.com",
-      contactPhone: "9886852952",
     },
   });
 
@@ -77,7 +70,7 @@ export default function VendorBillingForm({ vendorBilling, onSuccess }: VendorBi
     mutationFn: async (data: VendorBillingFormData) => {
       const payload = {
         ...data,
-        amount: parseFloat(data.amount),
+        amount: data.amount,
       };
       
       if (vendorBilling) {
@@ -116,19 +109,43 @@ export default function VendorBillingForm({ vendorBilling, onSuccess }: VendorBi
   // Get all service categories as a flat array
   const serviceTypes = Object.keys(SERVICE_CATEGORIES);
 
+  // Service Partner Options Component
+  function ServicePartnerOptions() {
+    const { data: partners = [] } = useQuery<any[]>({
+      queryKey: ['/api/service-partners'],
+    });
+    
+    return (
+      <>
+        {partners.map((partner: any) => (
+          <SelectItem key={partner.id} value={partner.id}>
+            {partner.companyName}
+          </SelectItem>
+        ))}
+      </>
+    );
+  }
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <FormField
             control={form.control}
-            name="vendorName"
+            name="vendorId"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Vendor Name *</FormLabel>
-                <FormControl>
-                  <Input placeholder="Enter vendor name" {...field} />
-                </FormControl>
+                <FormLabel>Service Partner *</FormLabel>
+                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select service partner" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <ServicePartnerOptions />
+                  </SelectContent>
+                </Select>
                 <FormMessage />
               </FormItem>
             )}
@@ -277,47 +294,6 @@ export default function VendorBillingForm({ vendorBilling, onSuccess }: VendorBi
             )}
           />
 
-          <FormField
-            control={form.control}
-            name="contactPerson"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Contact Person</FormLabel>
-                <FormControl>
-                  <Input placeholder="Enter contact person name" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name="contactEmail"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Contact Email</FormLabel>
-                <FormControl>
-                  <Input type="email" placeholder="Enter contact email" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name="contactPhone"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Contact Phone</FormLabel>
-                <FormControl>
-                  <Input placeholder="Enter contact phone" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
         </div>
 
         <FormField

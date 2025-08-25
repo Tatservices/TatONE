@@ -128,13 +128,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 export default function Dashboard() {
   const [location] = useLocation();
-  const [activeTab, setActiveTab] = useState(() => {
-    // Set active tab based on current URL
-    if (location.includes('/service-tickets') || location.includes('/tickets')) {
-      return 'tickets';
-    }
-    return 'dashboard';
-  });
+  const [activeTab, setActiveTab] = useState('dashboard');
   const [editingRental, setEditingRental] = useState<any>(null);
   const [isDarkMode, setIsDarkMode] = useState(false);
   const { user, logout } = useSimpleAuth();
@@ -166,9 +160,9 @@ export default function Dashboard() {
     }
   }, []);
 
-  // Update active tab when URL changes
+  // Update active tab when URL changes (only if not already on dashboard)
   useEffect(() => {
-    if (location.includes('/service-tickets') || location.includes('/tickets')) {
+    if ((location.includes('/service-tickets') || location.includes('/tickets')) && activeTab === 'dashboard') {
       setActiveTab('tickets');
     }
   }, [location]);
