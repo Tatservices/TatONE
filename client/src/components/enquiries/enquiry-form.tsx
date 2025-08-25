@@ -81,7 +81,6 @@ export default function EnquiryForm() {
       queryClient.invalidateQueries({ queryKey: ["/api/enquiries"] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
       form.reset();
-      setServiceCategories([{ category: "", subCategory: "" }]);
     },
     onError: (error) => {
       toast({
