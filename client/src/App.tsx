@@ -59,52 +59,60 @@ function Router() {
     );
   }
 
-  if (!isAuthenticated) {
-    return <LoginPage />;
-  }
-
   return (
     <>
       <Switch>
-        <Route path="/" component={Dashboard} />
-        <Route path="/admin" component={AdminManagement} />
-        <Route path="/gst-invoice">
-          <ProtectedRoute requirePermission="view_client_billing">
-            <GSTInvoicePage />
-          </ProtectedRoute>
-        </Route>
-        {/* Placeholder routes for navigation */}
-        <Route path="/enquiries">
-          <PlaceholderPage title="Client Enquiries" />
-        </Route>
-        <Route path="/partners">
-          <PlaceholderPage title="Service Partners" />
-        </Route>
-        <Route path="/clients">
-          <PlaceholderPage title="Active Clients" />
-        </Route>
-        <Route path="/billing">
-          <PlaceholderPage title="Client Billing" />
-        </Route>
-        <Route path="/vendor-billing">
-          <PlaceholderPage title="Vendor Billing" />
-        </Route>
-        <Route path="/tickets">
-          <ServiceTicketsManagement />
-        </Route>
+        {/* Public SLA Interface - No authentication required */}
         <Route path="/service-tickets">
           <ServiceTicketsManagement />
         </Route>
-        <Route path="/tatgo">
-          <PlaceholderPage title="TatGo Services" />
-        </Route>
-        <Route path="/analytics">
-          <PlaceholderPage title="Analytics" />
-        </Route>
-        <Route path="/profile">
-          <PlaceholderPage title="Profile" />
-        </Route>
-        <Route component={NotFound} />
+        
+        {/* Protected routes requiring authentication */}
+        {!isAuthenticated ? (
+          <>
+            <Route path="/" component={LoginPage} />
+            <Route component={LoginPage} />
+          </>
+        ) : (
+          <>
+            <Route path="/" component={Dashboard} />
+            <Route path="/admin" component={AdminManagement} />
+            <Route path="/gst-invoice">
+              <ProtectedRoute requirePermission="view_client_billing">
+                <GSTInvoicePage />
+              </ProtectedRoute>
+            </Route>
+            {/* Placeholder routes for navigation */}
+            <Route path="/enquiries">
+              <PlaceholderPage title="Client Enquiries" />
+            </Route>
+            <Route path="/partners">
+              <PlaceholderPage title="Service Partners" />
+            </Route>
+            <Route path="/clients">
+              <PlaceholderPage title="Active Clients" />
+            </Route>
+            <Route path="/billing">
+              <PlaceholderPage title="Client Billing" />
+            </Route>
+            <Route path="/vendor-billing">
+              <PlaceholderPage title="Vendor Billing" />
+            </Route>
+            <Route path="/tickets">
+              <ServiceTicketsManagement />
+            </Route>
+            <Route path="/tatgo">
+              <PlaceholderPage title="TatGo Services" />
+            </Route>
+            <Route path="/analytics">
+              <PlaceholderPage title="Analytics" />
+            </Route>
+            <Route path="/profile">
+              <PlaceholderPage title="Profile" />
+            </Route>
+            <Route component={NotFound} />
+          </>
+        )}
       </Switch>
       
       <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} />
