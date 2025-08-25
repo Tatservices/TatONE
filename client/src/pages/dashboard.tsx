@@ -706,9 +706,15 @@ export default function Dashboard() {
         <div className="p-4 border-b border-blue-600/50">
           <div className="flex justify-center">
             <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center p-1">
-              <div className="w-14 h-14 rounded-full bg-gradient-to-br from-blue-600 to-red-500 flex items-center justify-center">
-                <span className="text-white font-black text-lg tracking-wider">TAT</span>
-              </div>
+              <img 
+                src="/tat-logo.jpg" 
+                alt="TAT Logo" 
+                className="w-14 h-14 object-contain rounded-full"
+                onError={(e) => {
+                  console.log('Logo load failed');
+                  e.currentTarget.style.display = 'none';
+                }}
+              />
             </div>
           </div>
         </div>
