@@ -38,6 +38,7 @@ const enquirySchema = z.object({
   expectedBudget: z.string().optional(),
   requirements: z.string().optional(),
   status: z.string().optional(),
+  followUpDate: z.string().optional(),
   serviceCategories: z.array(z.object({
     category: z.string().min(1, 'Service category is required'),
     subCategory: z.string().min(1, 'Sub category is required'),
@@ -97,11 +98,18 @@ export default function SimpleEnquiryForm({ enquiry, onSuccess }: SimpleEnquiryF
 
   const createEnquiryMutation = useMutation({
     mutationFn: async (data: EnquiryFormData) => {
+      // Transform data to ensure proper date handling
+      const transformedData = {
+        ...data,
+        date: data.date ? new Date(data.date) : new Date(),
+        followUpDate: data.followUpDate ? new Date(data.followUpDate) : undefined,
+      };
+      
       if (enquiry) {
-        const response = await apiRequest("PUT", `/api/enquiries/${enquiry.id}`, data);
+        const response = await apiRequest("PUT", `/api/enquiries/${enquiry.id}`, transformedData);
         return response.json();
       } else {
-        const response = await apiRequest("POST", "/api/enquiries", data);
+        const response = await apiRequest("POST", "/api/enquiries", transformedData);
         return response.json();
       }
     },

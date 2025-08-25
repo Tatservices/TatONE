@@ -176,11 +176,22 @@ export function registerRoutes(app: express.Application) {
   app.put("/api/enquiries/:id", async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
-      const enquiry = await storage.updateEnquiry(id, req.body);
+      
+      // Import schema for validation
+      const { insertEnquirySchema } = await import("../shared/schema");
+      
+      // Validate and transform the data
+      const validatedData = insertEnquirySchema.parse(req.body);
+      
+      const enquiry = await storage.updateEnquiry(id, validatedData);
       res.json(enquiry);
     } catch (error) {
       console.error("Update enquiry error:", error);
-      res.status(500).json({ message: "Internal server error" });
+      if (error instanceof Error && error.name === 'ZodError') {
+        res.status(400).json({ message: "Validation error", details: error.message });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
     }
   });
 

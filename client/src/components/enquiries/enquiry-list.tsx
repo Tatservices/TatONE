@@ -193,6 +193,18 @@ export default function EnquiryList() {
                       size="sm"
                       variant="outline"
                       className="text-xs px-3 py-1"
+                      onClick={() => {
+                        setSelectedEnquiry({...enquiry, status: "follow_up"});
+                        setIsEditDialogOpen(true);
+                      }}
+                      disabled={enquiry.status === "converted"}
+                    >
+                      Follow Up
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="text-xs px-3 py-1"
                       onClick={() => convertToClientMutation.mutate(enquiry)}
                       disabled={convertToClientMutation.isPending || enquiry.status === "converted"}
                     >
