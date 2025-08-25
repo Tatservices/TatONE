@@ -23,7 +23,7 @@ const vendorBillingSchema = z.object({
   billingPeriod: z.string().min(1, 'Billing period is required'),
   paymentDue: z.string().min(1, 'Payment due date is required'),
   status: z.string().default('pending'),
-  description: z.string().optional(),
+  description: z.string().min(1, 'Description is required'),
   contactPerson: z.string().min(1, 'Contact person is required'),
   contactEmail: z.string().email('Valid email is required').min(1, 'Contact email is required'),
   contactPhone: z.string().min(1, 'Contact phone is required'),

@@ -130,13 +130,17 @@ export default function ServiceTicketsSLA() {
       return response.json();
     },
     onSuccess: () => {
+      // Invalidate all related queries to force refresh
       queryClient.invalidateQueries({ queryKey: ['/api/service-tickets'] });
+      queryClient.refetchQueries({ queryKey: ['/api/service-tickets'] });
       toast({
         title: "Success",
         description: "Service ticket created successfully!",
       });
       form.reset();
       setShowForm(false);
+      // Force a page refresh of the data table component
+      window.dispatchEvent(new CustomEvent('refreshServiceTickets'));
     },
     onError: (error: any) => {
       toast({
@@ -391,9 +395,20 @@ export default function ServiceTicketsSLA() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Service Category *</FormLabel>
-                          <FormControl>
-                            <Input placeholder="Enter service category" {...field} />
-                          </FormControl>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select service category" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="Facility Management">Facility Management</SelectItem>
+                              <SelectItem value="Security & Safety Services">Security & Safety Services</SelectItem>
+                              <SelectItem value="Cleaning & Housekeeping Services">Cleaning & Housekeeping Services</SelectItem>
+                              <SelectItem value="Corporate Transportation Services">Corporate Transportation Services</SelectItem>
+                              <SelectItem value="Other Services">Other Services</SelectItem>
+                            </SelectContent>
+                          </Select>
                           <FormMessage />
                         </FormItem>
                       )}
@@ -404,9 +419,30 @@ export default function ServiceTicketsSLA() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Service Sub-Category *</FormLabel>
-                          <FormControl>
-                            <Input placeholder="Enter service sub-category" {...field} />
-                          </FormControl>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select service sub-category" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="HVAC Maintenance">HVAC Maintenance</SelectItem>
+                              <SelectItem value="Electrical Services">Electrical Services</SelectItem>
+                              <SelectItem value="Plumbing Services">Plumbing Services</SelectItem>
+                              <SelectItem value="Security Guard Services">Security Guard Services</SelectItem>
+                              <SelectItem value="CCTV Surveillance">CCTV Surveillance</SelectItem>
+                              <SelectItem value="Access Control">Access Control</SelectItem>
+                              <SelectItem value="Office Cleaning">Office Cleaning</SelectItem>
+                              <SelectItem value="Deep Cleaning">Deep Cleaning</SelectItem>
+                              <SelectItem value="Housekeeping">Housekeeping</SelectItem>
+                              <SelectItem value="Car Rental & Airport Transfer Services">Car Rental & Airport Transfer Services</SelectItem>
+                              <SelectItem value="Employee Transportation">Employee Transportation</SelectItem>
+                              <SelectItem value="Guest Transportation">Guest Transportation</SelectItem>
+                              <SelectItem value="Visitor Management">Visitor Management</SelectItem>
+                              <SelectItem value="Pest Control">Pest Control</SelectItem>
+                              <SelectItem value="Landscaping">Landscaping</SelectItem>
+                            </SelectContent>
+                          </Select>
                           <FormMessage />
                         </FormItem>
                       )}
