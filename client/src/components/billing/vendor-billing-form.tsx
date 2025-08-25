@@ -15,12 +15,9 @@ import { SERVICE_CATEGORIES } from '@/types';
 const vendorBillingSchema = z.object({
   vendorName: z.string().min(1, 'Vendor name is required'),
   invoiceNumber: z.string().min(1, 'Invoice number is required'),
-  amount: z.union([
-    z.string().min(1, 'Amount is required').refine((val) => !isNaN(Number(val)), {
-      message: 'Amount must be a valid number',
-    }),
-    z.number().positive('Amount must be positive')
-  ]),
+  amount: z.string().min(1, 'Amount is required').refine((val) => !isNaN(Number(val)) && Number(val) > 0, {
+    message: 'Amount must be a valid positive number',
+  }),
   invoiceDate: z.string().min(1, 'Invoice date is required'),
   serviceType: z.string().min(1, 'Service category is required'),
   serviceSubCategory: z.string().optional(),
@@ -195,7 +192,7 @@ export default function VendorBillingForm({ vendorBilling, onSuccess }: VendorBi
             name="serviceSubCategory"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Service Sub-Category *</FormLabel>
+                <FormLabel>Service Sub-Category</FormLabel>
                 <Select onValueChange={field.onChange} defaultValue={field.value}>
                   <FormControl>
                     <SelectTrigger>

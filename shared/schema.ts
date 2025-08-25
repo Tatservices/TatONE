@@ -275,6 +275,13 @@ export const insertVendorBillingSchema = createInsertSchema(vendorBilling).omit(
   id: true,
   createdAt: true,
   updatedAt: true,
+}).extend({
+  invoiceDate: z.union([z.date(), z.string()]).transform((val) => 
+    typeof val === 'string' ? new Date(val) : val
+  ),
+  paymentDue: z.union([z.date(), z.string()]).transform((val) => 
+    typeof val === 'string' ? new Date(val) : val
+  ),
 });
 
 export const insertClientRateSchema = createInsertSchema(clientRates).omit({
