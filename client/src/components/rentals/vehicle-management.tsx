@@ -11,8 +11,10 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useToast } from "@/hooks/use-toast";
-import { Car, Plus, Edit, Trash2, Search, Fuel, Calendar, AlertTriangle, Download, Upload, Flag } from "lucide-react";
+import { Car, Plus, Edit, Trash2, Search, Fuel, Calendar, AlertTriangle, Download, Upload, Flag, FileDown, FileUp } from "lucide-react";
 import { VEHICLE_TYPES } from "@/types";
+import { ExpiryBadge, getVehicleExpiredFlags, getExpiryStatus } from "./expiry-badge";
+import { CSVImportExport } from "./csv-import-export";
 
 const vehicleSchema = z.object({
   registrationNumber: z.string().min(1, "Registration number is required"),
@@ -59,7 +61,7 @@ export default function VehicleManagement() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingVehicle, setEditingVehicle] = useState<Vehicle | null>(null);
-  const [showExpiredFilter, setShowExpiredFilter] = useState(false);
+  const [complianceFilter, setComplianceFilter] = useState<"all" | "expiring" | "expired" | "compliant">("all");
   const { toast } = useToast();
 
   const form = useForm<VehicleFormData>({
@@ -141,18 +143,33 @@ export default function VehicleManagement() {
                          vehicle.model.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          vehicle.ownerName.toLowerCase().includes(searchQuery.toLowerCase());
     
-    if (showExpiredFilter) {
-      // Show only vehicles with expired documents
-      const hasExpiredDocs = isExpired(vehicle.rcExpiryDate) ||
-                           isExpired(vehicle.fitnessExpiryDate) ||
-                           isExpired(vehicle.permitExpiryDate) ||
-                           isExpired(vehicle.insuranceExpiryDate) ||
-                           isExpired(vehicle.pucExpiryDate) ||
-                           isExpired(vehicle.roadTaxExpiryDate);
-      return matchesSearch && hasExpiredDocs;
-    }
+    if (!matchesSearch) return false;
     
-    return matchesSearch;
+    if (complianceFilter === "all") return true;
+    
+    const expiredFlags = getVehicleExpiredFlags(vehicle);
+    const hasExpired = expiredFlags.length > 0;
+    
+    // Check for expiring soon (within 30 days)
+    const hasExpiring = [
+      vehicle.rcExpiryDate,
+      vehicle.fitnessExpiryDate,
+      vehicle.permitExpiryDate,
+      vehicle.insuranceExpiryDate,
+      vehicle.pucExpiryDate,
+      vehicle.roadTaxExpiryDate
+    ].some(date => getExpiryStatus(date) === "expiring");
+    
+    switch (complianceFilter) {
+      case "expired":
+        return hasExpired;
+      case "expiring":
+        return hasExpiring && !hasExpired;
+      case "compliant":
+        return !hasExpired && !hasExpiring;
+      default:
+        return true;
+    }
   });
 
   const handleEdit = (vehicle: Vehicle) => {
@@ -225,69 +242,25 @@ export default function VehicleManagement() {
     }
   };
 
-  const getExpiredDocuments = (vehicle: Vehicle) => {
-    const expiredDocs = [];
-    if (isExpired(vehicle.rcExpiryDate)) expiredDocs.push("RC");
-    if (isExpired(vehicle.fitnessExpiryDate)) expiredDocs.push("Fitness");
-    if (isExpired(vehicle.permitExpiryDate)) expiredDocs.push("Permit");
-    if (isExpired(vehicle.insuranceExpiryDate)) expiredDocs.push("Insurance");
-    if (isExpired(vehicle.pucExpiryDate)) expiredDocs.push("PUC");
-    if (isExpired(vehicle.roadTaxExpiryDate)) expiredDocs.push("Road Tax");
-    return expiredDocs;
-  };
-
-  const getExpiringSoonDocuments = (vehicle: Vehicle) => {
-    const expiringSoonDocs = [];
-    if (isExpiringSoon(vehicle.rcExpiryDate)) expiringSoonDocs.push("RC");
-    if (isExpiringSoon(vehicle.fitnessExpiryDate)) expiringSoonDocs.push("Fitness");
-    if (isExpiringSoon(vehicle.permitExpiryDate)) expiringSoonDocs.push("Permit");
-    if (isExpiringSoon(vehicle.insuranceExpiryDate)) expiringSoonDocs.push("Insurance");
-    if (isExpiringSoon(vehicle.pucExpiryDate)) expiringSoonDocs.push("PUC");
-    if (isExpiringSoon(vehicle.roadTaxExpiryDate)) expiringSoonDocs.push("Road Tax");
-    return expiringSoonDocs;
-  };
-
-  const handleImport = () => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = '.xlsx,.xls,.csv';
-    input.onchange = (e: any) => {
-      const file = e.target.files[0];
-      if (file) {
-        toast({
-          title: "Import Started",
-          description: `Processing ${file.name}...`,
-        });
-      }
-    };
-    input.click();
-  };
-
-  const handleExport = () => {
-    const csvData = vehicles.map(vehicle => ({
-      'Registration Number': vehicle.registrationNumber,
-      'Owner Name': vehicle.ownerName,
-      'Owner Contact Number': vehicle.ownerContactNumber,
-      'Vehicle Class': vehicle.vehicleClass,
-      'Fuel Type': vehicle.fuelType,
-      'Make': vehicle.make,
-      'Model': vehicle.model,
-      'Date of Induction (DOI)': vehicle.dateOfInduction,
-      'RC Expiry': vehicle.rcExpiryDate,
-      'Fitness Expiry': vehicle.fitnessExpiryDate,
-      'Permit Expiry': vehicle.permitExpiryDate,
-      'Insurance Expiry': vehicle.insuranceExpiryDate,
-      'PUC Expiry': vehicle.pucExpiryDate,
-      'Road Tax Expiry': vehicle.roadTaxExpiryDate,
-      'Status': vehicle.status,
-      'Total KMs': vehicle.totalKms
-    }));
+  // Get compliance statistics
+  const getComplianceStats = () => {
+    const expired = vehicles.filter(v => getVehicleExpiredFlags(v).length > 0).length;
+    const expiring = vehicles.filter(v => {
+      const hasExpired = getVehicleExpiredFlags(v).length > 0;
+      const hasExpiring = [
+        v.rcExpiryDate, v.fitnessExpiryDate, v.permitExpiryDate,
+        v.insuranceExpiryDate, v.pucExpiryDate, v.roadTaxExpiryDate
+      ].some(date => getExpiryStatus(date) === "expiring");
+      return hasExpiring && !hasExpired;
+    }).length;
+    const compliant = vehicles.length - expired - expiring;
     
-    toast({
-      title: "Export Completed",
-      description: `Exported ${csvData.length} vehicle records`,
-    });
+    return { expired, expiring, compliant, total: vehicles.length };
   };
+
+  const stats = getComplianceStats();
+
+
 
   return (
     <div className="space-y-6">
@@ -301,14 +274,22 @@ export default function VehicleManagement() {
           <p className="text-gray-600 mt-1">Manage fleet vehicles, documents, and compliance</p>
         </div>
         <div className="flex gap-3">
-          <Button onClick={handleImport} variant="outline" size="sm">
-            <Upload className="h-4 w-4 mr-2" />
-            Import
-          </Button>
-          <Button onClick={handleExport} variant="outline" size="sm">
-            <Download className="h-4 w-4 mr-2" />
-            Export
-          </Button>
+          <CSVImportExport 
+            data={vehicles}
+            onImport={(importedData) => {
+              // Add imported vehicles to the list with proper typing
+              const newVehicles = importedData.map(v => ({
+                ...v,
+                id: Date.now().toString() + Math.random().toString(36),
+                status: (v.status === "available" || v.status === "in_use" || 
+                        v.status === "maintenance" || v.status === "suspended") 
+                        ? v.status as "available" | "in_use" | "maintenance" | "suspended"
+                        : "available" as const
+              }));
+              setVehicles([...vehicles, ...newVehicles]);
+            }}
+            entityType="vehicles"
+          />
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
               <Button onClick={handleAddNew} className="bg-blue-600 hover:bg-blue-700">
@@ -626,12 +607,36 @@ export default function VehicleManagement() {
             </div>
             <div className="flex gap-2">
               <Button
-                variant={showExpiredFilter ? "default" : "outline"}
-                onClick={() => setShowExpiredFilter(!showExpiredFilter)}
-                className="flex items-center gap-2"
+                variant={complianceFilter === "all" ? "default" : "outline"}
+                onClick={() => setComplianceFilter("all")}
+                size="sm"
               >
-                <Flag className="h-4 w-4" />
-                Expired Documents ({vehicles.filter(v => getExpiredDocuments(v).length > 0).length})
+                All ({stats.total})
+              </Button>
+              <Button
+                variant={complianceFilter === "expiring" ? "default" : "outline"}
+                onClick={() => setComplianceFilter("expiring")}
+                size="sm"
+                className="text-amber-700"
+              >
+                Expiring &lt;30d ({stats.expiring})
+              </Button>
+              <Button
+                variant={complianceFilter === "expired" ? "destructive" : "outline"}
+                onClick={() => setComplianceFilter("expired")}
+                size="sm"
+                className={complianceFilter !== "expired" ? "border-red-200 text-red-600 hover:bg-red-50" : ""}
+              >
+                <Flag className="h-4 w-4 mr-1" />
+                Expired ({stats.expired})
+              </Button>
+              <Button
+                variant={complianceFilter === "compliant" ? "default" : "outline"}
+                onClick={() => setComplianceFilter("compliant")}
+                size="sm"
+                className="text-green-700"
+              >
+                Compliant ({stats.compliant})
               </Button>
             </div>
           </div>
@@ -655,13 +660,14 @@ export default function VehicleManagement() {
             </TableHeader>
             <TableBody>
               {filteredVehicles.map((vehicle) => {
-                const expiredDocs = getExpiredDocuments(vehicle);
-                const expiringSoonDocs = getExpiringSoonDocuments(vehicle);
+                const expiredFlags = getVehicleExpiredFlags(vehicle);
+                const hasExpiredDocs = expiredFlags.length > 0;
                 
                 return (
                   <TableRow key={vehicle.id}>
                     <TableCell className="font-medium">
                       <div className="flex items-center gap-2">
+                        {hasExpiredDocs && <div className="w-2 h-2 bg-red-500 rounded-full" />}
                         <Car className="h-4 w-4 text-gray-400" />
                         {vehicle.registrationNumber}
                       </div>
@@ -690,29 +696,18 @@ export default function VehicleManagement() {
                     </TableCell>
                     <TableCell>
                       <div className="space-y-1">
-                        {expiredDocs.length > 0 && (
-                          <div className="flex flex-wrap gap-1">
-                            {expiredDocs.map((doc) => (
-                              <Badge key={doc} variant="destructive" className="text-xs">
-                                <AlertTriangle className="h-3 w-3 mr-1" />
-                                {doc} Expired
-                              </Badge>
-                            ))}
-                          </div>
-                        )}
-                        {expiringSoonDocs.length > 0 && (
-                          <div className="flex flex-wrap gap-1">
-                            {expiringSoonDocs.map((doc) => (
-                              <Badge key={doc} variant="outline" className="text-xs border-yellow-300 text-yellow-700 bg-yellow-50">
-                                <Calendar className="h-3 w-3 mr-1" />
-                                {doc} Expiring
-                              </Badge>
-                            ))}
-                          </div>
-                        )}
-                        {expiredDocs.length === 0 && expiringSoonDocs.length === 0 && (
-                          <Badge variant="outline" className="text-xs border-green-300 text-green-700 bg-green-50">
-                            All Valid
+                        <div className="flex flex-wrap gap-1">
+                          <ExpiryBadge date={vehicle.roadTaxExpiryDate} label="Road Tax" />
+                          <ExpiryBadge date={vehicle.insuranceExpiryDate} label="Insurance" />
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                          <ExpiryBadge date={vehicle.fitnessExpiryDate} label="Fitness" />
+                          <ExpiryBadge date={vehicle.permitExpiryDate} label="Permit" />
+                        </div>
+                        {expiredFlags.length > 0 && (
+                          <Badge variant="destructive" className="text-xs">
+                            <AlertTriangle className="h-3 w-3 mr-1" />
+                            {expiredFlags.length} Expired
                           </Badge>
                         )}
                       </div>

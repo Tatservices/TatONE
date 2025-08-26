@@ -16,6 +16,7 @@ import { Edit, Trash2, MessageCircle, Car, User, Phone, MapPin, Calendar, Eye, D
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { AssignBookingModal } from "./assign-booking-modal";
 
 interface RentalListProps {
   onEdit?: (rental: CarRental) => void;
@@ -348,7 +349,6 @@ Notes: ${(rental as any).notes || 'None'}
   const handleAssignDriver = (rental: CarRental) => {
     setAssigningRental(rental);
     setIsAssignDialogOpen(true);
-    assignForm.reset();
   };
 
   const onAssignSubmit = (data: AssignDriverFormData) => {
@@ -589,10 +589,10 @@ Notes: ${(rental as any).notes || 'None'}
                             size="sm" 
                             variant="outline"
                             className="p-1 h-7 w-7"
-                            title="Assign Driver"
+                            title="Assign Driver & Vehicle"
                             onClick={() => handleAssignDriver(rental)}
                           >
-                            <User className="h-3 w-3" />
+                            <UserCheck className="h-3 w-3" />
                           </Button>
                           <Button 
                             size="sm" 
