@@ -154,7 +154,7 @@ export default function SimpleEnquiryForm({ enquiry, onSuccess }: SimpleEnquiryF
   };
 
   const removeServiceRow = (index: number) => {
-    const newRows = serviceRows.filter((_: any, i: number) => i !== index);
+    const newRows = serviceRows.filter((_, i: number) => i !== index);
     setServiceRows(newRows);
     form.setValue('serviceCategories', newRows);
   };
@@ -305,7 +305,7 @@ export default function SimpleEnquiryForm({ enquiry, onSuccess }: SimpleEnquiryF
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>State</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value || ""}>
                           <FormControl>
                             <SelectTrigger>
                               <SelectValue placeholder="Select state" />
@@ -410,7 +410,7 @@ export default function SimpleEnquiryForm({ enquiry, onSuccess }: SimpleEnquiryF
                     </Button>
                   </div>
                 ))}
-                {(form.formState.errors.serviceCategories || serviceRows.filter(row => row.category && row.subCategory).length === 0) && (
+                {(form.formState.errors.serviceCategories || serviceRows.filter((row: any) => row.category && row.subCategory).length === 0) && (
                   <p className="text-sm text-red-500">
                     At least one complete service category is required. Please select both category and sub-category.
                   </p>
@@ -462,7 +462,7 @@ export default function SimpleEnquiryForm({ enquiry, onSuccess }: SimpleEnquiryF
                 <Button
                   type="submit"
                   className="bg-green-700 hover:bg-green-800"
-                  disabled={createEnquiryMutation.isPending || serviceRows.filter(row => row.category && row.subCategory).length === 0}
+                  disabled={createEnquiryMutation.isPending || serviceRows.filter((row: any) => row.category && row.subCategory).length === 0}
                 >
                   {createEnquiryMutation.isPending ? 
                     (enquiry ? "Updating..." : "Creating...") : 
