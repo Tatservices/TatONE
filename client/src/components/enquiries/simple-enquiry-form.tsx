@@ -100,19 +100,28 @@ export default function SimpleEnquiryForm({ enquiry, onSuccess }: SimpleEnquiryF
 
   const createEnquiryMutation = useMutation({
     mutationFn: async (data: EnquiryFormData) => {
-      // Transform data to ensure proper date handling
-      const transformedData = {
-        ...data,
-        date: data.date ? new Date(data.date) : new Date(),
-        followUpDate: data.followUpDate ? new Date(data.followUpDate) : undefined,
-      };
-      
-      if (enquiry) {
-        const response = await apiRequest("PUT", `/api/enquiries/${enquiry.id}`, transformedData);
-        return response.json();
-      } else {
-        const response = await apiRequest("POST", "/api/enquiries", transformedData);
-        return response.json();
+      try {
+        console.log("Processing enquiry submission...", data);
+        
+        // Transform data to ensure proper date handling
+        const transformedData = {
+          ...data,
+          date: data.date ? new Date(data.date) : new Date(),
+          followUpDate: data.followUpDate ? new Date(data.followUpDate) : undefined,
+        };
+        
+        console.log("Transformed data:", transformedData);
+        
+        if (enquiry) {
+          const response = await apiRequest("PUT", `/api/enquiries/${enquiry.id}`, transformedData);
+          return response.json();
+        } else {
+          const response = await apiRequest("POST", "/api/enquiries", transformedData);
+          return response.json();
+        }
+      } catch (error) {
+        console.error("Enquiry submission error:", error);
+        throw error;
       }
     },
     onSuccess: () => {
@@ -161,7 +170,24 @@ export default function SimpleEnquiryForm({ enquiry, onSuccess }: SimpleEnquiryF
   };
 
   const onSubmit = (data: EnquiryFormData) => {
-    createEnquiryMutation.mutate(data);
+    // Sync service rows with form data before submission
+    const finalData = {
+      ...data,
+      serviceCategories: serviceRows.filter(row => row.category && row.subCategory)
+    };
+    
+    // Validate that we have at least one complete service category
+    if (finalData.serviceCategories.length === 0) {
+      toast({
+        title: "Validation Error",
+        description: "Please complete at least one service category",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    console.log("Submitting enquiry data:", finalData);
+    createEnquiryMutation.mutate(finalData);
   };
 
   return (
@@ -384,8 +410,10 @@ export default function SimpleEnquiryForm({ enquiry, onSuccess }: SimpleEnquiryF
                     </Button>
                   </div>
                 ))}
-                {form.formState.errors.serviceCategories && (
-                  <p className="text-sm text-red-500">At least one complete service category is required</p>
+                {(form.formState.errors.serviceCategories || serviceRows.filter(row => row.category && row.subCategory).length === 0) && (
+                  <p className="text-sm text-red-500">
+                    At least one complete service category is required. Please select both category and sub-category.
+                  </p>
                 )}
               </div>
 
@@ -434,9 +462,12 @@ export default function SimpleEnquiryForm({ enquiry, onSuccess }: SimpleEnquiryF
                 <Button
                   type="submit"
                   className="bg-green-700 hover:bg-green-800"
-                  disabled={createEnquiryMutation.isPending}
+                  disabled={createEnquiryMutation.isPending || serviceRows.filter(row => row.category && row.subCategory).length === 0}
                 >
-                  {createEnquiryMutation.isPending ? "Creating..." : "Create Enquiry"}
+                  {createEnquiryMutation.isPending ? 
+                    (enquiry ? "Updating..." : "Creating...") : 
+                    (enquiry ? "Update Enquiry" : "Create Enquiry")
+                  }
                 </Button>
               </div>
             </form>
