@@ -80,7 +80,11 @@ function Router() {
             <ServiceTicketsManagement />
           </ProtectedRoute>
         </Route>
-        <Route path="/admin" component={AdminManagement} />
+        <Route path="/admin">
+          <ProtectedRoute requirePermission="system_admin">
+            <AdminManagement />
+          </ProtectedRoute>
+        </Route>
         <Route path="/gst-invoice">
           <ProtectedRoute requirePermission="view_client_billing">
             <GSTInvoicePage />

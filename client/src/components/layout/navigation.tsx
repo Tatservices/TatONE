@@ -13,6 +13,7 @@ import {
   Brain
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
+import { useIsAdmin } from "@/lib/admin-utils";
 
 interface NavigationProps {
   // Remove props that are no longer needed
@@ -54,6 +55,7 @@ function NavLink({ to, children, className = "", activeClassName = "" }: NavLink
 
 export default function Navigation(props: NavigationProps) {
   const [location] = useLocation();
+  const isAdmin = useIsAdmin();
   
   return (
     <nav className="bg-gradient-to-b from-blue-900 via-blue-800 to-blue-700 border-b border-blue-800 shadow-lg">
@@ -82,18 +84,20 @@ export default function Navigation(props: NavigationProps) {
             );
           })}
           
-          {/* Admin Link */}
-          <NavLink
-            to="/admin"
-            className="flex items-center px-4 py-3 rounded-lg text-sm font-medium text-blue-100 hover:text-white hover:bg-white/10 transition-all duration-200 whitespace-nowrap cursor-pointer"
-            activeClassName="bg-white/20 text-white shadow-lg backdrop-blur-sm"
-          >
-            <Shield className={cn(
-              "h-4 w-4 mr-2",
-              location === "/admin" ? "text-white" : "text-blue-200"
-            )} />
-            <span>Admin</span>
-          </NavLink>
+          {/* Admin Link - Only show for admin users */}
+          {isAdmin && (
+            <NavLink
+              to="/admin"
+              className="flex items-center px-4 py-3 rounded-lg text-sm font-medium text-blue-100 hover:text-white hover:bg-white/10 transition-all duration-200 whitespace-nowrap cursor-pointer"
+              activeClassName="bg-white/20 text-white shadow-lg backdrop-blur-sm"
+            >
+              <Shield className={cn(
+                "h-4 w-4 mr-2",
+                location === "/admin" ? "text-white" : "text-blue-200"
+              )} />
+              <span>Admin</span>
+            </NavLink>
+          )}
         </div>
       </div>
     </nav>
