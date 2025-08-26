@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -31,6 +32,33 @@ export default function CarRentalsManagement({ activeTab = "bookings" }: CarRent
   const [currentTab, setCurrentTab] = useState(activeTab);
   const [showNewBookingForm, setShowNewBookingForm] = useState(false);
   const [showWorkflowView, setShowWorkflowView] = useState(true);
+  const [location, setLocation] = useLocation();
+
+  // Handle URL decoding and tab parameter extraction
+  useEffect(() => {
+    // Clean up malformed URLs
+    if (window.location.href.includes('%3F')) {
+      const cleanUrl = window.location.href.replace(/%3F/g, '?').replace(/%3D/g, '=');
+      const urlObj = new URL(cleanUrl);
+      const tab = urlObj.searchParams.get('tab');
+      
+      if (tab) {
+        setCurrentTab(tab);
+        // Clean the URL without the encoded characters
+        const newUrl = window.location.pathname + '?tab=' + tab;
+        window.history.replaceState(null, '', newUrl);
+      } else {
+        window.history.replaceState(null, '', window.location.pathname);
+      }
+    } else {
+      // Normal URL parameter handling
+      const urlParams = new URLSearchParams(window.location.search);
+      const tab = urlParams.get('tab');
+      if (tab) {
+        setCurrentTab(tab);
+      }
+    }
+  }, [location]);
 
   // Real-time data queries
   const { data: bookings = [] } = useQuery<CarRental[]>({
@@ -153,7 +181,14 @@ export default function CarRentalsManagement({ activeTab = "bookings" }: CarRent
       {/* Main Content Tabs */}
       <Card className="shadow-lg border-0">
         <CardContent className="p-0">
-          <Tabs value={currentTab} onValueChange={setCurrentTab} className="w-full">
+          <Tabs value={currentTab} onValueChange={(tab) => {
+            setCurrentTab(tab);
+            // Update URL with clean tab parameter
+            const newUrl = tab === "bookings" ? 
+              window.location.pathname : 
+              window.location.pathname + '?tab=' + tab;
+            window.history.replaceState(null, '', newUrl);
+          }} className="w-full">
             <div className="border-b border-gray-200 bg-gray-50">
               <TabsList className="grid w-full grid-cols-6 bg-transparent h-auto p-0">
                 <TabsTrigger 
