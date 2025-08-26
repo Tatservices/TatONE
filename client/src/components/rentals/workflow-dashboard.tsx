@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Car, Clock, CheckCircle, AlertCircle, User, MapPin, Phone, Star, Edit, Eye, RotateCcw, Receipt, Copy, MessageSquare } from "lucide-react";
@@ -140,148 +141,250 @@ function BookingTableRow({ booking, onUpdate }: { booking: CarRental; onUpdate: 
   const getActionButtons = () => {
     const buttons = [];
     
-    // Always available buttons
+    // Always available buttons (icon-only)
     buttons.push(
-      <Button key="view" size="sm" variant="outline">
-        <Eye className="w-3 h-3 mr-1" />View
-      </Button>,
-      <Button key="edit" size="sm" variant="outline">
-        <Edit className="w-3 h-3 mr-1" />Edit
-      </Button>,
-      <Button 
-        key="copy-customer" 
-        size="sm" 
-        variant="outline"
-        onClick={() => {
-          const message = generateCustomerMessage(booking);
-          copyMessageToClipboard(message, "Customer", toast);
-        }}
-      >
-        <MessageSquare className="w-3 h-3 mr-1" />Customer Msg
-      </Button>,
-      <Button 
-        key="copy-driver" 
-        size="sm" 
-        variant="outline"
-        onClick={() => {
-          const message = generateDriverMessage(booking);
-          copyMessageToClipboard(message, "Driver", toast);
-        }}
-      >
-        <Copy className="w-3 h-3 mr-1" />Driver Msg
-      </Button>
+      <TooltipProvider key="view-tooltip">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button size="sm" variant="outline">
+                  <Eye className="w-4 h-4" />
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-2xl">
+                <DialogHeader>
+                  <DialogTitle>Booking Details - {booking.bookingId}</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div><strong>Customer:</strong> {booking.customerName}</div>
+                    <div><strong>Company:</strong> {booking.companyName}</div>
+                    <div><strong>Phone:</strong> {booking.customerPhone}</div>
+                    <div><strong>Email:</strong> {booking.customerEmail || 'N/A'}</div>
+                    <div><strong>Date & Time:</strong> {booking.dateTime}</div>
+                    <div><strong>Vehicle Type:</strong> {booking.vehicleType}</div>
+                    <div className="col-span-2"><strong>Route:</strong> {booking.pickupLocation} → {booking.dropLocation}</div>
+                    {booking.driverName && <div className="col-span-2"><strong>Driver:</strong> {booking.driverName} ({booking.driverMobile})</div>}
+                    {booking.vehicleRegNo && <div><strong>Vehicle:</strong> {booking.vehicleRegNo}</div>}
+                    {booking.specialRequirements && <div className="col-span-2"><strong>Special Requirements:</strong> {booking.specialRequirements}</div>}
+                  </div>
+                </div>
+              </DialogContent>
+            </Dialog>
+          </TooltipTrigger>
+          <TooltipContent><p>View Details</p></TooltipContent>
+        </Tooltip>
+      </TooltipProvider>,
+      <TooltipProvider key="edit-tooltip">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button size="sm" variant="outline" onClick={() => alert('Edit functionality coming soon!')}>
+              <Edit className="w-4 h-4" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent><p>Edit Booking</p></TooltipContent>
+        </Tooltip>
+      </TooltipProvider>,
+      <TooltipProvider key="customer-msg-tooltip">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button 
+              size="sm" 
+              variant="outline"
+              onClick={() => {
+                const message = generateCustomerMessage(booking);
+                copyMessageToClipboard(message, "Customer", toast);
+              }}
+            >
+              <MessageSquare className="w-4 h-4" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent><p>Copy Customer Message</p></TooltipContent>
+        </Tooltip>
+      </TooltipProvider>,
+      <TooltipProvider key="driver-msg-tooltip">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button 
+              size="sm" 
+              variant="outline"
+              onClick={() => {
+                const message = generateDriverMessage(booking);
+                copyMessageToClipboard(message, "Driver", toast);
+              }}
+            >
+              <Copy className="w-4 h-4" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent><p>Copy Driver Message</p></TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
     );
 
     // Status-specific buttons
     if (booking.status === "pending") {
       buttons.push(
-        <Dialog key="vendor">
-          <DialogTrigger asChild>
-            <Button size="sm" className="bg-blue-600 hover:bg-blue-700">
-              Assign Vendor
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Assign Vendor</DialogTitle>
-              <DialogDescription>Select a vendor to handle booking {booking.bookingId}</DialogDescription>
-            </DialogHeader>
-            <VendorAssignmentForm bookingId={booking.id} onSuccess={onUpdate} />
-          </DialogContent>
-        </Dialog>
+        <TooltipProvider key="vendor-tooltip">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button size="sm" className="bg-blue-600 hover:bg-blue-700">
+                    <User className="w-4 h-4" />
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Assign Vendor</DialogTitle>
+                    <DialogDescription>Select a vendor to handle booking {booking.bookingId}</DialogDescription>
+                  </DialogHeader>
+                  <VendorAssignmentForm bookingId={booking.id} onSuccess={onUpdate} />
+                </DialogContent>
+              </Dialog>
+            </TooltipTrigger>
+            <TooltipContent><p>Assign Vendor</p></TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
       );
     } else if (booking.status === "vendor_assigned") {
       buttons.push(
-        <Dialog key="driver">
-          <DialogTrigger asChild>
-            <Button size="sm" className="bg-purple-600 hover:bg-purple-700">
-              Assign Driver
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Assign Driver & Vehicle</DialogTitle>
-              <DialogDescription>Assign driver and vehicle details for booking {booking.bookingId}</DialogDescription>
-            </DialogHeader>
-            <DriverAssignmentForm bookingId={booking.id} onSuccess={onUpdate} />
-          </DialogContent>
-        </Dialog>
+        <TooltipProvider key="driver-tooltip">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button size="sm" className="bg-purple-600 hover:bg-purple-700">
+                    <Car className="w-4 h-4" />
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Assign Driver & Vehicle</DialogTitle>
+                    <DialogDescription>Assign driver and vehicle details for booking {booking.bookingId}</DialogDescription>
+                  </DialogHeader>
+                  <DriverAssignmentForm bookingId={booking.id} onSuccess={onUpdate} />
+                </DialogContent>
+              </Dialog>
+            </TooltipTrigger>
+            <TooltipContent><p>Assign Driver</p></TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
       );
     } else if (booking.status === "driver_assigned") {
       buttons.push(
-        <Button 
-          key="start" 
-          size="sm" 
-          className="bg-orange-600 hover:bg-orange-700"
-          onClick={() => startTripMutation.mutate()}
-          disabled={startTripMutation.isPending}
-        >
-          Start Trip
-        </Button>
+        <TooltipProvider key="start-tooltip">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button 
+                size="sm" 
+                className="bg-orange-600 hover:bg-orange-700"
+                onClick={() => startTripMutation.mutate()}
+                disabled={startTripMutation.isPending}
+              >
+                <MapPin className="w-4 h-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent><p>Start Trip</p></TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
       );
     } else if (booking.status === "in_progress") {
       buttons.push(
-        <Dialog key="complete">
-          <DialogTrigger asChild>
-            <Button size="sm" className="bg-green-600 hover:bg-green-700">
-              Complete Trip
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Complete Trip</DialogTitle>
-              <DialogDescription>Mark trip as completed and enter final details</DialogDescription>
-            </DialogHeader>
-            <TripCompletionForm bookingId={booking.id} onSuccess={onUpdate} />
-          </DialogContent>
-        </Dialog>
+        <TooltipProvider key="complete-tooltip">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button size="sm" className="bg-green-600 hover:bg-green-700">
+                    <CheckCircle className="w-4 h-4" />
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Complete Trip</DialogTitle>
+                    <DialogDescription>Mark trip as completed and enter final details</DialogDescription>
+                  </DialogHeader>
+                  <TripCompletionForm bookingId={booking.id} onSuccess={onUpdate} />
+                </DialogContent>
+              </Dialog>
+            </TooltipTrigger>
+            <TooltipContent><p>Complete Trip</p></TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
       );
     } else if (booking.status === "completed") {
       buttons.push(
-        <Dialog key="feedback">
-          <DialogTrigger asChild>
-            <Button size="sm" className="bg-indigo-600 hover:bg-indigo-700">
-              Collect Feedback
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Customer Feedback</DialogTitle>
-              <DialogDescription>Collect feedback for booking {booking.bookingId}</DialogDescription>
-            </DialogHeader>
-            <FeedbackForm bookingId={booking.id} onSuccess={onUpdate} />
-          </DialogContent>
-        </Dialog>
+        <TooltipProvider key="feedback-tooltip">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button size="sm" className="bg-indigo-600 hover:bg-indigo-700">
+                    <Star className="w-4 h-4" />
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Customer Feedback</DialogTitle>
+                    <DialogDescription>Collect feedback for booking {booking.bookingId}</DialogDescription>
+                  </DialogHeader>
+                  <FeedbackForm bookingId={booking.id} onSuccess={onUpdate} />
+                </DialogContent>
+              </Dialog>
+            </TooltipTrigger>
+            <TooltipContent><p>Collect Feedback</p></TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
       );
     } else if (booking.status === "feedback_pending") {
       buttons.push(
-        <Button 
-          key="billing" 
-          size="sm" 
-          className="bg-teal-600 hover:bg-teal-700"
-          onClick={() => generateBillMutation.mutate()}
-          disabled={generateBillMutation.isPending}
-        >
-          <Receipt className="w-3 h-3 mr-1" />Generate Bill
-        </Button>
+        <TooltipProvider key="billing-tooltip">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button 
+                size="sm" 
+                className="bg-teal-600 hover:bg-teal-700"
+                onClick={() => generateBillMutation.mutate()}
+                disabled={generateBillMutation.isPending}
+              >
+                <Receipt className="w-4 h-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent><p>Generate Bill</p></TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
       );
     } else if (booking.status === "billing_pending") {
       buttons.push(
-        <Button 
-          key="close" 
-          size="sm" 
-          className="bg-emerald-600 hover:bg-emerald-700"
-          onClick={() => closeBookingMutation.mutate()}
-          disabled={closeBookingMutation.isPending}
-        >
-          Close Booking
-        </Button>
+        <TooltipProvider key="close-tooltip">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button 
+                size="sm" 
+                className="bg-emerald-600 hover:bg-emerald-700"
+                onClick={() => closeBookingMutation.mutate()}
+                disabled={closeBookingMutation.isPending}
+              >
+                <CheckCircle className="w-4 h-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent><p>Close Booking</p></TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
       );
     } else if (booking.status === "closed") {
       buttons.push(
-        <Button key="reopen" size="sm" variant="outline">
-          <RotateCcw className="w-3 h-3 mr-1" />Reopen
-        </Button>
+        <TooltipProvider key="reopen-tooltip">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button size="sm" variant="outline">
+                <RotateCcw className="w-4 h-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent><p>Reopen Booking</p></TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
       );
     }
 

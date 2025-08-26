@@ -20,34 +20,51 @@ const copyToClipboard = async (text: string): Promise<void> => {
 
 // Generate customer message with actual booking data
 export const generateCustomerMessage = (booking: CarRental): string => {
-  return `Greeting from TAT Services
-Please note your Booking details
-Dear ${booking.customerName}
-Booking Id: ${booking.bookingId}
-Booking Type: ${booking.bookingType}
-Date & Time: ${booking.dateTime}
-Cab Type: ${booking.vehicleType}
-Pickup Location: ${booking.pickupLocation}
-Drop Location: ${booking.dropLocation}${booking.vehicleRegNo ? `\nVehicle Reg No: ${booking.vehicleRegNo}` : ''}${booking.driverName ? `\nDriver Name: ${booking.driverName}` : ''}${booking.driverMobile ? `\nMob No: ${booking.driverMobile}` : ''}
+  return `TatGO Booking Confirmed
 
-Please feel free to reach us on 9886852952 for further assistance or issues`;
+Dear ${booking.customerName},
+
+Your booking has been CONFIRMED!
+
+📋 Booking Details:
+• Booking ID: ${booking.bookingId}
+• Service: Car Rentals
+• Service Type: ${booking.bookingType}
+• Date: ${booking.dateTime}
+• Pickup: ${booking.pickupLocation}
+• Drop: ${booking.dropLocation}${booking.driverName ? `
+
+👨‍✈️ Driver Details:
+• Name: ${booking.driverName}` : ''}${booking.driverMobile ? `
+• Phone: +91 ${booking.driverMobile}` : ''}${booking.vehicleRegNo ? `
+• Vehicle: ${booking.vehicleType} (${booking.vehicleRegNo})` : ''}
+
+📞 Support:
+Call/WhatsApp: +91 9886852952
+
+TAT IFM Services
+"Where Excellence Meets Reliability"`;
 };
 
 // Generate driver message with actual booking data
 export const generateDriverMessage = (booking: CarRental): string => {
-  return `Greeting from TAT Services
-Please note your Trip Booking details
+  return `Greeting from TAT Services ✨
+Please note your Trip Booking details:
+
 Company Name: ${booking.companyName}
 Customer Name: ${booking.customerName}
-Customer Phone: ${booking.customerPhone}
+Phone: +91 ${booking.customerPhone}
 Booking Id: ${booking.bookingId}
 Booking Type: ${booking.bookingType}
 Date & Time: ${booking.dateTime}
 Cab Type: ${booking.vehicleType}
-Pickup Location: ${booking.pickupLocation}
-Drop Location: ${booking.dropLocation}
+Pickup: ${booking.pickupLocation}
+Drop: ${booking.dropLocation}${booking.specialRequirements ? `
 
-Call for any support or information on 9886852952`;
+Customer Request: ${booking.specialRequirements}` : ''}
+
+For support / Help
+Call/ WhatsApp: +919886852952`;
 };
 
 // Copy message to clipboard with toast notification
