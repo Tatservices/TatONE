@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
+import { clearAllCaches } from '@/lib/queryClient';
 import { User, Shield, Bell, Palette, Save, Key } from 'lucide-react';
 
 export default function SettingsPage() {
@@ -98,6 +99,14 @@ export default function SettingsPage() {
     toast({
       title: "Preferences Updated",
       description: "Your system preferences have been saved.",
+    });
+  };
+
+  const handleClearCache = () => {
+    clearAllCaches();
+    toast({
+      title: "Cache Cleared",
+      description: "All application cache has been cleared and will reload.",
     });
   };
 
@@ -495,7 +504,14 @@ export default function SettingsPage() {
                     </div>
                   </div>
                   
-                  <div className="flex justify-end">
+                  <div className="flex justify-between items-center">
+                    <Button
+                      variant="outline"
+                      onClick={handleClearCache}
+                      className="text-orange-600 border-orange-600 hover:bg-orange-50"
+                    >
+                      🧹 Clear Cache
+                    </Button>
                     <Button onClick={handleSavePreferences}>
                       <Save className="h-4 w-4 mr-2" />
                       Save Preferences

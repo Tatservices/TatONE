@@ -23,14 +23,19 @@ export default function PartnersPage() {
     setIsCreateDialogOpen(false);
   };
 
-  const { data: partners, isLoading } = useQuery<ServicePartner[]>({
+  const { data: partners, isLoading, error } = useQuery<ServicePartner[]>({
     queryKey: ["/api/service-partners", searchQuery],
     queryFn: async () => {
       const url = searchQuery ? `/api/service-partners?search=${encodeURIComponent(searchQuery)}` : "/api/service-partners";
       const response = await fetch(url);
       if (!response.ok) throw new Error("Failed to fetch service partners");
-      return response.json();
+      const data = await response.json();
+      console.log('🔍 Fetched vendor data:', data); // Debug log
+      return data;
     },
+    staleTime: 0, // Force fresh data
+    refetchOnMount: true,
+    refetchOnWindowFocus: true
   });
 
   const deletePartnerMutation = useMutation({

@@ -1,7 +1,7 @@
 import { Switch, Route, useLocation } from "wouter";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { queryClient, addCacheClearButton } from "./lib/queryClient";
+import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -33,7 +33,7 @@ function Router() {
   const [commandOpen, setCommandOpen] = useState(false);
   const [location, setLocation] = useLocation();
 
-  // Global keyboard shortcuts and cache management
+  // Global keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -46,10 +46,6 @@ function Router() {
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    
-    // Add cache clear button for debugging/development
-    addCacheClearButton();
-    
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 

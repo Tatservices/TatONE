@@ -124,7 +124,13 @@ export default function AdminManagement() {
   });
 
   const createUserMutation = useMutation({
-    mutationFn: (data: UserFormData) => apiRequest("/api/admin/users", "POST", data),
+    mutationFn: async (data: UserFormData) => {
+      const response = await apiRequest("POST", "/api/admin/users", data);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: Failed to create user`);
+      }
+      return response.json();
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
       setIsCreateDialogOpen(false);
@@ -135,6 +141,7 @@ export default function AdminManagement() {
       });
     },
     onError: (error: any) => {
+      console.error("❌ Admin user create error:", error);
       toast({
         title: "Error",
         description: error.message || "Failed to create user",

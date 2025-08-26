@@ -165,22 +165,28 @@ export default function VehicleManagement() {
       const response = await apiFetch(`/api/vehicles/${id}`, {
         method: "DELETE",
       });
-      return response.json();
+      // DELETE returns 204 with no body - don't call .json()
+      if (response.status === 204 || response.ok) {
+        return { success: true };
+      }
+      throw new Error(`Delete failed: ${response.status}`);
     },
     onSuccess: () => {
       toast({
         title: "Success",
         description: "Vehicle deleted successfully",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/vehicles"] });
+      // Use smart cache invalidation
+      cacheManager.smartInvalidate('vehicles', 'delete');
+      queryClient.refetchQueries({ queryKey: ["/api/vehicles"] });
     },
     onError: (error) => {
+      console.error("❌ Vehicle delete error:", error);
       toast({
         title: "Error",
-        description: "Failed to delete vehicle",
+        description: error.message || "Failed to delete vehicle",
         variant: "destructive",
       });
-      console.error("Error deleting vehicle:", error);
     },
   });
 
