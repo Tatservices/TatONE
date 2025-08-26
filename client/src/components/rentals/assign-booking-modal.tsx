@@ -7,7 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { AlertTriangle, CheckCircle, User, Wrench } from 'lucide-react';
+import { AlertTriangle, CheckCircle, User, Wrench, Building2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CarRental, ServicePartner } from '@shared/schema';
@@ -38,7 +38,7 @@ interface AssignBookingModalProps {
 }
 
 export function AssignBookingModal({ booking, isOpen, onClose }: AssignBookingModalProps) {
-  const [activeTab, setActiveTab] = useState<'system' | 'direct'>('system');
+  const [activeTab, setActiveTab] = useState<'system' | 'direct' | 'partner'>('system');
   const [systemData, setSystemData] = useState<SystemAssignmentData>({
     mode: 'system',
     vendorId: '',
@@ -64,6 +64,38 @@ export function AssignBookingModal({ booking, isOpen, onClose }: AssignBookingMo
   const { data: vendors = [] } = useQuery<ServicePartner[]>({
     queryKey: ['/api/service-partners'],
     enabled: isOpen
+  });
+
+  // Get drivers for assignment
+  const { data: drivers = [] } = useQuery({
+    queryKey: ['/api/drivers'],
+    enabled: isOpen,
+    queryFn: async () => {
+      const token = localStorage.getItem('auth-token');
+      const response = await fetch('/api/drivers', {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      return response.json();
+    }
+  });
+
+  // Get vehicles for assignment
+  const { data: vehicles = [] } = useQuery({
+    queryKey: ['/api/vehicles'],
+    enabled: isOpen,
+    queryFn: async () => {
+      const token = localStorage.getItem('auth-token');
+      const response = await fetch('/api/vehicles', {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      return response.json();
+    }
   });
 
   // Assignment mutation
@@ -185,15 +217,19 @@ export function AssignBookingModal({ booking, isOpen, onClose }: AssignBookingMo
           </div>
         </DialogHeader>
 
-        <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as 'system' | 'direct')}>
-          <TabsList className="grid w-full grid-cols-2">
+        <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as 'system' | 'direct' | 'partner')}>
+          <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="system" className="flex items-center gap-2">
               <User className="h-4 w-4" />
-              System Allocation
+              System Auto
+            </TabsTrigger>
+            <TabsTrigger value="partner" className="flex items-center gap-2">
+              <Building2 className="h-4 w-4" />
+              Partner Select
             </TabsTrigger>
             <TabsTrigger value="direct" className="flex items-center gap-2">
               <Wrench className="h-4 w-4" />
-              Direct Allocation
+              Direct Entry
             </TabsTrigger>
           </TabsList>
 
@@ -237,8 +273,16 @@ export function AssignBookingModal({ booking, isOpen, onClose }: AssignBookingMo
                       <SelectValue placeholder="Select driver" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="driver1">Rajesh Kumar</SelectItem>
-                      <SelectItem value="driver2">Suresh Babu</SelectItem>
+                      {drivers.map((driver: any) => (
+                        <SelectItem key={driver.id} value={driver.id}>
+                          <div className="flex items-center justify-between w-full">
+                            <span>{driver.name}</span>
+                            <Badge variant="outline" className="ml-2">
+                              {driver.status === 'available' ? '✓' : 'Busy'}
+                            </Badge>
+                          </div>
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -253,8 +297,16 @@ export function AssignBookingModal({ booking, isOpen, onClose }: AssignBookingMo
                       <SelectValue placeholder="Select vehicle" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="vehicle1">KA-01-AB-1234 (Swift)</SelectItem>
-                      <SelectItem value="vehicle2">KA-02-CD-5678 (Innova)</SelectItem>
+                      {vehicles.map((vehicle: any) => (
+                        <SelectItem key={vehicle.id} value={vehicle.id}>
+                          <div className="flex items-center justify-between w-full">
+                            <span>{vehicle.registrationNumber} ({vehicle.model})</span>
+                            <Badge variant="outline" className="ml-2">
+                              {vehicle.status === 'available' ? '✓' : vehicle.status}
+                            </Badge>
+                          </div>
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -270,6 +322,94 @@ export function AssignBookingModal({ booking, isOpen, onClose }: AssignBookingMo
                   <li>• Performance history tracking</li>
                   <li>• Integrated with master data</li>
                 </ul>
+              </div>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="partner" className="space-y-4">
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="partnerVendor">Select Partner/Vendor *</Label>
+                <Select 
+                  value={systemData.vendorId} 
+                  onValueChange={(value) => setSystemData({...systemData, vendorId: value})}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Choose from registered partners" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {vendors.map((vendor) => (
+                      <SelectItem key={vendor.id} value={vendor.id}>
+                        <div className="flex items-center justify-between w-full">
+                          <span>{vendor.companyName}</span>
+                          <Badge variant="outline" className="ml-2">
+                            {vendor.rating ? `${vendor.rating}★` : 'New'}
+                          </Badge>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="partnerDriver">Driver from Partner</Label>
+                  <Select 
+                    value={systemData.driverId} 
+                    onValueChange={(value) => setSystemData({...systemData, driverId: value})}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select driver" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {drivers.filter((driver: any) => driver.vendorId === systemData.vendorId).map((driver: any) => (
+                        <SelectItem key={driver.id} value={driver.id}>
+                          <div className="flex items-center justify-between w-full">
+                            <span>{driver.name}</span>
+                            <Badge variant="outline" className="ml-2">
+                              {driver.status === 'available' ? '✓' : 'Busy'}
+                            </Badge>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div>
+                  <Label htmlFor="partnerVehicle">Vehicle from Partner</Label>
+                  <Select 
+                    value={systemData.vehicleId} 
+                    onValueChange={(value) => setSystemData({...systemData, vehicleId: value})}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select vehicle" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {vehicles.filter((vehicle: any) => vehicle.vendorId === systemData.vendorId).map((vehicle: any) => (
+                        <SelectItem key={vehicle.id} value={vehicle.id}>
+                          <div className="flex items-center justify-between w-full">
+                            <span>{vehicle.registrationNumber} ({vehicle.model})</span>
+                            <Badge variant="outline" className="ml-2">
+                              {vehicle.status === 'available' ? '✓' : vehicle.status}
+                            </Badge>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="p-3 bg-purple-50 rounded-lg border border-purple-200">
+                <div className="flex items-center gap-2 text-purple-800">
+                  <Building2 className="h-4 w-4" />
+                  <span className="text-sm font-medium">Partner Assignment</span>
+                </div>
+                <p className="text-xs text-purple-700 mt-1">
+                  Assign from specific partner's driver and vehicle roster. Partner rates and commissions apply.
+                </p>
               </div>
             </div>
           </TabsContent>

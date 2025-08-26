@@ -32,7 +32,7 @@ const driverSchema = z.object({
   address: z.string().min(1, "Address is required"),
   totalTrips: z.number().default(0),
   monthlyEarnings: z.number().default(0),
-  joinDate: z.string().default(() => new Date().toISOString().split('T')[0]),
+  joinDate: z.string().default(new Date().toISOString().split('T')[0]),
 });
 
 type DriverFormData = z.infer<typeof driverSchema>;
@@ -51,7 +51,7 @@ export default function DriverManagement() {
     queryKey: ["/api/drivers"],
     queryFn: async () => {
       const response = await apiFetch("/api/drivers");
-      return response.json() as DriverType[];
+      return response.json();
     },
   });
 
