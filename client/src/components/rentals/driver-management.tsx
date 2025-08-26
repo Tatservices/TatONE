@@ -27,11 +27,11 @@ const driverSchema = z.object({
   experience: z.number().min(0, "Experience must be positive"),
   vehicleAssigned: z.string().optional(),
   vendorId: z.string().optional(),
-  status: z.enum(["available", "busy", "offline"]),
-  rating: z.number().min(1).max(5),
+  status: z.enum(["available", "busy", "offline"]).default("available"),
+  rating: z.number().min(1, "Rating must be at least 1").max(5, "Rating cannot exceed 5").default(5),
   address: z.string().min(1, "Address is required"),
-  totalTrips: z.number().default(0),
-  monthlyEarnings: z.number().default(0),
+  totalTrips: z.number().min(0, "Total trips cannot be negative").default(0),
+  monthlyEarnings: z.number().min(0, "Monthly earnings cannot be negative").default(0),
   joinDate: z.string().default(new Date().toISOString().split('T')[0]),
 });
 
@@ -47,10 +47,13 @@ export default function DriverManagement() {
   const isAdmin = useIsAdmin();
 
   // Fetch drivers from API using new unified client
-  const { data: drivers = [], isLoading } = useQuery({
+  const { data: drivers = [], isLoading, error } = useQuery({
     queryKey: ["/api/drivers"],
     queryFn: async () => {
       const response = await apiFetch("/api/drivers");
+      if (!response.ok) {
+        throw new Error(`Failed to fetch drivers: ${response.statusText}`);
+      }
       return response.json();
     },
   });
@@ -134,14 +137,19 @@ export default function DriverManagement() {
     },
   });
 
-  const vendors = [
-    { id: "1", name: "Swift Cabs Services" },
-    { id: "2", name: "Premium Taxi Services" }
-  ];
+  // Fetch vendors for dropdown
+  const { data: vendors = [] } = useQuery({
+    queryKey: ["/api/service-partners"],
+    queryFn: async () => {
+      const response = await apiFetch("/api/service-partners");
+      if (!response.ok) throw new Error("Failed to fetch vendors");
+      return response.json();
+    },
+  });
 
   // Filter drivers based on search and compliance
   
-  const filteredDrivers = drivers.filter(driver => {
+  const filteredDrivers = drivers.filter((driver: any) => {
     const matchesSearch = driver.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          driver.phone.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          driver.licenseNumber.toLowerCase().includes(searchQuery.toLowerCase());
@@ -169,8 +177,8 @@ export default function DriverManagement() {
 
   // Get compliance statistics
   const getComplianceStats = () => {
-    const expired = drivers.filter(d => getDriverExpiredFlags({ licenseExpiryDate: d.licenseExpiry }).length > 0).length;
-    const expiring = drivers.filter(d => {
+    const expired = drivers.filter((d: any) => getDriverExpiredFlags({ licenseExpiryDate: d.licenseExpiry }).length > 0).length;
+    const expiring = drivers.filter((d: any) => {
       const hasExpired = getDriverExpiredFlags({ licenseExpiryDate: d.licenseExpiry }).length > 0;
       const hasExpiring = getExpiryStatus(d.licenseExpiry) === "expiring";
       return hasExpiring && !hasExpired;
@@ -197,6 +205,7 @@ export default function DriverManagement() {
       address: "",
       totalTrips: 0,
       monthlyEarnings: 0,
+      joinDate: new Date().toISOString().split('T')[0],
     },
   });
 
@@ -211,10 +220,11 @@ export default function DriverManagement() {
       vehicleAssigned: driver.vehicleAssigned,
       vendorId: driver.vendorId,
       status: driver.status,
-      rating: driver.rating,
-      address: driver.address,
+      rating: Number(driver.rating) || 5,
+      address: driver.address || "",
       totalTrips: driver.totalTrips || 0,
       monthlyEarnings: driver.monthlyEarnings || 0,
+      joinDate: driver.joinDate || new Date().toISOString().split('T')[0],
     });
     setIsDialogOpen(true);
   };
@@ -240,15 +250,14 @@ export default function DriverManagement() {
   };
 
   const onSubmit = (data: DriverFormData) => {
-    // Ensure joinDate is set if not provided
-    if (!data.joinDate) {
-      data.joinDate = new Date().toISOString().split('T')[0];
-    }
+    // Ensure joinDate is set
+    const joinDate = data.joinDate || new Date().toISOString().split('T')[0];
+    const submitData = { ...data, joinDate };
     
     if (editingDriver) {
-      updateDriverMutation.mutate({ id: editingDriver.id, driver: data });
+      updateDriverMutation.mutate({ id: editingDriver.id, driver: submitData });
     } else {
-      createDriverMutation.mutate(data);
+      createDriverMutation.mutate(submitData);
     }
     form.reset();
   };
@@ -279,7 +288,7 @@ export default function DriverManagement() {
 
   // CSV import/export functions
   const handleExportDrivers = () => {
-    const csvData = drivers.map(driver => ({
+    const csvData = drivers.map((driver: any) => ({
       'Name': driver.name,
       'Phone': driver.phone,
       'License Number': driver.licenseNumber,
@@ -298,7 +307,7 @@ export default function DriverManagement() {
     const headers = Object.keys(csvData[0]);
     const csvRows = [headers.join(",")];
     
-    csvData.forEach(item => {
+    csvData.forEach((item: any) => {
       const row = headers.map(header => `"${item[header as keyof typeof item]}"`);
       csvRows.push(row.join(","));
     });
@@ -740,14 +749,39 @@ export default function DriverManagement() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredDrivers.map((driver) => {
-                const expiredFlags = getDriverExpiredFlags({ licenseExpiryDate: driver.licenseExpiry });
-                const hasExpiredLicense = expiredFlags.length > 0;
-                
-                return (
-                  <TableRow key={driver.id}>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
+              {isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={7} className="text-center py-8">
+                    <div className="flex items-center justify-center">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                      <span className="ml-2 text-gray-500">Loading drivers...</span>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : filteredDrivers.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={7} className="text-center py-12">
+                    <div className="text-gray-400 mb-4">
+                      <Users className="h-12 w-12 mx-auto mb-2" />
+                    </div>
+                    <p className="text-gray-500 text-sm">No drivers found</p>
+                    <p className="text-gray-400 text-xs mt-1">
+                      {searchQuery || complianceFilter !== "all" 
+                        ? "Try adjusting your search or filter criteria" 
+                        : "Add your first driver to get started"
+                      }
+                    </p>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filteredDrivers.map((driver) => {
+                  const expiredFlags = getDriverExpiredFlags({ licenseExpiryDate: driver.licenseExpiry });
+                  const hasExpiredLicense = expiredFlags.length > 0;
+                  
+                  return (
+                    <TableRow key={driver.id}>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
                         {hasExpiredLicense && <div className="w-2 h-2 bg-red-500 rounded-full" />}
                         <div>
                           <div className="font-medium text-gray-900">{driver.name}</div>
@@ -834,9 +868,10 @@ export default function DriverManagement() {
                         )}
                       </div>
                     </TableCell>
-                  </TableRow>
-                );
-              })}
+                    </TableRow>
+                  );
+                })
+              )}
             </TableBody>
           </Table>
         </CardContent>
