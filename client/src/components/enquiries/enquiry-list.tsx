@@ -203,9 +203,8 @@ export default function EnquiryList() {
                       onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
-                        // Navigate to view page in same window
-                        const url = `/enquiries/view/${enquiry.id}`;
-                        window.location.href = url;
+                        setSelectedEnquiry(enquiry);
+                        setIsViewDialogOpen(true);
                       }}
                     >
                       View
