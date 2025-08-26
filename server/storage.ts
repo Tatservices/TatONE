@@ -21,9 +21,11 @@ import { eq, desc, asc, ilike, or, and, sql } from "drizzle-orm";
 export interface IStorage {
   // Users
   getUser(id: string): Promise<User | undefined>;
+  getUserById(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   updateUser(id: string, user: Partial<InsertUser>): Promise<User>;
+  updateUserProfile(id: string, profile: Partial<InsertUser>): Promise<User>;
   updateUserLastLogin(id: string): Promise<void>;
   getAllUsers(): Promise<User[]>;
   deactivateUser(id: string): Promise<void>;
@@ -169,10 +171,24 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
+  async getUserById(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
+  }
+
   async updateUser(id: string, userData: Partial<InsertUser>): Promise<User> {
     const [user] = await db
       .update(users)
       .set({ ...userData, updatedAt: sql`now()` })
+      .where(eq(users.id, id))
+      .returning();
+    return user;
+  }
+
+  async updateUserProfile(id: string, profile: Partial<InsertUser>): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({ ...profile, updatedAt: sql`now()` })
       .where(eq(users.id, id))
       .returning();
     return user;

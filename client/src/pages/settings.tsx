@@ -74,9 +74,6 @@ export default function SettingsPage() {
         title: "Profile Updated",
         description: "Your profile information has been saved successfully.",
       });
-
-      // Don't navigate away - just show success message
-      // Remove the problematic navigation that causes 404
       
     } catch (error) {
       toast({

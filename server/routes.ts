@@ -68,6 +68,61 @@ export function registerRoutes(app: express.Application) {
     }
   });
 
+  // Profile management routes
+  app.put("/api/profile", validateAuthToken, async (req: Request, res: Response) => {
+    try {
+      const { name, email, phone, company, department, jobTitle } = req.body;
+      const userId = (req as any).user.id;
+
+      // Update user profile in database
+      const updatedUser = await storage.updateUserProfile(userId, {
+        name,
+        email,
+        phone,
+        company,
+        department,
+        jobTitle
+      });
+
+      res.json({ 
+        success: true,
+        user: updatedUser 
+      });
+    } catch (error) {
+      console.error("Profile update error:", error);
+      res.status(500).json({ error: "Failed to update profile" });
+    }
+  });
+
+  app.get("/api/profile", validateAuthToken, async (req: Request, res: Response) => {
+    try {
+      const userId = (req as any).user.id;
+      const user = await storage.getUserById(userId);
+      
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      res.json({
+        success: true,
+        user: {
+          id: user.id,
+          username: user.username,
+          name: user.name,
+          email: user.email,
+          phone: user.phone,
+          company: user.company,
+          department: user.department,
+          jobTitle: user.jobTitle,
+          role: user.role
+        }
+      });
+    } catch (error) {
+      console.error("Profile fetch error:", error);
+      res.status(500).json({ error: "Failed to fetch profile" });
+    }
+  });
+
   // Authentication routes
   app.post("/api/auth/login", async (req: Request, res: Response) => {
     try {

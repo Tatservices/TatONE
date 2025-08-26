@@ -13,6 +13,8 @@ import {
   BarChart3
 } from "lucide-react";
 import { useMemo } from "react";
+import { motion } from "framer-motion";
+import { DashboardCardSkeleton } from "@/components/ui/skeleton";
 
 interface ClientBilling {
   id: string;
@@ -110,147 +112,141 @@ export default function ClientKPIs() {
   if (clientsLoading || billingLoading) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <Card key={i} className="animate-pulse">
-            <CardHeader className="pb-3">
-              <div className="h-4 bg-gray-200 rounded w-3/4"></div>
-            </CardHeader>
-            <CardContent>
-              <div className="h-8 bg-gray-200 rounded w-1/2 mb-2"></div>
-              <div className="h-4 bg-gray-200 rounded w-full"></div>
-            </CardContent>
-          </Card>
+        {[1,2,3,4].map(i => (
+          <DashboardCardSkeleton key={i} />
         ))}
       </div>
     );
   }
 
+  const primaryKpiData = [
+    { 
+      title: "Total Active Clients", 
+      value: kpis.totalClients, 
+      bgColor: "bg-blue-100", 
+      textColor: "text-blue-600", 
+      icon: Users,
+      description: "Registered clients"
+    },
+    { 
+      title: "Business Providing", 
+      value: kpis.businessProvidingClients, 
+      bgColor: "bg-green-100", 
+      textColor: "text-green-600", 
+      icon: Building,
+      badge: `${kpis.businessProvidingPercentage}% of clients`
+    },
+    { 
+      title: "Average Billing", 
+      value: `₹${kpis.averageBilling.toLocaleString('en-IN')}`, 
+      bgColor: "bg-purple-100", 
+      textColor: "text-purple-600", 
+      icon: Calculator,
+      description: "Per client average"
+    },
+    { 
+      title: "Revenue Active", 
+      value: kpis.businessProvidingClients, 
+      bgColor: "bg-orange-100", 
+      textColor: "text-orange-600", 
+      icon: BarChart3,
+      description: "Clients generating revenue"
+    }
+  ];
+
   return (
     <div className="space-y-6 mb-6">
-      {/* Primary KPIs Row */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {/* Total Clients */}
-        <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border-blue-200 dark:border-blue-800">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-blue-700 dark:text-blue-300 flex items-center gap-2">
-              <Users className="h-4 w-4" />
-              Total Active Clients
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-blue-900 dark:text-blue-100">
-              {kpis.totalClients}
-            </div>
-            <div className="text-sm text-blue-600 dark:text-blue-400 mt-1">
-              Registered clients
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Business Providing Clients */}
-        <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border-green-200 dark:border-green-800">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-green-700 dark:text-green-300 flex items-center gap-2">
-              <Building className="h-4 w-4" />
-              Business Providing
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-green-900 dark:text-green-100">
-              {kpis.businessProvidingClients}
-            </div>
-            <div className="flex items-center gap-2 mt-1">
-              <Badge variant="secondary" className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
-                {kpis.businessProvidingPercentage}% of clients
-              </Badge>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Average Billing */}
-        <Card className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border-purple-200 dark:border-purple-800">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-purple-700 dark:text-purple-300 flex items-center gap-2">
-              <Calculator className="h-4 w-4" />
-              Average Billing
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-purple-900 dark:text-purple-100">
-              ₹{kpis.averageBilling.toLocaleString('en-IN')}
-            </div>
-            <div className="text-sm text-purple-600 dark:text-purple-400 mt-1">
-              Per client average
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Billing Analytics */}
-        <Card className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 border-orange-200 dark:border-orange-800">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-orange-700 dark:text-orange-300 flex items-center gap-2">
-              <BarChart3 className="h-4 w-4" />
-              Billing Insights
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-lg font-bold text-orange-900 dark:text-orange-100">
-              Revenue Active
-            </div>
-            <div className="text-sm text-orange-600 dark:text-orange-400 mt-1">
-              {kpis.businessProvidingClients} generating revenue
-            </div>
-          </CardContent>
-        </Card>
+      {/* Primary KPIs Row with Animation */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6" data-testid="client-primary-kpi-cards">
+        {primaryKpiData.map((kpi, index) => (
+          <motion.div 
+            key={index} 
+            initial={{ opacity: 0, y: 20 }} 
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: index * 0.1 }}
+            className="w-full"
+          >
+            <Card className="shadow-lg rounded-2xl border-none bg-white hover:shadow-xl transition-all duration-300">
+              <CardContent className="flex items-center gap-4 p-6">
+                <div className={`p-3 rounded-full ${kpi.bgColor}`}>
+                  <kpi.icon className={`h-6 w-6 ${kpi.textColor}`} />
+                </div>
+                <div className="flex-1">
+                  <p className="text-gray-500 text-xs font-medium">{kpi.title}</p>
+                  <h2 className="text-2xl font-bold text-gray-800">{kpi.value}</h2>
+                  {kpi.badge && (
+                    <div className="mt-1">
+                      <Badge variant="secondary" className="text-xs">
+                        {kpi.badge}
+                      </Badge>
+                    </div>
+                  )}
+                  {kpi.description && (
+                    <div className="text-sm text-gray-600 mt-1">
+                      {kpi.description}
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        ))}
       </div>
 
-      {/* Billing Insights Row */}
+
+      {/* Billing Insights Row with Animation */}
       {(kpis.mostBilledClient || kpis.leastBilledClient) && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Highest Billing Client */}
           {kpis.mostBilledClient && (
-            <Card className="bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-900/20 dark:to-emerald-800/20 border-emerald-200 dark:border-emerald-800">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-medium text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
-                  <Crown className="h-4 w-4" />
-                  Highest Billed Client
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-lg font-bold text-emerald-900 dark:text-emerald-100">
-                  {kpis.mostBilledClient!.companyName}
-                </div>
-                <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-300 mt-1">
-                  ₹{kpis.mostBilledClient!.billingAmount.toLocaleString('en-IN')}
-                </div>
-                <div className="text-sm text-emerald-600 dark:text-emerald-400 mt-1">
-                  Total billing amount
-                </div>
-              </CardContent>
-            </Card>
+            <motion.div 
+              initial={{ opacity: 0, x: -20 }} 
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.4 }}
+              className="w-full"
+            >
+              <Card className="shadow-lg rounded-2xl border-none bg-gradient-to-br from-emerald-50 to-emerald-100 hover:shadow-xl transition-all duration-300">
+                <CardContent className="flex items-center gap-4 p-6">
+                  <div className="p-3 rounded-full bg-emerald-100">
+                    <Crown className="h-6 w-6 text-emerald-600" />
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-gray-500 text-xs font-medium">Highest Billed Client</p>
+                    <h3 className="text-lg font-bold text-gray-800 truncate">{kpis.mostBilledClient.companyName}</h3>
+                    <div className="text-xl font-bold text-emerald-700 mt-1">
+                      ₹{kpis.mostBilledClient.billingAmount.toLocaleString('en-IN')}
+                    </div>
+                    <div className="text-sm text-gray-600 mt-1">Total billing amount</div>
+                  </div>
+                </CardContent>
+              </Card>
+            </motion.div>
           )}
 
           {/* Lowest Billing Client */}
           {kpis.leastBilledClient && (
-            <Card className="bg-gradient-to-br from-amber-50 to-amber-100 dark:from-amber-900/20 dark:to-amber-800/20 border-amber-200 dark:border-amber-800">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-medium text-amber-700 dark:text-amber-300 flex items-center gap-2">
-                  <Minus className="h-4 w-4" />
-                  Lowest Billed Client
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-lg font-bold text-amber-900 dark:text-amber-100">
-                  {kpis.leastBilledClient!.companyName}
-                </div>
-                <div className="text-2xl font-bold text-amber-700 dark:text-amber-300 mt-1">
-                  ₹{kpis.leastBilledClient!.billingAmount.toLocaleString('en-IN')}
-                </div>
-                <div className="text-sm text-amber-600 dark:text-amber-400 mt-1">
-                  Total billing amount
-                </div>
-              </CardContent>
-            </Card>
+            <motion.div 
+              initial={{ opacity: 0, x: 20 }} 
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.5 }}
+              className="w-full"
+            >
+              <Card className="shadow-lg rounded-2xl border-none bg-gradient-to-br from-amber-50 to-amber-100 hover:shadow-xl transition-all duration-300">
+                <CardContent className="flex items-center gap-4 p-6">
+                  <div className="p-3 rounded-full bg-amber-100">
+                    <Minus className="h-6 w-6 text-amber-600" />
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-gray-500 text-xs font-medium">Lowest Billed Client</p>
+                    <h3 className="text-lg font-bold text-gray-800 truncate">{kpis.leastBilledClient.companyName}</h3>
+                    <div className="text-xl font-bold text-amber-700 mt-1">
+                      ₹{kpis.leastBilledClient.billingAmount.toLocaleString('en-IN')}
+                    </div>
+                    <div className="text-sm text-gray-600 mt-1">Total billing amount</div>
+                  </div>
+                </CardContent>
+              </Card>
+            </motion.div>
           )}
         </div>
       )}

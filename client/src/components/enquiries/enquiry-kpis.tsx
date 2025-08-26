@@ -14,6 +14,8 @@ import {
   ArrowDownRight
 } from "lucide-react";
 import { useMemo } from "react";
+import { motion } from "framer-motion";
+import { DashboardCardSkeleton } from "@/components/ui/skeleton";
 
 export default function EnquiryKPIs() {
   const { data: enquiries = [], isLoading } = useQuery<Enquiry[]>({
@@ -79,105 +81,103 @@ export default function EnquiryKPIs() {
   if (isLoading) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <Card key={i} className="animate-pulse">
-            <CardHeader className="pb-3">
-              <div className="h-4 bg-gray-200 rounded w-3/4"></div>
-            </CardHeader>
-            <CardContent>
-              <div className="h-8 bg-gray-200 rounded w-1/2 mb-2"></div>
-              <div className="h-4 bg-gray-200 rounded w-full"></div>
-            </CardContent>
-          </Card>
+        {[1,2,3,4].map(i => (
+          <DashboardCardSkeleton key={i} />
         ))}
       </div>
     );
   }
 
+  const kpiData = [
+    { 
+      title: "Total Enquiries", 
+      value: kpis.totalReceived, 
+      bgColor: "bg-blue-100", 
+      textColor: "text-blue-600", 
+      icon: FileText,
+      trend: kpis.recentTrend,
+      cardBg: "bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20",
+      border: "border-blue-200 dark:border-blue-800"
+    },
+    { 
+      title: "Converted", 
+      value: kpis.converted, 
+      bgColor: "bg-green-100", 
+      textColor: "text-green-600", 
+      icon: CheckCircle,
+      badge: `${kpis.conversionRate}% conversion rate`,
+      cardBg: "bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20",
+      border: "border-green-200 dark:border-green-800"
+    },
+    { 
+      title: "Followed Up", 
+      value: kpis.followedUp, 
+      bgColor: "bg-yellow-100", 
+      textColor: "text-yellow-600", 
+      icon: Phone,
+      badge: `${kpis.followUpRate}% follow-up rate`,
+      cardBg: "bg-gradient-to-br from-yellow-50 to-yellow-100 dark:from-yellow-900/20 dark:to-yellow-800/20",
+      border: "border-yellow-200 dark:border-yellow-800"
+    },
+    { 
+      title: "Lead-to-Client Ratio", 
+      value: `${kpis.conversionRate}%`, 
+      bgColor: "bg-purple-100", 
+      textColor: "text-purple-600", 
+      icon: Target,
+      description: `${kpis.converted} of ${kpis.totalReceived} leads converted`,
+      cardBg: "bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20",
+      border: "border-purple-200 dark:border-purple-800"
+    }
+  ];
+
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-      {/* Total Enquiries Received */}
-      <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border-blue-200 dark:border-blue-800">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sm font-medium text-blue-700 dark:text-blue-300 flex items-center gap-2">
-            <FileText className="h-4 w-4" />
-            Total Enquiries
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold text-blue-900 dark:text-blue-100">
-            {kpis.totalReceived}
-          </div>
-          <div className="flex items-center gap-1 mt-1">
-            {kpis.recentTrend > 0 ? (
-              <ArrowUpRight className="h-4 w-4 text-green-600" />
-            ) : (
-              <ArrowDownRight className="h-4 w-4 text-red-600" />
-            )}
-            <span className={`text-sm ${kpis.recentTrend > 0 ? 'text-green-600' : 'text-red-600'}`}>
-              {Math.abs(kpis.recentTrend)}% vs last month
-            </span>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Converted Enquiries */}
-      <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border-green-200 dark:border-green-800">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sm font-medium text-green-700 dark:text-green-300 flex items-center gap-2">
-            <CheckCircle className="h-4 w-4" />
-            Converted
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold text-green-900 dark:text-green-100">
-            {kpis.converted}
-          </div>
-          <div className="flex items-center gap-2 mt-1">
-            <Badge variant="secondary" className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
-              {kpis.conversionRate}% conversion rate
-            </Badge>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Followed Up Enquiries */}
-      <Card className="bg-gradient-to-br from-yellow-50 to-yellow-100 dark:from-yellow-900/20 dark:to-yellow-800/20 border-yellow-200 dark:border-yellow-800">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sm font-medium text-yellow-700 dark:text-yellow-300 flex items-center gap-2">
-            <Phone className="h-4 w-4" />
-            Followed Up
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold text-yellow-900 dark:text-yellow-100">
-            {kpis.followedUp}
-          </div>
-          <div className="flex items-center gap-2 mt-1">
-            <Badge variant="secondary" className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">
-              {kpis.followUpRate}% follow-up rate
-            </Badge>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Lead Conversion Ratio */}
-      <Card className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border-purple-200 dark:border-purple-800">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sm font-medium text-purple-700 dark:text-purple-300 flex items-center gap-2">
-            <Target className="h-4 w-4" />
-            Lead-to-Client Ratio
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold text-purple-900 dark:text-purple-100">
-            {kpis.conversionRate}%
-          </div>
-          <div className="text-sm text-purple-600 dark:text-purple-400 mt-1">
-            {kpis.converted} of {kpis.totalReceived} leads converted
-          </div>
-        </CardContent>
-      </Card>
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6" data-testid="enquiry-kpi-cards">
+      {kpiData.map((kpi, index) => (
+        <motion.div 
+          key={index} 
+          initial={{ opacity: 0, y: 20 }} 
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: index * 0.1 }}
+          className="w-full"
+        >
+          <Card className={`shadow-lg rounded-2xl border-none ${kpi.cardBg} hover:shadow-xl transition-all duration-300`}>
+            <CardContent className="flex items-center gap-4 p-6">
+              <div className={`p-3 rounded-full ${kpi.bgColor}`}>
+                <kpi.icon className={`h-6 w-6 ${kpi.textColor}`} />
+              </div>
+              <div className="flex-1">
+                <p className="text-gray-500 text-xs font-medium">{kpi.title}</p>
+                <h2 className="text-2xl font-bold text-gray-800">{kpi.value}</h2>
+                {kpi.trend !== undefined && (
+                  <div className="flex items-center gap-1 mt-1">
+                    {kpi.trend > 0 ? (
+                      <ArrowUpRight className="h-4 w-4 text-green-600" />
+                    ) : (
+                      <ArrowDownRight className="h-4 w-4 text-red-600" />
+                    )}
+                    <span className={`text-sm ${kpi.trend > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                      {Math.abs(kpi.trend)}% vs last month
+                    </span>
+                  </div>
+                )}
+                {kpi.badge && (
+                  <div className="mt-1">
+                    <Badge variant="secondary" className="text-xs">
+                      {kpi.badge}
+                    </Badge>
+                  </div>
+                )}
+                {kpi.description && (
+                  <div className="text-sm text-gray-600 mt-1">
+                    {kpi.description}
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+      ))}
     </div>
   );
 }
