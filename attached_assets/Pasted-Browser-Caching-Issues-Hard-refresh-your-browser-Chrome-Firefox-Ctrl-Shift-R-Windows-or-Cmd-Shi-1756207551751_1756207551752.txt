@@ -1,0 +1,88 @@
+Browser Caching Issues
+Hard refresh your browser:
+
+Chrome/Firefox: Ctrl+Shift+R (Windows) or Cmd+Shift+R (Mac)
+Clear browser cache completely through Settings
+Try opening in incognito/private mode to test
+
+Replit Development Environment Caching
+For Replit specifically:
+
+Kill and restart the development server:
+
+Press Ctrl+C in the console
+Run npm run dev or yarn dev again
+Or use the "Stop" and "Run" buttons in Replit
+
+
+Clear Replit's internal cache:
+
+In the Shell tab, run: rm -rf node_modules/.cache
+Restart the application
+
+
+
+React/Vite Build Cache
+Clear build artifacts:
+bash# In your Replit shell
+rm -rf dist/
+rm -rf .vite/
+rm -rf node_modules/.vite/
+npm run build
+Database Schema vs Frontend Mismatch
+Since you mentioned "forms and directory fields," this could be a database schema issue:
+Check if database changes were applied:
+
+Verify your database migrations ran successfully
+Check if new fields exist in your database tables
+Ensure your API endpoints return the updated data structure
+
+Test the API directly:
+
+Open browser dev tools (F12)
+Go to Network tab
+Make a request and check the actual API response
+Verify if new fields are present in the JSON
+
+Component State Caching
+React Query cache issues:
+typescript// Force refetch in your component
+const { data, refetch } = useQuery({
+  queryKey: ["/api/your-endpoint"],
+  // ... other options
+});
+
+// Call refetch() or invalidate queries
+queryClient.invalidateQueries({ queryKey: ["/api/your-endpoint"] });
+Hot Module Replacement Issues
+Vite HMR problems:
+
+Check console for HMR errors
+Make a small change to trigger re-compilation
+If using TypeScript, ensure no type errors are blocking updates
+
+Deployment vs Development Environment
+Are you testing the right environment?
+
+Ensure you're testing the development server, not a cached deployment
+Check if Replit is serving from a build directory instead of development mode
+
+Quick Debug Steps
+
+Check browser dev console for any JavaScript errors
+Verify API responses in Network tab show new data
+Add console.log() in your updated components to see if they're running
+Check if changes are saved in your code files
+Restart the Replit entirely (not just the app)
+
+Force Update Solution
+If nothing else works, try this nuclear option:
+bash# Stop the app
+# Delete cache directories
+rm -rf node_modules/.cache
+rm -rf dist
+rm -rf .vite
+# Reinstall dependencies
+npm install
+# Restart
+npm run dev
