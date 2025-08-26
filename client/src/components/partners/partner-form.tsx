@@ -93,14 +93,16 @@ export default function PartnerForm() {
     const newCategories = [...serviceCategories];
     newCategories[index] = { ...newCategories[index], [field]: value };
     if (field === 'category') {
-      newCategories[index].subCategory = "";
+      newCategories[index] = { ...newCategories[index], subCategory: "" };
     }
     setServiceCategories(newCategories);
     form.setValue("serviceCategories", newCategories);
   };
 
   const onSubmit = (data: PartnerFormData) => {
-    const validCategories = serviceCategories.filter(sc => sc.category && sc.subCategory);
+    const validCategories = serviceCategories.filter((sc): sc is ServiceCategory => 
+      Boolean(sc.category && sc.subCategory)
+    );
     if (validCategories.length === 0) {
       toast({
         title: "Error",
