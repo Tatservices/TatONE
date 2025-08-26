@@ -583,9 +583,15 @@ function DriverManagementTab() {
     phone: z.string().min(1, "Phone number is required"),
     licenseNumber: z.string().min(1, "License number is required"),
     licenseExpiry: z.string().min(1, "License expiry is required"),
+    experience: z.number().min(0, "Experience must be positive").default(0),
     vehicleAssigned: z.string().optional(),
-    vendorId: z.string().min(1, "Select vendor"),
-    status: z.enum(["available", "busy", "offline"]),
+    vendorId: z.string().optional(),
+    status: z.enum(["available", "busy", "offline"]).default("available"),
+    rating: z.number().min(1, "Rating must be at least 1").max(5, "Rating cannot exceed 5").default(5),
+    address: z.string().min(1, "Address is required"),
+    totalTrips: z.number().min(0, "Total trips cannot be negative").default(0),
+    monthlyEarnings: z.number().min(0, "Monthly earnings cannot be negative").default(0),
+    joinDate: z.string().default(new Date().toISOString().split('T')[0]),
   });
 
   const form = useForm({
@@ -595,9 +601,15 @@ function DriverManagementTab() {
       phone: "",
       licenseNumber: "",
       licenseExpiry: "",
+      experience: 0,
       vehicleAssigned: "",
       vendorId: "",
       status: "available",
+      rating: 5,
+      address: "",
+      totalTrips: 0,
+      monthlyEarnings: 0,
+      joinDate: new Date().toISOString().split('T')[0],
     },
   });
 
@@ -828,6 +840,109 @@ function DriverManagementTab() {
                     )}
                   />
                 </div>
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="rating"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Rating</FormLabel>
+                        <Select onValueChange={(value) => field.onChange(parseFloat(value))} value={field.value?.toString()}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select rating" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="5">5 Stars</SelectItem>
+                            <SelectItem value="4.5">4.5 Stars</SelectItem>
+                            <SelectItem value="4">4 Stars</SelectItem>
+                            <SelectItem value="3.5">3.5 Stars</SelectItem>
+                            <SelectItem value="3">3 Stars</SelectItem>
+                            <SelectItem value="2.5">2.5 Stars</SelectItem>
+                            <SelectItem value="2">2 Stars</SelectItem>
+                            <SelectItem value="1.5">1.5 Stars</SelectItem>
+                            <SelectItem value="1">1 Star</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="totalTrips"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Total Trips (Booking Count)</FormLabel>
+                        <FormControl>
+                          <Input 
+                            type="number" 
+                            placeholder="0" 
+                            {...field} 
+                            onChange={e => field.onChange(parseInt(e.target.value) || 0)} 
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="monthlyEarnings"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Monthly Earnings (₹)</FormLabel>
+                        <FormControl>
+                          <Input 
+                            type="number" 
+                            placeholder="0" 
+                            {...field} 
+                            onChange={e => field.onChange(parseFloat(e.target.value) || 0)} 
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="experience"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Experience (Years)</FormLabel>
+                        <FormControl>
+                          <Input 
+                            type="number" 
+                            placeholder="0" 
+                            {...field} 
+                            onChange={e => field.onChange(parseInt(e.target.value) || 0)} 
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <FormField
+                  control={form.control}
+                  name="address"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Address</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Enter driver's address" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
                 <FormField
                   control={form.control}
                   name="vehicleAssigned"
