@@ -10,6 +10,7 @@ import { formatDate, getStatusColor } from "@/lib/utils";
 import { Enquiry } from "@shared/schema";
 import { Eye, Edit } from "lucide-react";
 import SimpleEnquiryForm from "./simple-enquiry-form";
+import { useAuth } from "@/components/auth/SimpleAuthProvider";
 
 export default function EnquiryList() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -18,6 +19,7 @@ export default function EnquiryList() {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
 
 
   const { data: enquiries, isLoading } = useQuery<Enquiry[]>({
@@ -199,9 +201,9 @@ export default function EnquiryList() {
                       onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
-                        // Open in new tab/page instead of dialog
+                        // Navigate to view page in same window
                         const url = `/enquiries/view/${enquiry.id}`;
-                        window.open(url, '_blank');
+                        window.location.href = url;
                       }}
                     >
                       View
@@ -242,15 +244,17 @@ export default function EnquiryList() {
                     >
                       Convert
                     </Button>
-                    <Button
-                      size="sm"
-                      variant="destructive"
-                      onClick={() => deleteEnquiryMutation.mutate(enquiry.id)}
-                      disabled={deleteEnquiryMutation.isPending}
-                      className="text-xs px-3 py-1"
-                    >
-                      Delete
-                    </Button>
+                    {user?.role === 'admin' && (
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        onClick={() => deleteEnquiryMutation.mutate(enquiry.id)}
+                        disabled={deleteEnquiryMutation.isPending}
+                        className="text-xs px-3 py-1"
+                      >
+                        Delete
+                      </Button>
+                    )}
                   </td>
                 </tr>
               ))
