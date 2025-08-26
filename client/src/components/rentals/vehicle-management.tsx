@@ -246,24 +246,42 @@ export default function VehicleManagement() {
 
   const handleEdit = (vehicle: VehicleType) => {
     setEditingVehicle(vehicle);
-    form.reset({
-      registrationNumber: vehicle.registrationNumber,
-      ownerName: vehicle.ownerName,
-      ownerContactNumber: vehicle.ownerContactNumber,
-      vehicleClass: vehicle.vehicleClass,
-      fuelType: vehicle.fuelType,
-      make: vehicle.make,
-      model: vehicle.model,
-      dateOfInduction: vehicle.dateOfInduction,
-      rcExpiryDate: vehicle.rcExpiryDate,
-      fitnessExpiryDate: vehicle.fitnessExpiryDate,
-      permitExpiryDate: vehicle.permitExpiryDate,
-      insuranceExpiryDate: vehicle.insuranceExpiryDate,
-      pucExpiryDate: vehicle.pucExpiryDate,
-      roadTaxExpiryDate: vehicle.roadTaxExpiryDate,
-      vendorId: vehicle.vendorId,
+    
+    console.log('Editing vehicle:', vehicle); // Debug log
+    
+    // Format dates properly for form input (YYYY-MM-DD)
+    const formatDateForInput = (dateStr: string) => {
+      if (!dateStr) return '';
+      try {
+        const date = new Date(dateStr);
+        return date.toISOString().split('T')[0];
+      } catch {
+        return '';
+      }
+    };
+    
+    const formData = {
+      registrationNumber: vehicle.registrationNumber || '',
+      ownerName: vehicle.ownerName || '',
+      ownerContactNumber: vehicle.ownerContactNumber || '',
+      vehicleClass: vehicle.vehicleClass || '',
+      fuelType: vehicle.fuelType || '',
+      make: vehicle.make || '',
+      model: vehicle.model || '',
+      dateOfInduction: formatDateForInput(vehicle.dateOfInduction),
+      rcExpiryDate: formatDateForInput(vehicle.rcExpiryDate),
+      fitnessExpiryDate: formatDateForInput(vehicle.fitnessExpiryDate),
+      permitExpiryDate: formatDateForInput(vehicle.permitExpiryDate),
+      insuranceExpiryDate: formatDateForInput(vehicle.insuranceExpiryDate),
+      pucExpiryDate: formatDateForInput(vehicle.pucExpiryDate),
+      roadTaxExpiryDate: formatDateForInput(vehicle.roadTaxExpiryDate),
+      vendorId: vehicle.vendorId || '',
       status: vehicle.status,
-    });
+    };
+    
+    console.log('Form data to set:', formData); // Debug log
+    
+    form.reset(formData);
     setIsDialogOpen(true);
   };
 
