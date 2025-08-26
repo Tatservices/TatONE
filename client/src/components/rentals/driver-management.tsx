@@ -187,6 +187,8 @@ export default function DriverManagement() {
       status: "available",
       rating: 5,
       address: "",
+      totalTrips: 0,
+      monthlyEarnings: 0,
     },
   });
 
@@ -203,6 +205,8 @@ export default function DriverManagement() {
       status: driver.status,
       rating: driver.rating,
       address: driver.address,
+      totalTrips: driver.totalTrips || 0,
+      monthlyEarnings: driver.monthlyEarnings || 0,
     });
     setIsDialogOpen(true);
   };
@@ -220,6 +224,9 @@ export default function DriverManagement() {
       status: "available",
       rating: 5,
       address: "",
+      totalTrips: 0,
+      monthlyEarnings: 0,
+      joinDate: new Date().toISOString().split('T')[0],
     });
     setIsDialogOpen(true);
   };
@@ -582,6 +589,45 @@ export default function DriverManagement() {
                               <SelectItem value="1">1 Star</SelectItem>
                             </SelectContent>
                           </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="totalTrips"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Total Trips</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="number" 
+                              placeholder="0" 
+                              {...field} 
+                              onChange={e => field.onChange(parseInt(e.target.value) || 0)} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="monthlyEarnings"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Monthly Earnings (₹)</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="number" 
+                              placeholder="0" 
+                              {...field} 
+                              onChange={e => field.onChange(parseInt(e.target.value) || 0)} 
+                            />
+                          </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
