@@ -564,6 +564,134 @@ export function registerRoutes(app: express.Application) {
     }
   });
 
+  // Vehicle routes
+  app.get("/api/vehicles", async (req: Request, res: Response) => {
+    try {
+      const vehicles = await storage.getVehicles();
+      res.json(vehicles);
+    } catch (error) {
+      console.error("Get vehicles error:", error);
+      res.status(500).json({ error: "Failed to get vehicles" });
+    }
+  });
+
+  app.get("/api/vehicles/:id", async (req: Request, res: Response) => {
+    try {
+      const vehicle = await storage.getVehicle(req.params.id);
+      if (!vehicle) {
+        return res.status(404).json({ error: "Vehicle not found" });
+      }
+      res.json(vehicle);
+    } catch (error) {
+      console.error("Get vehicle error:", error);
+      res.status(500).json({ error: "Failed to get vehicle" });
+    }
+  });
+
+  app.post("/api/vehicles", async (req: Request, res: Response) => {
+    try {
+      const vehicle = await storage.createVehicle(req.body);
+      res.status(201).json(vehicle);
+    } catch (error) {
+      console.error("Create vehicle error:", error);
+      res.status(500).json({ error: "Failed to create vehicle" });
+    }
+  });
+
+  app.put("/api/vehicles/:id", async (req: Request, res: Response) => {
+    try {
+      const vehicle = await storage.updateVehicle(req.params.id, req.body);
+      res.json(vehicle);
+    } catch (error) {
+      console.error("Update vehicle error:", error);
+      res.status(500).json({ error: "Failed to update vehicle" });
+    }
+  });
+
+  app.delete("/api/vehicles/:id", async (req: Request, res: Response) => {
+    try {
+      await storage.deleteVehicle(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Delete vehicle error:", error);
+      res.status(500).json({ error: "Failed to delete vehicle" });
+    }
+  });
+
+  app.get("/api/vehicles/search/:query", async (req: Request, res: Response) => {
+    try {
+      const vehicles = await storage.searchVehicles(req.params.query);
+      res.json(vehicles);
+    } catch (error) {
+      console.error("Search vehicles error:", error);
+      res.status(500).json({ error: "Failed to search vehicles" });
+    }
+  });
+
+  // Vendor routes
+  app.get("/api/vendors", async (req: Request, res: Response) => {
+    try {
+      const vendors = await storage.getVendors();
+      res.json(vendors);
+    } catch (error) {
+      console.error("Get vendors error:", error);
+      res.status(500).json({ error: "Failed to get vendors" });
+    }
+  });
+
+  app.get("/api/vendors/:id", async (req: Request, res: Response) => {
+    try {
+      const vendor = await storage.getVendor(req.params.id);
+      if (!vendor) {
+        return res.status(404).json({ error: "Vendor not found" });
+      }
+      res.json(vendor);
+    } catch (error) {
+      console.error("Get vendor error:", error);
+      res.status(500).json({ error: "Failed to get vendor" });
+    }
+  });
+
+  app.post("/api/vendors", async (req: Request, res: Response) => {
+    try {
+      const vendor = await storage.createVendor(req.body);
+      res.status(201).json(vendor);
+    } catch (error) {
+      console.error("Create vendor error:", error);
+      res.status(500).json({ error: "Failed to create vendor" });
+    }
+  });
+
+  app.put("/api/vendors/:id", async (req: Request, res: Response) => {
+    try {
+      const vendor = await storage.updateVendor(req.params.id, req.body);
+      res.json(vendor);
+    } catch (error) {
+      console.error("Update vendor error:", error);
+      res.status(500).json({ error: "Failed to update vendor" });
+    }
+  });
+
+  app.delete("/api/vendors/:id", async (req: Request, res: Response) => {
+    try {
+      await storage.deleteVendor(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Delete vendor error:", error);
+      res.status(500).json({ error: "Failed to delete vendor" });
+    }
+  });
+
+  app.get("/api/vendors/search/:query", async (req: Request, res: Response) => {
+    try {
+      const vendors = await storage.searchVendors(req.params.query);
+      res.json(vendors);
+    } catch (error) {
+      console.error("Search vendors error:", error);
+      res.status(500).json({ error: "Failed to search vendors" });
+    }
+  });
+
   // Car Rentals CRUD routes
   app.get("/api/car-rentals", async (req: Request, res: Response) => {
     try {

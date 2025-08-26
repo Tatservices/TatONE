@@ -1,0 +1,278 @@
+1) Freeze & Stabilize (today)
+
+Feature freeze: create a branch stabilization/*.
+
+Pin versions: delete node_modules + package-lock.json and reinstall.
+
+Turn on TypeScript strict in tsconfig.json:
+
+{ "compilerOptions": { "strict": true, "noUncheckedIndexedAccess": true, "exactOptionalPropertyTypes": true } }
+
+
+Runtime validation for every API response (zod).
+
+Wire the test pack I gave you (tatgo-test-pack.zip) into CI so every change runs:
+
+unit validators
+
+Playwright e2e (core booking flow)
+
+API health script
+
+Goal: nothing merges unless the full workflow passes.
+
+2) Kill the most common regressions
+A) One API client to rule them all (fixes 401/“token missing”, inconsistent headers)
+// src/lib/api.ts
+let refreshing: Promise<string|null> | null = null;
+
+const API = import.meta.env.VITE_API_BASE?.replace(/\/$/, "") || "";
+
+async function refreshToken(): Promise<string|null> {
+  if (!refreshing) {
+    refreshing = fetch(`${API}/api/auth/refresh`, { credentials: "include" })
+      .then(r => r.ok ? r.json() : null)
+      .then(j => j?.accessToken ?? null)
+      .finally(() => { refreshing = null; });
+  }
+  return refreshing;
+}
+
+export async function apiFetch(path: string, opts: RequestInit = {}) {
+  const url = path.startsWith("http") ? path : `${API}${path}`;
+  const token = localStorage.getItem("tat_access_token");
+  const headers: Record<string,string> = { Accept:"application/json", ...(opts.headers as any) };
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  let res = await fetch(url, { ...opts, headers, credentials: "include", mode: "cors" });
+
+  if (res.status === 401) {
+    const next = await refreshToken();
+    if (next) {
+      localStorage.setItem("tat_access_token", next);
+      headers.Authorization = `Bearer ${next}`;
+      res = await fetch(url, { ...opts, headers, credentials: "include", mode: "cors" });
+    }
+  }
+
+  if (!res.ok) {
+    const txt = await res.text();
+    throw new Error(`HTTP ${res.status} ${res.statusText} :: ${txt.slice(0,300)}`);
+  }
+  return res;
+}
+
+
+Use this everywhere.
+
+Removes “No authentication token found / HTTP 401” flakes.
+
+B) Move all data fetching to TanStack Query (fixes race conditions / “screen goes unresponsive”)
+// src/lib/query.ts
+import { QueryClient } from "@tanstack/react-query";
+export const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 10_000 } } });
+
+// main.tsx
+import { QueryClientProvider } from "@tanstack/react-query";
+import { queryClient } from "@/lib/query";
+// …
+<QueryClientProvider client={queryClient}>…</QueryClientProvider>
+
+// usage
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiFetch } from "@/lib/api";
+
+export function useVehicles() {
+  return useQuery({
+    queryKey: ["vehicles"],
+    queryFn: async () => (await apiFetch("/api/vehicles")).json()
+  });
+}
+
+
+Cancels in-flight fetches on unmount automatically.
+
+Consistent cache keys prevent odd stale updates.
+
+C) Runtime decode of responses (no more “undefined fields → crash”)
+import { z } from "zod";
+const Vehicle = z.object({
+  id:z.string(), regNo:z.string(), make:z.string(), model:z.string(),
+  roadTaxExpiry:z.string().nullable().optional(),
+  expiredFlags: z.array(z.string()).optional().default([])
+});
+type TVehicle = z.infer<typeof Vehicle>;
+
+const data = Vehicle.array().parse(await res.json()); // throws with clear message if backend shape changes
+
+D) Global error boundary + toast (no blank screens)
+// src/app/ErrorBoundary.tsx
+export class ErrorBoundary extends React.Component<{children:React.ReactNode},{err?:Error}> {
+  state = { err: undefined as Error|undefined };
+  static getDerivedStateFromError(err:Error){ return { err }; }
+  render() {
+    if (this.state.err) return (
+      <div className="p-10 text-center">
+        <h1 className="text-xl font-bold">Something went wrong</h1>
+        <p className="text-sm opacity-70">{this.state.err.message}</p>
+        <button className="btn" onClick={()=>location.reload()}>Reload</button>
+      </div>
+    );
+    return this.props.children as any;
+  }
+}
+
+
+Wrap your app with it.
+
+E) Fix that Radix warning (“Missing aria-describedby on DialogContent”)
+<Dialog>
+  <DialogContent aria-describedby={undefined}>
+    <DialogHeader>
+      <DialogTitle>Title</DialogTitle>
+      <DialogDescription id="desc">Optional description…</DialogDescription>
+    </DialogHeader>
+    {/* content */}
+  </DialogContent>
+</Dialog>
+
+
+(OR pass a real <DialogDescription>.)
+
+3) Make state transitions deterministic (the workflow won’t “randomly break”)
+
+Implement server-side guards and a tiny state machine. UI just reflects server truth.
+
+// server/workflow/booking.ts
+type BookingState = "pending"|"active"|"completed"|"ready_to_bill"|"closed";
+
+const can = {
+  start: (b:any) => b.state==="pending" && b.driverId && b.vehicleId,
+  complete: (b:any) => b.state==="active" && b.tripEndAt,
+  readyToBill: (b:any) => b.state==="completed" && b.feedback && b.fareFinalized,
+  close: (b:any) => b.state==="ready_to_bill" && b.invoiceId
+};
+
+// endpoints enforce guards
+router.post("/:id/start", async (req,res)=>{/* check can.start */});
+router.post("/:id/complete", async (req,res)=>{/* check can.complete */});
+router.post("/:id/ready-to-bill", async (req,res)=>{/* check can.readyToBill */});
+router.post("/:id/close", async (req,res)=>{/* check can.close */});
+
+
+The UI buttons enable/disable based on these same rules (mirror them client-side for instant UX).
+
+No accidental transitions → far fewer regressions.
+
+4) Observability (you’ll know which fix broke what)
+
+Sentry front & back (@sentry/react, @sentry/node) with release & environment tags.
+
+Network logger (in dev only):
+
+// src/lib/net-log.ts
+export function logFetch() {
+  const orig = window.fetch;
+  window.fetch = async (...args:any) => {
+    const [url, opts] = args;
+    console.debug("→", url, opts);
+    const res = await orig(...args);
+    console.debug("←", res.status, url);
+    return res;
+  };
+}
+if (import.meta.env.DEV) logFetch();
+
+
+Audit: write an audit row for assignments (we outlined earlier). Helps debug “assignment unresponsive”.
+
+5) Lock in regression protection
+
+You already have my E2E smoke; add two more short tests:
+
+A. Enquiry validations stay enforced
+
+test('enquiry wizard validation', async ({ page }) => {
+  // blank email → inline error, Next disabled
+  // bad mobile ("12345") → inline error
+  // budget non-numeric → inline error
+});
+
+
+B. System vs Direct allocation remains working
+
+test('assignment system and direct', async ({ page }) => {
+  // open Assign modal → System tab → pick driver+vehicle → success toast
+  // reopen Assign modal → Direct tab → enter manual → success toast
+});
+
+
+Put them into tests/e2e.
+
+6) A “hotfix” triage loop (so a new fix doesn’t break old areas)
+
+Create bug → write a failing E2E/unit first.
+
+Fix → test turns green.
+
+Run full test suite (CI) → if anything turns red, back out and patch differently.
+
+Only merge green builds.
+
+This is the only reliable way to stop the whack-a-mole.
+
+7) Likely culprits I saw from your screenshots (apply these)
+
+401/No token: use the apiFetch wrapper above everywhere.
+
+Dialog warning: add DialogDescription / aria-describedby.
+
+Compute once for SLA widgets; feed via query keys so card A doesn’t mutate state used by card B.
+
+Import/Export: do not mutate list state directly after import; invalidate query:
+
+await mutateAsync(payload);
+queryClient.invalidateQueries({ queryKey: ["vehicles"] });
+
+8) If a screen is “unresponsive”
+
+Check these first:
+
+Are there multiple setState loops (effect without dependency array)?
+
+Is a promise throwing and boundary catching it? (look at console)
+
+Are you updating state during render (derived value not memoized)?
+
+Are you mutating cached data (e.g., data.items.push)—always clone.
+
+Is there a stale closure (callback missing deps)? Add useCallback with deps.
+
+Example anti-pattern fix:
+
+// BAD
+useEffect(() => { load(); });
+
+// GOOD
+useEffect(() => { load(); }, []);
+
+// or with query
+const { data } = useQuery({ queryKey:["bookings","pending"], queryFn: fetchPending });
+
+9) Quick success order (what to fix first)
+
+Auth (401s) → unify apiFetch.
+
+Dialogs / forms → fix Radix aria warning; step-scope validation only.
+
+Workflow guards server-side.
+
+Assignment modal (system/direct) + compliance guard.
+
+Import/Export → invalidate queries.
+
+AI → force JSON schema; never execute below confidence 0.8.
+
+Wire the E2E suite + API health into CI to lock it down.
+
+If you paste the apiFetch, QueryClient wiring, ErrorBoundary, and the server guard endpoints above, you’ll stop most of the “I fixed X, Y broke” cascades. Then let the test pack catch regressions automatically.

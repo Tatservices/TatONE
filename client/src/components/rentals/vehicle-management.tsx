@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +15,7 @@ import { z } from "zod";
 import { useToast } from "@/hooks/use-toast";
 import { Car, Plus, Edit, Trash2, Search, Fuel, Calendar, AlertTriangle, Download, Upload, Flag, FileDown, FileUp } from "lucide-react";
 import { VEHICLE_TYPES } from "@/types";
+import { Vehicle as VehicleType, InsertVehicle } from "@shared/schema";
 import { ExpiryBadge, getVehicleExpiredFlags, getExpiryStatus } from "./expiry-badge";
 import { CSVImportExport } from "./csv-import-export";
 
@@ -37,10 +40,7 @@ const vehicleSchema = z.object({
 
 type VehicleFormData = z.infer<typeof vehicleSchema>;
 
-interface Vehicle extends VehicleFormData {
-  id: string;
-  totalKms: number;
-}
+// Use Vehicle type from schema
 
 // Helper function to check if date is expired
 const isExpired = (dateStr: string): boolean => {
@@ -60,9 +60,10 @@ const isExpiringSoon = (dateStr: string): boolean => {
 export default function VehicleManagement() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editingVehicle, setEditingVehicle] = useState<Vehicle | null>(null);
+  const [editingVehicle, setEditingVehicle] = useState<VehicleType | null>(null);
   const [complianceFilter, setComplianceFilter] = useState<"all" | "expiring" | "expired" | "compliant">("all");
   const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const form = useForm<VehicleFormData>({
     resolver: zodResolver(vehicleSchema),
@@ -86,49 +87,89 @@ export default function VehicleManagement() {
     },
   });
 
-  // Dynamic vehicle state
-  const [vehicles, setVehicles] = useState<Vehicle[]>([
-    {
-      id: "1",
-      registrationNumber: "KA-01-AB-1234",
-      ownerName: "Ramesh Transport Services",
-      ownerContactNumber: "9876543210",
-      vehicleClass: "Sedan",
-      fuelType: "Diesel",
-      make: "Maruti",
-      model: "Swift",
-      dateOfInduction: "2023-03-15",
-      rcExpiryDate: "2025-06-15",
-      fitnessExpiryDate: "2024-12-20", // Expired
-      permitExpiryDate: "2025-08-10",
-      insuranceExpiryDate: "2025-03-15",
-      pucExpiryDate: "2024-09-10", // Expired
-      roadTaxExpiryDate: "2025-01-15",
-      vendorId: "1",
-      status: "available",
-      totalKms: 45000
+  // Fetch vehicles from API
+  const { data: vehicles = [], isLoading } = useQuery<VehicleType[]>({
+    queryKey: ["/api/vehicles"],
+    queryFn: async () => {
+      const response = await fetch("/api/vehicles");
+      if (!response.ok) throw new Error("Failed to fetch vehicles");
+      return response.json();
     },
-    {
-      id: "2",
-      registrationNumber: "KA-02-CD-5678",
-      ownerName: "Suresh Cab Services",
-      ownerContactNumber: "9123456780",
-      vehicleClass: "SUV",
-      fuelType: "Diesel",
-      make: "Toyota",
-      model: "Innova",
-      dateOfInduction: "2023-01-10",
-      rcExpiryDate: "2026-12-20",
-      fitnessExpiryDate: "2025-11-15",
-      permitExpiryDate: "2025-09-20",
-      insuranceExpiryDate: "2025-01-10",
-      pucExpiryDate: "2025-03-05",
-      roadTaxExpiryDate: "2025-02-28",
-      vendorId: "2",
-      status: "in_use",
-      totalKms: 32000
+  });
+
+  // Create vehicle mutation
+  const createVehicleMutation = useMutation({
+    mutationFn: async (data: VehicleFormData) => {
+      const response = await apiRequest("POST", "/api/vehicles", data);
+      return response.json();
     },
-  ]);
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Vehicle added successfully",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/vehicles"] });
+      setIsDialogOpen(false);
+      setEditingVehicle(null);
+      form.reset();
+    },
+    onError: (error) => {
+      toast({
+        title: "Error", 
+        description: "Failed to add vehicle",
+        variant: "destructive",
+      });
+      console.error("Error creating vehicle:", error);
+    },
+  });
+
+  // Update vehicle mutation
+  const updateVehicleMutation = useMutation({
+    mutationFn: async ({ id, vehicle }: { id: string; vehicle: VehicleFormData }) => {
+      const response = await apiRequest("PUT", `/api/vehicles/${id}`, vehicle);
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Vehicle updated successfully",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/vehicles"] });
+      setIsDialogOpen(false);
+      setEditingVehicle(null);
+      form.reset();
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to update vehicle",
+        variant: "destructive",
+      });
+      console.error("Error updating vehicle:", error);
+    },
+  });
+
+  // Delete vehicle mutation
+  const deleteVehicleMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/vehicles/${id}`);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Vehicle deleted successfully",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/vehicles"] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to delete vehicle",
+        variant: "destructive",
+      });
+      console.error("Error deleting vehicle:", error);
+    },
+  });
 
   // Mock vendor data
   const vendors = [
@@ -172,7 +213,7 @@ export default function VehicleManagement() {
     }
   });
 
-  const handleEdit = (vehicle: Vehicle) => {
+  const handleEdit = (vehicle: VehicleType) => {
     setEditingVehicle(vehicle);
     form.reset({
       registrationNumber: vehicle.registrationNumber,
@@ -203,33 +244,10 @@ export default function VehicleManagement() {
 
   const onSubmit = (data: VehicleFormData) => {
     if (editingVehicle) {
-      // Update existing vehicle
-      setVehicles(vehicles.map(vehicle => 
-        vehicle.id === editingVehicle.id 
-          ? { ...vehicle, ...data }
-          : vehicle
-      ));
-      toast({
-        title: "Success",
-        description: "Vehicle updated successfully",
-      });
+      updateVehicleMutation.mutate({ id: editingVehicle.id, vehicle: data });
     } else {
-      // Add new vehicle
-      const newVehicle: Vehicle = {
-        ...data,
-        id: Date.now().toString(),
-        totalKms: 0
-      };
-      setVehicles([...vehicles, newVehicle]);
-      toast({
-        title: "Success",
-        description: "Vehicle added successfully",
-      });
+      createVehicleMutation.mutate(data);
     }
-    
-    form.reset();
-    setIsDialogOpen(false);
-    setEditingVehicle(null);
   };
 
   const getStatusBadgeColor = (status: string) => {

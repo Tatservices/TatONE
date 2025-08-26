@@ -90,6 +90,50 @@ export const drivers = pgTable("drivers", {
   updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
 });
 
+// Vehicles Master Table
+export const vehicles = pgTable("vehicles", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  registrationNumber: text("registration_number").notNull().unique(),
+  ownerName: text("owner_name").notNull(),
+  ownerContactNumber: text("owner_contact_number").notNull(),
+  vehicleClass: text("vehicle_class").notNull(),
+  fuelType: text("fuel_type").notNull(),
+  make: text("make").notNull(),
+  model: text("model").notNull(),
+  dateOfInduction: text("date_of_induction").notNull(),
+  rcExpiryDate: text("rc_expiry_date").notNull(),
+  fitnessExpiryDate: text("fitness_expiry_date").notNull(),
+  permitExpiryDate: text("permit_expiry_date").notNull(),
+  insuranceExpiryDate: text("insurance_expiry_date").notNull(),
+  pucExpiryDate: text("puc_expiry_date").notNull(),
+  roadTaxExpiryDate: text("road_tax_expiry_date").notNull(),
+  vendorId: varchar("vendor_id"),
+  status: text("status").notNull().default("available"), // available, in_use, maintenance, suspended
+  totalKms: integer("total_kms").default(0),
+  createdAt: timestamp("created_at").notNull().default(sql`now()`),
+  updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
+});
+
+// Vendors Master Table (for rental vendor management)
+export const vendors = pgTable("vendors", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  contactPerson: text("contact_person").notNull(),
+  phone: text("phone").notNull(),
+  email: text("email").notNull(),
+  address: text("address").notNull(),
+  vehicleTypes: jsonb("vehicle_types").notNull(), // Array of vehicle types
+  rating: decimal("rating").default("5"),
+  status: text("status").notNull().default("active"), // active, inactive, suspended
+  pricePerKm: decimal("price_per_km").notNull(),
+  commission: decimal("commission").notNull(),
+  totalBookings: integer("total_bookings").default(0),
+  monthlyRevenue: integer("monthly_revenue").default(0),
+  joinDate: text("join_date").notNull(),
+  createdAt: timestamp("created_at").notNull().default(sql`now()`),
+  updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
+});
+
 export const activeClients = pgTable("active_clients", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   clientId: varchar("client_id").unique(),
@@ -595,6 +639,18 @@ export const insertDriverSchema = createInsertSchema(drivers).omit({
   updatedAt: true,
 });
 
+export const insertVehicleSchema = createInsertSchema(vehicles).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertVendorSchema = createInsertSchema(vendors).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const loginSchema = z.object({
   username: z.string().min(1, "Username is required"),
   password: z.string().min(1, "Password is required"),
@@ -616,6 +672,8 @@ export type AssignmentRequest = z.infer<typeof assignmentRequestSchema>;
 export type SystemAssignment = z.infer<typeof systemAssignmentSchema>;
 export type DirectAssignment = z.infer<typeof directAssignmentSchema>;
 export type InsertDriver = z.infer<typeof insertDriverSchema>;
+export type InsertVehicle = z.infer<typeof insertVehicleSchema>;
+export type InsertVendor = z.infer<typeof insertVendorSchema>;
 
 export type User = typeof users.$inferSelect;
 export type SystemSetting = typeof systemSettings.$inferSelect;
@@ -630,3 +688,5 @@ export type VendorBilling = typeof vendorBilling.$inferSelect;
 export type ClientRate = typeof clientRates.$inferSelect;
 export type BookingAssignment = typeof bookingAssignments.$inferSelect;
 export type Driver = typeof drivers.$inferSelect;
+export type Vehicle = typeof vehicles.$inferSelect;
+export type Vendor = typeof vendors.$inferSelect;

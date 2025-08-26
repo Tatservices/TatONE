@@ -11,7 +11,9 @@ import {
   type SystemSetting, type InsertSystemSetting,
   type BookingAssignment, type InsertBookingAssignment,
   type Driver, type InsertDriver,
-  users, enquiries, servicePartners, activeClients, serviceTickets, carRentals, clientBilling, vendorBilling, clientRates, systemSettings, bookingAssignments, drivers
+  type Vehicle, type InsertVehicle,
+  type Vendor, type InsertVendor,
+  users, enquiries, servicePartners, activeClients, serviceTickets, carRentals, clientBilling, vendorBilling, clientRates, systemSettings, bookingAssignments, drivers, vehicles, vendors
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, asc, ilike, or, and, sql } from "drizzle-orm";
@@ -118,6 +120,22 @@ export interface IStorage {
   updateDriver(id: string, driver: Partial<InsertDriver>): Promise<Driver>;
   deleteDriver(id: string): Promise<void>;
   searchDrivers(query: string): Promise<Driver[]>;
+
+  // Vehicles
+  getVehicles(): Promise<Vehicle[]>;
+  getVehicle(id: string): Promise<Vehicle | undefined>;
+  createVehicle(vehicle: InsertVehicle): Promise<Vehicle>;
+  updateVehicle(id: string, vehicle: Partial<InsertVehicle>): Promise<Vehicle>;
+  deleteVehicle(id: string): Promise<void>;
+  searchVehicles(query: string): Promise<Vehicle[]>;
+
+  // Vendors
+  getVendors(): Promise<Vendor[]>;
+  getVendor(id: string): Promise<Vendor | undefined>;
+  createVendor(vendor: InsertVendor): Promise<Vendor>;
+  updateVendor(id: string, vendor: Partial<InsertVendor>): Promise<Vendor>;
+  deleteVendor(id: string): Promise<void>;
+  searchVendors(query: string): Promise<Vendor[]>;
 
   // Dashboard Stats
   getDashboardStats(): Promise<{
@@ -991,6 +1009,92 @@ export class DatabaseStorage implements IStorage {
         )
       )
       .orderBy(desc(drivers.createdAt));
+  }
+
+  // Vehicles Implementation
+  async getVehicles(): Promise<Vehicle[]> {
+    return await db.select().from(vehicles).orderBy(desc(vehicles.createdAt));
+  }
+
+  async getVehicle(id: string): Promise<Vehicle | undefined> {
+    const [vehicle] = await db.select().from(vehicles).where(eq(vehicles.id, id));
+    return vehicle;
+  }
+
+  async createVehicle(vehicle: InsertVehicle): Promise<Vehicle> {
+    const [created] = await db.insert(vehicles).values(vehicle).returning();
+    return created;
+  }
+
+  async updateVehicle(id: string, vehicle: Partial<InsertVehicle>): Promise<Vehicle> {
+    const [updated] = await db
+      .update(vehicles)
+      .set({ ...vehicle, updatedAt: new Date() })
+      .where(eq(vehicles.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteVehicle(id: string): Promise<void> {
+    await db.delete(vehicles).where(eq(vehicles.id, id));
+  }
+
+  async searchVehicles(query: string): Promise<Vehicle[]> {
+    return await db
+      .select()
+      .from(vehicles)
+      .where(
+        or(
+          ilike(vehicles.registrationNumber, `%${query}%`),
+          ilike(vehicles.ownerName, `%${query}%`),
+          ilike(vehicles.make, `%${query}%`),
+          ilike(vehicles.model, `%${query}%`)
+        )
+      )
+      .orderBy(desc(vehicles.createdAt));
+  }
+
+  // Vendors Implementation
+  async getVendors(): Promise<Vendor[]> {
+    return await db.select().from(vendors).orderBy(desc(vendors.createdAt));
+  }
+
+  async getVendor(id: string): Promise<Vendor | undefined> {
+    const [vendor] = await db.select().from(vendors).where(eq(vendors.id, id));
+    return vendor;
+  }
+
+  async createVendor(vendor: InsertVendor): Promise<Vendor> {
+    const [created] = await db.insert(vendors).values(vendor).returning();
+    return created;
+  }
+
+  async updateVendor(id: string, vendor: Partial<InsertVendor>): Promise<Vendor> {
+    const [updated] = await db
+      .update(vendors)
+      .set({ ...vendor, updatedAt: new Date() })
+      .where(eq(vendors.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteVendor(id: string): Promise<void> {
+    await db.delete(vendors).where(eq(vendors.id, id));
+  }
+
+  async searchVendors(query: string): Promise<Vendor[]> {
+    return await db
+      .select()
+      .from(vendors)
+      .where(
+        or(
+          ilike(vendors.name, `%${query}%`),
+          ilike(vendors.contactPerson, `%${query}%`),
+          ilike(vendors.phone, `%${query}%`),
+          ilike(vendors.email, `%${query}%`)
+        )
+      )
+      .orderBy(desc(vendors.createdAt));
   }
 }
 

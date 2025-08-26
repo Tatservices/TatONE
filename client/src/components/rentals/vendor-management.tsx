@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Vendor as VendorType, InsertVendor } from "@shared/schema";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -31,22 +32,101 @@ const vendorSchema = z.object({
 
 type VendorFormData = z.infer<typeof vendorSchema>;
 
-interface Vendor extends VendorFormData {
-  id: string;
-  totalBookings: number;
-  monthlyRevenue: number;
-  joinDate: string;
-}
+// Use Vendor type from schema
 
 export default function VendorManagement() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editingVendor, setEditingVendor] = useState<Vendor | null>(null);
+  const [editingVendor, setEditingVendor] = useState<VendorType | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  // Fetch vendors from API  
+  const { data: vendors = [], isLoading } = useQuery<VendorType[]>({
+    queryKey: ["/api/vendors"],
+    queryFn: async () => {
+      const response = await fetch("/api/vendors");
+      if (!response.ok) throw new Error("Failed to fetch vendors");
+      return response.json();
+    },
+  });
+
+  // Create vendor mutation
+  const createVendorMutation = useMutation({
+    mutationFn: async (data: VendorFormData) => {
+      const response = await apiRequest("POST", "/api/vendors", data);
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Vendor added successfully",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/vendors"] });
+      setIsDialogOpen(false);
+      setEditingVendor(null);
+      form.reset();
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to add vendor",
+        variant: "destructive",
+      });
+      console.error("Error creating vendor:", error);
+    },
+  });
+
+  // Update vendor mutation
+  const updateVendorMutation = useMutation({
+    mutationFn: async ({ id, vendor }: { id: string; vendor: VendorFormData }) => {
+      const response = await apiRequest("PUT", `/api/vendors/${id}`, vendor);
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Vendor updated successfully",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/vendors"] });
+      setIsDialogOpen(false);
+      setEditingVendor(null);
+      form.reset();
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to update vendor",
+        variant: "destructive",
+      });
+      console.error("Error updating vendor:", error);
+    },
+  });
+
+  // Delete vendor mutation
+  const deleteVendorMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/vendors/${id}`);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Vendor deleted successfully",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/vendors"] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to delete vendor",
+        variant: "destructive",
+      });
+      console.error("Error deleting vendor:", error);
+    },
+  });
+
   // Mock data - replace with actual API
-  const vendors: Vendor[] = [
+  const mockVendors: VendorType[] = [
     {
       id: "1",
       name: "Swift Cabs Services",
@@ -97,7 +177,7 @@ export default function VendorManagement() {
     },
   });
 
-  const handleEdit = (vendor: Vendor) => {
+  const handleEdit = (vendor: VendorType) => {
     setEditingVendor(vendor);
     form.reset({
       name: vendor.name,
@@ -121,12 +201,11 @@ export default function VendorManagement() {
   };
 
   const onSubmit = (data: VendorFormData) => {
-    console.log("Vendor data:", data);
-    toast({
-      title: "Success",
-      description: `Vendor ${editingVendor ? 'updated' : 'added'} successfully`,
-    });
-    setIsDialogOpen(false);
+    if (editingVendor) {
+      updateVendorMutation.mutate({ id: editingVendor.id, vendor: data });
+    } else {
+      createVendorMutation.mutate(data);
+    }
   };
 
   const getStatusBadgeColor = (status: string) => {
