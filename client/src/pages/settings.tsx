@@ -75,11 +75,8 @@ export default function SettingsPage() {
         description: "Your profile information has been saved successfully.",
       });
 
-      // Navigate back to dashboard without forcing full page reload
-      setTimeout(() => {
-        window.history.pushState({}, '', '/dashboard');
-        window.dispatchEvent(new PopStateEvent('popstate'));
-      }, 1500);
+      // Don't navigate away - just show success message
+      // Remove the problematic navigation that causes 404
       
     } catch (error) {
       toast({

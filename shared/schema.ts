@@ -129,7 +129,7 @@ export const vendors = pgTable("vendors", {
   commission: decimal("commission").notNull(),
   totalBookings: integer("total_bookings").default(0),
   monthlyRevenue: integer("monthly_revenue").default(0),
-  joinDate: text("join_date").notNull(),
+  joinDate: text("join_date").notNull().default(sql`to_char(now(), 'YYYY-MM-DD')`),
   createdAt: timestamp("created_at").notNull().default(sql`now()`),
   updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
 });

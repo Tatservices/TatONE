@@ -10,6 +10,12 @@ export const queryClient = new QueryClient({
       staleTime: 2 * 60 * 1000, // 2 minutes 
       refetchOnWindowFocus: true, // Re-enable focus refetch
       refetchInterval: 5 * 60 * 1000, // Auto-refetch every 5 minutes
+      // DEFAULT QUERY FUNCTION - This fixes the "ghost data" issue
+      queryFn: async ({ queryKey }) => {
+        const path = String(queryKey[0]); // e.g. "/api/vendors"
+        const response = await apiFetch(path);
+        return response.json();
+      },
     },
     mutations: {
       retry: 1,

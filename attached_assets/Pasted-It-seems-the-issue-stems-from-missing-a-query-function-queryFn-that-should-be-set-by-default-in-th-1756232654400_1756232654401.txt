@@ -1,0 +1,217 @@
+It seems the issue stems from missing a query function (queryFn) that should be set by default in the QueryClient. This is likely causing the stale data issue. Additionally, unresponsive buttons could be due to state preventing mutation functions or overlay issues. The cache might also be persisting inappropriately due to the dev environment.
+
+I should suggest steps like inspecting the network, ensuring the API URL is correct, adding version badges, and ensuring query invalidation matches. I’ll also address the useQuery issue, making sure the queryFn is set, and handle button interactions appropriately. For the warnings, I’ll share relevant code fixes too.
+
+I’ll highlight the root cause: missing queryFn resulting in no network requests and stale data. The fix includes creating central apiFetch and createQuery hooks for useQuery wrappers, specifying a default queryFn in QueryClient, clearing caches, and ensuring buttons are set up properly. I'll also suggest a click tracker overlay.
+
+Done
+
+You’re seeing two different problems at once:
+
+React Query isn’t fetching at all → that “default queryFn” warning means your useQuery calls don’t provide a queryFn, and you haven’t set a default one. When nothing fetches, the UI falls back to whatever was last in cache (or any left-over initialData/mock) → “ghost” rows remain.
+
+Some buttons feel “dead” because the click either:
+
+is blocked by an invisible overlay (pointer-events), or
+
+is tied to a mutation that never fires (missing handler/401), or
+
+is disabled by stale state (because queries never updated).
+
+Fix both with the steps below.
+
+A) Make data actually fetch (fix the React Query warnings)
+Option 1 — add a default queryFn once
+// client/src/lib/queryClient.ts
+import { QueryClient } from '@tanstack/react-query';
+
+const API = import.meta.env.VITE_API_BASE ?? '';
+
+async function apiGet(path: string) {
+  const res = await fetch(`${API}${path}`, {
+    credentials: 'include',
+    headers: { Accept: 'application/json', Authorization: `Bearer ${localStorage.getItem('tat_access_token') || ''}` }
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status} ${path}`);
+  return res.json();
+}
+
+export const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // THIS solves “no default queryFn was found”
+      queryFn: ({ queryKey }) => {
+        const path = String(queryKey[0]); // e.g. "/api/service-partners"
+        return apiGet(path);
+      },
+      staleTime: 30_000,
+      refetchOnWindowFocus: true,
+    },
+  },
+});
+
+
+Now you can keep your shorthand queries:
+
+useQuery({ queryKey: ['/api/service-partners'] });
+useQuery({ queryKey: ['/api/dashboard/stats'] });
+useQuery({ queryKey: ['/api/car-rentals'] });
+// etc
+
+Option 2 — provide a queryFn for each query
+useQuery({
+  queryKey: ['service-partners'],
+  queryFn: () => apiGet('/api/service-partners'),
+});
+
+
+Do one of the options consistently. Right now you have neither, hence the warnings and no network calls.
+
+B) Stop showing stale/mock data
+
+Remove any initialData in prod:
+
+// bad in prod:
+initialData: MOCK_VENDORS
+// or data ?? MOCK_VENDORS in render
+
+
+If you enabled React Query persistence (localStorage): disable it for prod or clear it on login/logout:
+
+queryClient.clear(); // on logout
+
+
+Use realistic cache settings (no Infinity):
+
+gcTime: 5 * 60 * 1000, staleTime: 30 * 1000
+
+
+After any create/update/delete, invalidate:
+
+await mutateAsync(payload);
+queryClient.invalidateQueries({ queryKey: ['/api/service-partners'] });
+
+C) Make “dead” buttons respond again
+1) Verify clicks aren’t blocked
+
+In DevTools → Elements: hover the button. If you see a full-page element on top (e.g. a transparent <div> from a tooltip, dialog, or page overlay), it’s stealing clicks.
+
+If you use a page overlay, ensure it’s closed and remove pointer-events when hidden:
+
+.overlayHidden { pointer-events: none; opacity: 0; }
+.overlayShown  { pointer-events: auto; opacity: 1; }
+
+
+Check z-index: an invisible header or fixed bar can cover the content.
+
+2) Ensure the handler really runs
+
+Temporarily log it:
+
+<Button onClick={() => { console.log('Add Vendor click'); setOpen(true); }} />
+
+
+If you don’t see the log, it’s a layout/overlay issue. If you do see it, but nothing happens, the modal/dialog might be failing (Radix warning). For Radix Dialog fix:
+
+<DialogContent aria-describedby={undefined}>…</DialogContent>
+
+3) Mutation must be defined and not gated
+
+Sometimes buttons are disabled by state:
+
+<Button disabled={isPending || !canEdit} onClick={onSave}>Save</Button>
+
+
+If canEdit depends on a query that never fetched (because of the queryFn bug), it remains false → button looks responsive but does nothing. Once queries fetch, this resolves.
+
+4) 401s = silent failures
+
+Open Network tab. If clicking a button hits /api/... and returns 401, fix token/header in your apiFetch. If you rely on refresh, ensure refresh is called and you retry the original request.
+
+D) Prove you’re reading the right API and not cached content
+
+Add a small debug badge (temporary) to your header:
+
+<div className="text-[10px] opacity-60">
+  API: {import.meta.env.VITE_API_BASE} • Build: {__APP_BUILD__}
+</div>
+
+
+And set no-store for API responses on the server:
+
+app.use('/api', (req,res,next) => {
+  res.setHeader('Cache-Control','no-store');
+  res.setHeader('Vary','Authorization, Cookie');
+  next();
+});
+
+
+Also unregister service workers and clear Cache Storage / IndexedDB once if you ever used MSW/PWA.
+
+E) Quick checklist to get you back to green
+
+Implement one of the queryFn fixes above.
+
+Remove any initialData / mock fallbacks in prod.
+
+Check Network tab: do you now see /api/service-partners, /api/active-clients, /api/car-rentals?
+
+Fix overlays / pointer-events so buttons can be clicked.
+
+Invalidate queries after mutations so state refreshes.
+
+Add Cache-Control: no-store to /api/*.
+
+Clear persisted caches (service worker, Cache Storage, IndexedDB, localStorage).
+
+Minimal working example (Vendor list + Add button)
+// features/vendors/VendorList.tsx
+import { useQuery, useMutation } from '@tanstack/react-query';
+import { Button } from '@/components/ui/button';
+import { queryClient } from '@/lib/queryClient';
+
+const api = (p:string, init?:RequestInit) =>
+  fetch((import.meta.env.VITE_API_BASE ?? '') + p, {
+    credentials: 'include',
+    headers: { 'Content-Type':'application/json', Authorization: `Bearer ${localStorage.getItem('tat_access_token')||''}` },
+    ...init
+  }).then(r => r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)));
+
+export default function VendorList() {
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['/api/service-partners'],
+    // if you didn’t set a default queryFn, include this:
+    queryFn: () => api('/api/service-partners'),
+  });
+
+  const addVendor = useMutation({
+    mutationFn: (payload:any) => api('/api/service-partners', { method:'POST', body: JSON.stringify(payload) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['/api/service-partners'] }),
+  });
+
+  if (isLoading) return <div>Loading…</div>;
+  if (error) return <div className="text-red-600">Failed to load vendors</div>;
+
+  return (
+    <div>
+      <div className="flex justify-between items-center mb-3">
+        <h2 className="font-semibold">Vendor Management</h2>
+        <Button onClick={() => addVendor.mutate({ name:'New Vendor', phone:'9999999999' })}>
+          Add Vendor
+        </Button>
+      </div>
+
+      <ul className="divide-y">
+        {data?.map((v:any) => (
+          <li key={v.id} className="py-2">{v.name} · {v.phone}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+Why your screenshot still shows “Jane Smith”
+
+Because no network request was fired (missing queryFn), so React Query kept (or rehydrated) whatever was in cache/initialData. Once you implement the default queryFn and clear caches, that vendor will disappear if the DB is empty.
+
+If you paste one of your current useQuery blocks here, I’ll rewrite it correctly and show exactly where to invalidate, so your “Add Vendor” and other actions become responsive again.
