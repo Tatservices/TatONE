@@ -108,7 +108,7 @@ export default function VendorManagement() {
   // Delete vendor mutation
   const deleteVendorMutation = useMutation({
     mutationFn: async (id: string) => {
-      await apiRequest("DELETE", `/api/service-partners/${id}`);
+      await apiRequest("DELETE", `/api/vendors/${id}`);
     },
     onSuccess: () => {
       toast({
@@ -128,10 +128,10 @@ export default function VendorManagement() {
   });
 
   // Fetch vendors from real API
-  const { data: mockVendors = [] } = useQuery({
-    queryKey: ["/api/service-partners"],
+  const { data: vendors = [] } = useQuery({
+    queryKey: ["/api/vendors"],
     queryFn: async () => {
-      const response = await fetch("/api/service-partners");
+      const response = await fetch("/api/vendors");
       if (!response.ok) throw new Error("Failed to fetch vendors");
       return response.json();
     },

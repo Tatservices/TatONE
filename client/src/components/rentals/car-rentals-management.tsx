@@ -665,18 +665,241 @@ function DriverManagementTab() {
     );
   };
 
+  // Driver validation functions
+  const validateDriverName = (value: string): string | null => {
+    if (!value.trim()) return "Driver name is required";
+    if (!/^[a-zA-Z\s\-\.]+$/.test(value)) return "Driver name can only contain letters, spaces, hyphens, and periods";
+    if (value.length < 2) return "Driver name must be at least 2 characters";
+    return null;
+  };
+
+  const validatePhoneNumber = (value: string): string | null => {
+    if (!value.trim()) return "Phone number is required";
+    const cleanNumber = value.replace(/\D/g, '');
+    if (cleanNumber.length !== 10) return "Phone number must be exactly 10 digits";
+    if (!/^[6-9]/.test(cleanNumber)) return "Phone number must start with 6, 7, 8, or 9";
+    return null;
+  };
+
+  const validateLicenseNumber = (value: string): string | null => {
+    if (!value.trim()) return "License number is required";
+    // Indian driving license pattern
+    if (!/^[A-Z]{2}\d{2}\s?\d{11}$/.test(value.toUpperCase().replace(/\s/g, ''))) {
+      return "Invalid license format (e.g., KA0220110012345)";
+    }
+    return null;
+  };
+
+  const validateExperience = (value: string): string | null => {
+    if (!value.trim()) return "Experience is required";
+    const exp = parseInt(value);
+    if (isNaN(exp) || exp < 0) return "Experience must be a positive number";
+    if (exp > 50) return "Experience seems too high, please verify";
+    return null;
+  };
+
+  const validateRating = (value: string): string | null => {
+    if (!value.trim()) return "Rating is required";
+    const rating = parseFloat(value);
+    if (isNaN(rating) || rating < 1 || rating > 5) return "Rating must be between 1 and 5";
+    return null;
+  };
+
   const handleDriverImport = () => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.xlsx,.xls,.csv';
+    input.accept = '.csv';
     input.onchange = (e: any) => {
       const file = e.target.files[0];
-      if (file) {
-        toast({
-          title: "Import Started",
-          description: `Processing ${file.name}...`,
-        });
-      }
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          const csv = event.target?.result as string;
+          const lines = csv.split('\n');
+          const headers = lines[0].split(',').map(h => h.replace(/"/g, '').trim());
+          
+          const importedDrivers: any[] = [];
+          const validationErrors: { row: number; errors: string[] }[] = [];
+          const duplicateLicenses = new Set<string>();
+          const licenseNumbers = new Set<string>();
+          const duplicatePhones = new Set<string>();
+          const phoneNumbers = new Set<string>();
+
+          for (let i = 1; i < lines.length; i++) {
+            const line = lines[i].trim();
+            if (!line) continue;
+            
+            const values = line.split(',').map(v => v.replace(/"/g, '').trim());
+            const rowErrors: string[] = [];
+            const rowNum = i + 1;
+            
+            if (values.length < 8) {
+              rowErrors.push(`Row ${rowNum}: Incomplete data - expected at least 8 columns`);
+              validationErrors.push({ row: rowNum, errors: rowErrors });
+              continue;
+            }
+
+            // Expected columns: Name, Phone, License Number, License Expiry, Experience, Vehicle Assigned, Status, Rating
+            const [name, phone, licenseNumber, licenseExpiry, experience, vehicleAssigned, status, rating] = values;
+
+            // Validate each field
+            const nameError = validateDriverName(name);
+            if (nameError) rowErrors.push(`Row ${rowNum}: ${nameError}`);
+
+            const phoneError = validatePhoneNumber(phone);
+            if (phoneError) rowErrors.push(`Row ${rowNum}: ${phoneError}`);
+
+            const licenseError = validateLicenseNumber(licenseNumber);
+            if (licenseError) rowErrors.push(`Row ${rowNum}: ${licenseError}`);
+
+            const expError = validateExperience(experience);
+            if (expError) rowErrors.push(`Row ${rowNum}: Experience - ${expError}`);
+
+            const ratingError = validateRating(rating || "5");
+            if (ratingError) rowErrors.push(`Row ${rowNum}: Rating - ${ratingError}`);
+
+            // Date validation
+            if (licenseExpiry) {
+              const expiry = new Date(licenseExpiry);
+              if (isNaN(expiry.getTime())) {
+                rowErrors.push(`Row ${rowNum}: License expiry must be a valid date`);
+              } else if (expiry < new Date()) {
+                rowErrors.push(`Row ${rowNum}: License has already expired`);
+              }
+            }
+
+            // Check for duplicates
+            const cleanLicense = licenseNumber.toUpperCase().replace(/\s/g, '');
+            const cleanPhone = phone.replace(/\D/g, '');
+            
+            if (licenseNumbers.has(cleanLicense)) {
+              duplicateLicenses.add(cleanLicense);
+              rowErrors.push(`Row ${rowNum}: Duplicate license number ${licenseNumber}`);
+            } else {
+              licenseNumbers.add(cleanLicense);
+            }
+
+            if (phoneNumbers.has(cleanPhone)) {
+              duplicatePhones.add(cleanPhone);
+              rowErrors.push(`Row ${rowNum}: Duplicate phone number ${phone}`);
+            } else {
+              phoneNumbers.add(cleanPhone);
+            }
+
+            if (rowErrors.length > 0) {
+              validationErrors.push({ row: rowNum, errors: rowErrors });
+            } else {
+              const driver = {
+                name,
+                phone,
+                licenseNumber,
+                licenseExpiry,
+                experience: parseInt(experience),
+                vehicleAssigned: vehicleAssigned || '',
+                status: status || 'available',
+                rating: parseFloat(rating || '5'),
+                address: '', // Will need to be provided separately or added to CSV
+                totalTrips: 0,
+                monthlyEarnings: 0,
+                joinDate: new Date().toISOString().split('T')[0]
+              };
+              importedDrivers.push(driver);
+            }
+          }
+
+          // Show validation results
+          if (validationErrors.length > 0) {
+            const errorMessages = validationErrors.flatMap(ve => ve.errors);
+            
+            toast({
+              title: "Driver Import Validation Failed",
+              description: `Found ${errorMessages.length} validation errors. Please fix and try again.`,
+              variant: "destructive",
+            });
+
+            // Create error popup
+            const errorPopup = document.createElement('div');
+            errorPopup.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 9999; display: flex; align-items: center; justify-content: center;';
+            errorPopup.innerHTML = `
+              <div style="background: white; padding: 24px; border-radius: 8px; max-width: 600px; max-height: 80vh; overflow-y: auto;">
+                <h3 style="margin: 0 0 16px 0; color: #dc2626;">Driver Import Validation Errors</h3>
+                <div style="margin-bottom: 16px; padding: 12px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 4px;">
+                  <strong>Found ${errorMessages.length} validation errors in ${validationErrors.length} rows</strong>
+                </div>
+                <div style="background: #f9fafb; padding: 12px; border-radius: 4px; max-height: 300px; overflow-y: auto; font-family: monospace; font-size: 12px; white-space: pre-wrap;">${errorMessages.slice(0, 15).join('\n')}${errorMessages.length > 15 ? `\n\n...and ${errorMessages.length - 15} more errors` : ''}</div>
+                <div style="display: flex; justify-content: flex-end; margin-top: 16px;">
+                  <button onclick="this.closest('div').remove()" style="padding: 8px 16px; background: #dc2626; color: white; border: none; border-radius: 4px; cursor: pointer;">Close</button>
+                </div>
+              </div>
+            `;
+            document.body.appendChild(errorPopup);
+            return;
+          }
+
+          // Show confirmation dialog
+          const confirmPopup = document.createElement('div');
+          confirmPopup.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 9999; display: flex; align-items: center; justify-content: center;';
+          confirmPopup.innerHTML = `
+            <div style="background: white; padding: 24px; border-radius: 8px; max-width: 500px;">
+              <h3 style="margin: 0 0 16px 0; color: #059669;">Driver Import Confirmation</h3>
+              <div style="margin-bottom: 16px; padding: 12px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 4px;">
+                <strong>✓ Validation Complete!</strong><br>
+                Ready to import <strong>${importedDrivers.length}</strong> valid driver records.
+              </div>
+              <p style="margin-bottom: 16px; color: #374151;">All data has been validated successfully. Click "Import" to proceed.</p>
+              <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                <button onclick="this.closest('div').remove()" style="padding: 8px 16px; background: #6b7280; color: white; border: none; border-radius: 4px; cursor: pointer;">Cancel</button>
+                <button id="confirmDriverImport" style="padding: 8px 16px; background: #059669; color: white; border: none; border-radius: 4px; cursor: pointer;">Import ${importedDrivers.length} Drivers</button>
+              </div>
+            </div>
+          `;
+          
+          const confirmButton = confirmPopup.querySelector('#confirmDriverImport') as HTMLButtonElement;
+          confirmButton.onclick = async () => {
+            confirmPopup.remove();
+            
+            try {
+              // Import drivers one by one to the backend
+              let successCount = 0;
+              for (const driver of importedDrivers) {
+                const response = await fetch('/api/drivers', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(driver)
+                });
+                if (response.ok) successCount++;
+              }
+              
+              // Refresh the drivers data
+              queryClient.invalidateQueries({ queryKey: ["/api/drivers"] });
+              
+              toast({
+                title: "Driver Import Successful",
+                description: `Successfully imported ${successCount} out of ${importedDrivers.length} drivers`,
+              });
+            } catch (error) {
+              toast({
+                title: "Import Error",
+                description: "Failed to import drivers. Please try again.",
+                variant: "destructive",
+              });
+            }
+          };
+          
+          document.body.appendChild(confirmPopup);
+
+        } catch (error) {
+          toast({
+            title: "Import Failed",
+            description: "Failed to parse CSV file. Please check the format.",
+            variant: "destructive",
+          });
+        }
+      };
+      
+      reader.readAsText(file);
     };
     input.click();
   };

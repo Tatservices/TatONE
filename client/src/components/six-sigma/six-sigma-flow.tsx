@@ -271,13 +271,13 @@ export default function SixSigmaFlow() {
         headers: token ? { "Authorization": `Bearer ${token}` } : {}
       });
       if (!response.ok) {
-        // Return mock data if endpoint doesn't exist yet
+        // Return zero data if endpoint fails
         return {
-          pending: { assignTimeMin: 12, slaBreachesPct: 2.1, backlog: 8 },
-          active: { atRisk: 3, avgDelayMin: 5, onTime: 95 },
-          completed: { csat: 4.2, complaintsPct: 1.8, feedbackPending: 5 },
-          billing: { invoiceAccuracyPct: 99.2, pendingBills: 12, revenueAtRisk: 0 },
-          closed: { slaCompliancePct: 97.3, weeklyVolume: 120, avgCycleTime: 4.2 }
+          pending: { assignTimeMin: 0, slaBreachesPct: 0, backlog: 0 },
+          active: { atRisk: 0, avgDelayMin: 0, onTime: 0 },
+          completed: { csat: 0, complaintsPct: 0, feedbackPending: 0 },
+          billing: { invoiceAccuracyPct: 0, pendingBills: 0, revenueAtRisk: 0 },
+          closed: { slaCompliancePct: 0, weeklyVolume: 0, avgCycleTime: 0 }
         };
       }
       return response.json();

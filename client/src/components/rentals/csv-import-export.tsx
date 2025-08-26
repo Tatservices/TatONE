@@ -99,6 +99,43 @@ export function CSVImportExport({ data, onImport, entityType }: CSVImportExportP
     });
   };
 
+  // Comprehensive validation functions
+  const validateNumericField = (value: string, fieldName: string): string | null => {
+    if (!value.trim()) return `${fieldName} is required`;
+    if (!/^\d+(\.\d+)?$/.test(value)) return `${fieldName} must be a valid number`;
+    return null;
+  };
+
+  const validateNameField = (value: string, fieldName: string): string | null => {
+    if (!value.trim()) return `${fieldName} is required`;
+    if (!/^[a-zA-Z\s\-\.]+$/.test(value)) return `${fieldName} can only contain letters, spaces, hyphens, and periods`;
+    return null;
+  };
+
+  const validateMobileNumber = (value: string): string | null => {
+    if (!value.trim()) return "Mobile number is required";
+    const cleanNumber = value.replace(/\D/g, '');
+    if (cleanNumber.length !== 10) return "Mobile number must be exactly 10 digits";
+    if (!/^[6-9]/.test(cleanNumber)) return "Mobile number must start with 6, 7, 8, or 9";
+    return null;
+  };
+
+  const validateRegistrationNumber = (value: string): string | null => {
+    if (!value.trim()) return "Registration number is required";
+    // Indian vehicle registration pattern: XX##XX#### or XX##X####
+    if (!/^[A-Z]{2}\d{2}[A-Z]{1,2}\d{4}$/.test(value.toUpperCase().replace(/\s/g, ''))) {
+      return "Invalid registration number format (e.g., KA01AB1234)";
+    }
+    return null;
+  };
+
+  const validateDateField = (value: string, fieldName: string): string | null => {
+    if (!value.trim()) return `${fieldName} is required`;
+    const date = new Date(value);
+    if (isNaN(date.getTime())) return `${fieldName} must be a valid date`;
+    return null;
+  };
+
   const handleImport = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -142,12 +179,107 @@ export function CSVImportExport({ data, onImport, entityType }: CSVImportExportP
           }
         }
 
-        onImport(importedData);
-        toast({
-          title: "Import Successful",
-          description: `Imported ${importedData.length} ${entityType} records`,
+        // Comprehensive validation and duplicate detection
+        const validationErrors: { row: number; errors: string[] }[] = [];
+        const duplicateRegistrations = new Set<string>();
+        const registrationNumbers = new Set<string>();
+        const validData: VehicleData[] = [];
+
+        importedData.forEach((vehicle, index) => {
+          const rowErrors: string[] = [];
+          const rowNum = index + 2; // +2 because index starts at 0 and we skip header row
+          
+          // Validate registration number
+          const regError = validateRegistrationNumber(vehicle.registrationNumber);
+          if (regError) rowErrors.push(`Row ${rowNum}: Registration Number - ${regError}`);
+          
+          // Check for duplicates
+          const regNum = vehicle.registrationNumber.toUpperCase().replace(/\s/g, '');
+          if (registrationNumbers.has(regNum)) {
+            duplicateRegistrations.add(regNum);
+            rowErrors.push(`Row ${rowNum}: Duplicate registration number ${vehicle.registrationNumber}`);
+          } else {
+            registrationNumbers.add(regNum);
+          }
+          
+          // Validate owner name
+          const ownerError = validateNameField(vehicle.ownerName, "Owner Name");
+          if (ownerError) rowErrors.push(`Row ${rowNum}: ${ownerError}`);
+          
+          // Validate contact number
+          const phoneError = validateMobileNumber(vehicle.ownerContactNumber);
+          if (phoneError) rowErrors.push(`Row ${rowNum}: Contact Number - ${phoneError}`);
+          
+          // Validate total KMs
+          const kmsError = validateNumericField(vehicle.totalKms.toString(), "Total KMs");
+          if (kmsError) rowErrors.push(`Row ${rowNum}: ${kmsError}`);
+          
+          if (rowErrors.length > 0) {
+            validationErrors.push({ row: rowNum, errors: rowErrors });
+          } else {
+            validData.push(vehicle);
+          }
         });
-        setIsImportOpen(false);
+
+        // Show validation results
+        if (validationErrors.length > 0) {
+          const errorMessages = validationErrors.flatMap(ve => ve.errors);
+          
+          toast({
+            title: "Import Validation Failed",
+            description: `Found ${errorMessages.length} validation errors. Please fix and try again.`,
+            variant: "destructive",
+          });
+          
+          // Create detailed error popup
+          const errorPopup = document.createElement('div');
+          errorPopup.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 9999; display: flex; align-items: center; justify-content: center;';
+          errorPopup.innerHTML = `
+            <div style="background: white; padding: 24px; border-radius: 8px; max-width: 600px; max-height: 80vh; overflow-y: auto;">
+              <h3 style="margin: 0 0 16px 0; color: #dc2626;">Import Validation Errors</h3>
+              <div style="margin-bottom: 16px; padding: 12px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 4px;">
+                <strong>Found ${errorMessages.length} validation errors in ${validationErrors.length} rows</strong>
+              </div>
+              <div style="background: #f9fafb; padding: 12px; border-radius: 4px; max-height: 300px; overflow-y: auto; font-family: monospace; font-size: 12px; white-space: pre-wrap;">${errorMessages.slice(0, 15).join('\n')}${errorMessages.length > 15 ? `\n\n...and ${errorMessages.length - 15} more errors` : ''}</div>
+              <div style="display: flex; justify-content: flex-end; margin-top: 16px;">
+                <button onclick="this.closest('div').remove()" style="padding: 8px 16px; background: #dc2626; color: white; border: none; border-radius: 4px; cursor: pointer;">Close</button>
+              </div>
+            </div>
+          `;
+          document.body.appendChild(errorPopup);
+          return;
+        }
+
+        // Show confirmation dialog
+        const confirmPopup = document.createElement('div');
+        confirmPopup.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 9999; display: flex; align-items: center; justify-content: center;';
+        confirmPopup.innerHTML = `
+          <div style="background: white; padding: 24px; border-radius: 8px; max-width: 500px;">
+            <h3 style="margin: 0 0 16px 0; color: #059669;">Import Confirmation</h3>
+            <div style="margin-bottom: 16px; padding: 12px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 4px;">
+              <strong>✓ Validation Complete!</strong><br>
+              Ready to import <strong>${validData.length}</strong> valid ${entityType} records.
+            </div>
+            <p style="margin-bottom: 16px; color: #374151;">All data has been validated successfully. Click "Import" to proceed.</p>
+            <div style="display: flex; justify-content: flex-end; gap: 8px;">
+              <button onclick="this.closest('div').remove()" style="padding: 8px 16px; background: #6b7280; color: white; border: none; border-radius: 4px; cursor: pointer;">Cancel</button>
+              <button id="confirmImport" style="padding: 8px 16px; background: #059669; color: white; border: none; border-radius: 4px; cursor: pointer;">Import ${validData.length} Records</button>
+            </div>
+          </div>
+        `;
+        
+        const confirmButton = confirmPopup.querySelector('#confirmImport') as HTMLButtonElement;
+        confirmButton.onclick = () => {
+          confirmPopup.remove();
+          onImport(validData);
+          toast({
+            title: "Import Successful",
+            description: `Successfully imported ${validData.length} ${entityType} records`,
+          });
+          setIsImportOpen(false);
+        };
+        
+        document.body.appendChild(confirmPopup);
       } catch (error) {
         toast({
           title: "Import Failed",
