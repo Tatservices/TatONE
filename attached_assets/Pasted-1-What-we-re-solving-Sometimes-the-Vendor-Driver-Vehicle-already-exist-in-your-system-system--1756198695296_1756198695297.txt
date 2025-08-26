@@ -1,0 +1,296 @@
+1) What we’re solving
+
+Sometimes the Vendor / Driver / Vehicle already exist in your system (system allocation).
+
+Sometimes you need to assign ad-hoc details (direct allocation) because they’re not in master yet.
+
+You want:
+
+A single flow that supports both.
+
+Guardrails (document expiry/compliance).
+
+An audit trail of how each allocation was made.
+
+Metrics: % System vs % Direct, by period/vendor, shown on dashboard.
+
+2) Data model (add one table + a few fields)
+bookings (existing)
+
+Add two columns (or compute via latest assignment row):
+
+assignment_mode ENUM('system','direct') — redundant cache for fast filtering
+
+assignment_at DATETIME
+
+booking_assignments (new)
+
+Every time you assign/change, write a row.
+
+CREATE TABLE booking_assignments (
+  id              VARCHAR(36) PRIMARY KEY,
+  booking_id      VARCHAR(36) NOT NULL,
+  mode            ENUM('system','direct') NOT NULL,   -- how this assignment was made
+  vendor_id       VARCHAR(36),                        -- if system
+  driver_id       VARCHAR(36),
+  vehicle_id      VARCHAR(36),
+  manual_vendor   VARCHAR(120),                       -- if direct
+  manual_driver   VARCHAR(120),
+  manual_phone    VARCHAR(20),
+  manual_vehicle  VARCHAR(32),                        -- reg no / description
+  compliance_flags JSON,                              -- ["license_expired","roadtax_expired",...]
+  override_reason TEXT,                               -- why we allowed expired (admin only)
+  assigned_by     VARCHAR(36) NOT NULL,
+  assigned_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX idx_ba_booking ON booking_assignments(booking_id, assigned_at);
+CREATE INDEX idx_ba_mode ON booking_assignments(mode, assigned_at);
+
+
+Why: You can reconstruct history, calculate metrics, and keep bookings table lean.
+
+3) Server endpoints
+Validation (Zod)
+// api/booking/assign.schema.ts
+import { z } from "zod";
+
+export const AssignSystem = z.object({
+  mode: z.literal("system"),
+  vendorId: z.string().uuid().optional(),
+  driverId: z.string().uuid(),
+  vehicleId: z.string().uuid()
+});
+
+export const AssignDirect = z.object({
+  mode: z.literal("direct"),
+  manualVendor: z.string().min(2).optional(),
+  manualDriver: z.string().min(2),
+  manualPhone: z.string().regex(/^\d{10}$/),
+  manualVehicle: z.string().min(3) // reg no or description
+});
+
+export const AssignRequest = z.discriminatedUnion("mode", [AssignSystem, AssignDirect]).extend({
+  overrideReason: z.string().optional()
+});
+export type TAssignRequest = z.infer<typeof AssignRequest>;
+
+Assign API (with compliance guard + audit)
+// routes/bookings.ts
+router.post("/:id/assign", async (req, res) => {
+  const bookingId = req.params.id;
+  const parsed = AssignRequest.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "invalid", details: parsed.error.flatten() });
+
+  const payload = parsed.data;
+  const userId = req.user.id;
+
+  // Load entities if system mode
+  let driver, vehicle, vendor;
+  if (payload.mode === "system") {
+    driver  = await db.drivers.findUnique({ where: { id: payload.driverId }});
+    vehicle = await db.vehicles.findUnique({ where: { id: payload.vehicleId }});
+    vendor  = payload.vendorId ? await db.vendors.findUnique({ where: { id: payload.vendorId }}) : null;
+
+    const flags: string[] = [];
+    if (driver?.expiredFlags?.length)  flags.push(...driver.expiredFlags);
+    if (vehicle?.expiredFlags?.length) flags.push(...vehicle.expiredFlags);
+
+    if (flags.length && !payload.overrideReason) {
+      return res.status(409).json({ error: "expired_documents", details: flags });
+    }
+  }
+
+  // Write audit row
+  await db.booking_assignments.create({
+    data: {
+      booking_id: bookingId,
+      mode: payload.mode,
+      vendor_id: payload.mode === "system" ? payload.vendorId || null : null,
+      driver_id: payload.mode === "system" ? payload.driverId : null,
+      vehicle_id: payload.mode === "system" ? payload.vehicleId : null,
+      manual_vendor: payload.mode === "direct" ? payload.manualVendor || null : null,
+      manual_driver: payload.mode === "direct" ? payload.manualDriver : null,
+      manual_phone:  payload.mode === "direct" ? payload.manualPhone : null,
+      manual_vehicle:payload.mode === "direct" ? payload.manualVehicle : null,
+      compliance_flags: payload.mode === "system" ? JSON.stringify([...(driver?.expiredFlags||[]), ...(vehicle?.expiredFlags||[])]) : "[]",
+      override_reason: payload.overrideReason || null,
+      assigned_by: userId
+    }
+  });
+
+  // Update booking cache fields (fast filtering)
+  await db.bookings.update({
+    where: { id: bookingId },
+    data: { assignment_mode: payload.mode, assignment_at: new Date() }
+  });
+
+  res.json({ ok: true });
+});
+
+Allocation metrics API
+-- % System vs Direct in a date range
+SELECT
+  SUM(CASE WHEN mode='system' THEN 1 ELSE 0 END) AS system_count,
+  SUM(CASE WHEN mode='direct' THEN 1 ELSE 0 END) AS direct_count,
+  COUNT(*) AS total
+FROM booking_assignments
+WHERE assigned_at BETWEEN :from AND :to;
+
+// routes/analytics.ts
+router.get("/allocations", async (req, res) => {
+  const { from, to, vendorId } = req.query as any;
+  const where = { assigned_at: { gte: new Date(from), lte: new Date(to) } };
+  if (vendorId) (where as any).vendor_id = vendorId;
+
+  const rows = await db.booking_assignments.groupBy({
+    by: ['mode'],
+    _count: { _all: true },
+    where
+  });
+
+  const system = rows.find(r => r.mode === 'system')?._count._all || 0;
+  const direct = rows.find(r => r.mode === 'direct')?._count._all || 0;
+  const total  = system + direct || 1;
+
+  res.json({
+    system,
+    direct,
+    total,
+    systemRate: +(system/total*100).toFixed(1),
+    directRate: +(direct/total*100).toFixed(1)
+  });
+});
+
+4) Frontend: One Assign modal with 2 tabs
+
+Reuse the structure we discussed earlier—now the “mode” is explicit.
+
+<Tabs defaultValue="system">
+  <TabsList>
+    <TabsTrigger value="system">System</TabsTrigger>
+    <TabsTrigger value="direct">Direct</TabsTrigger>
+  </TabsList>
+
+  <TabsContent value="system">
+    {/* Pick Vendor (optional) → pick Driver + Vehicle (show ExpiryBadge) */}
+    {/* Save sends {mode:'system', vendorId, driverId, vehicleId, overrideReason?} */}
+  </TabsContent>
+
+  <TabsContent value="direct">
+    {/* Inputs: manualVendor?, manualDriver, manualPhone(10), manualVehicle */}
+    {/* Save sends {mode:'direct', manualVendor, manualDriver, manualPhone, manualVehicle} */}
+  </TabsContent>
+</Tabs>
+
+
+On Save call POST /api/bookings/:id/assign with the selected mode payload.
+If server responds expired_documents, show the list and (if the user is admin) enable an “Override with reason” textarea and resend with overrideReason.
+
+5) Dashboard KPIs & charts
+Global KPI chip
+
+System Allocation Rate = system / (system + direct)
+
+Direct Allocation Rate = direct / total
+
+Fetch from /api/analytics/allocations?from=2025-08-01&to=2025-08-31 and render:
+
+Progress ring (system %)
+
+Stacked bar (system vs direct, week by week)
+
+Table by Vendor: system%, direct%, total
+
+SQL by vendor:
+
+SELECT vendor_id,
+  SUM(mode='system') AS system_count,
+  SUM(mode='direct') AS direct_count,
+  COUNT(*) total
+FROM booking_assignments
+WHERE assigned_at BETWEEN :from AND :to
+GROUP BY vendor_id;
+
+6) Six Sigma tie-in
+
+Add a DMAIC metric: “Systemized Allocation”
+
+Target: ≥ 85% system allocation
+
+Control action: if drops for a vendor (<60%), your AI panel suggests “ingest roster CSV” or “add missing driver assets”.
+
+Include it in the Six Sigma PDF as a KPI + weekly trend (we already gave the PDF generator—just add this dataset).
+
+7) AI Copilot intents (optional—but powerful)
+
+Extend /api/ai/interpret to support:
+
+assign_booking_system → {bookingId, driverId, vehicleId, vendorId?}
+
+assign_booking_direct → {bookingId, manualDriver, manualPhone, manualVehicle, manualVendor?}
+
+On confirm, call /api/bookings/:id/assign.
+If the referenced driver/vehicle doesn’t exist, return a suggestion:
+
+“Driver not found—create master or assign direct?”
+
+8) UX guardrails
+
+When mode = system, show compliance badges next to each asset (Road Tax/Insurance/License). Clicking a red badge opens that asset detail.
+
+When mode = direct, show a subtle banner: “Direct allocation won’t update master data. Consider adding to roster.” with a button [Create from this assignment] that pre-fills a driver/vehicle form to save into master later.
+
+9) Putting it into TatGO (where)
+
+Pending Action table → “Assign” opens this modal.
+
+Driver Management / Vendor Management list rows → bulk action “Assign to booking…” that opens same modal pre-seeded with that asset (forces system mode).
+
+Command Palette / AI → if user types “assign Symplr booking T432 to Rajesh + Crysta” it parses → pre-fills modal.
+
+10) Quick React hook to show metric on dashboard
+function useAllocationRate(range:{from:string,to:string}) {
+  const [data,setData] = useState<{systemRate:number;directRate:number;system:number;direct:number;total:number}>();
+  useEffect(() => {
+    fetch(`/api/analytics/allocations?from=${range.from}&to=${range.to}`)
+      .then(r=>r.json()).then(setData);
+  }, [range.from, range.to]);
+  return data;
+}
+
+
+Render a chip:
+
+const k = useAllocationRate({from, to});
+{k && (
+  <Card className="p-4">
+    <div className="text-xs opacity-60">System Allocation</div>
+    <div className="text-2xl font-semibold">{k.systemRate}%</div>
+    <div className="text-xs opacity-60">Direct: {k.directRate}% • Total: {k.total}</div>
+  </Card>
+)}
+
+TL;DR
+
+Add booking_assignments table to capture how an assignment was made.
+
+One Assign modal with System and Direct tabs.
+
+Server enforces compliance and admin override.
+
+Compute System vs Direct rates via a small analytics endpoint.
+
+Surface KPI on dashboard + trend by vendor; include in Six Sigma report.
+
+(Optional) Let AI fill the modal with parsed entities for faster assignment.
+
+If you want, I can turn this into a ready PR with:
+
+Prisma migration / SQL scripts,
+
+Express routes,
+
+React modal + hooks,
+
+Dashboard widget + Six Sigma PDF addition.

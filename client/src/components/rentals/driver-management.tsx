@@ -99,6 +99,12 @@ export default function DriverManagement() {
   ];
 
   // Filter drivers based on search and compliance
+  console.log("=== RENDERING COMPONENT ===");
+  console.log("Total drivers in state:", drivers.length);
+  console.log("All drivers:", drivers);
+  console.log("Current compliance filter:", complianceFilter);
+  console.log("Current search query:", searchQuery);
+  
   const filteredDrivers = drivers.filter(driver => {
     const matchesSearch = driver.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          driver.phone.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -123,6 +129,9 @@ export default function DriverManagement() {
         return true;
     }
   });
+
+  console.log("Filtered drivers:", filteredDrivers.length);
+  console.log("Filtered drivers list:", filteredDrivers);
 
   // Get compliance statistics
   const getComplianceStats = () => {
@@ -190,9 +199,11 @@ export default function DriverManagement() {
   };
 
   const onSubmit = (data: DriverFormData) => {
+    console.log("=== FORM SUBMISSION ===");
     console.log("Form submitted with data:", data);
     console.log("Form errors:", form.formState.errors);
-    console.log("Current drivers state:", drivers);
+    console.log("Current drivers state before update:", drivers);
+    console.log("Drivers length before:", drivers.length);
     
     if (editingDriver) {
       // Update existing driver
@@ -210,8 +221,10 @@ export default function DriverManagement() {
       };
       console.log("Adding new driver:", newDriver);
       const updatedDrivers = [...drivers, newDriver];
+      console.log("New drivers array length:", updatedDrivers.length);
       console.log("New drivers array:", updatedDrivers);
       setDrivers(updatedDrivers);
+      console.log("State updated - new drivers should be:", updatedDrivers.length);
     }
     
     toast({
@@ -501,7 +514,7 @@ export default function DriverManagement() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Vendor</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <Select onValueChange={field.onChange} value={field.value}>
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select vendor" />
@@ -525,7 +538,7 @@ export default function DriverManagement() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Status</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <Select onValueChange={field.onChange} value={field.value}>
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select status" />
