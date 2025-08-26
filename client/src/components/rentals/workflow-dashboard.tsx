@@ -6,10 +6,11 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Car, Clock, CheckCircle, AlertCircle, User, MapPin, Phone, Star, Edit, Eye, RotateCcw, Receipt, Copy, MessageSquare } from "lucide-react";
+import { Car, Clock, CheckCircle, AlertCircle, User, MapPin, Phone, Star, Edit, Eye, RotateCcw, Receipt, Copy, MessageSquare, Trash2 } from "lucide-react";
 import { CarRental } from "@shared/schema";
 import VendorAssignmentForm from "./vendor-assignment-form";
 import DriverAssignmentForm from "./driver-assignment-form";
@@ -273,6 +274,43 @@ function BookingTableRow({ booking, onUpdate }: { booking: CarRental; onUpdate: 
       </TooltipProvider>
     );
 
+    // Admin-only delete button
+    if (isAdmin) {
+      buttons.push(
+        <TooltipProvider key="delete-tooltip">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button size="sm" variant="outline" className="text-red-600 hover:text-red-700 hover:bg-red-50">
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Delete Booking</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Are you sure you want to delete booking {booking.bookingId}? This action cannot be undone and will permanently remove all booking data, including trip details, billing information, and feedback.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction 
+                      onClick={() => handleDeleteBooking(booking.id)}
+                      className="bg-red-600 hover:bg-red-700 text-white"
+                    >
+                      Delete Booking
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </TooltipTrigger>
+            <TooltipContent><p>Delete Booking (Admin Only)</p></TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      );
+    }
+
     // Status-specific buttons
     if (booking.status === "pending") {
       buttons.push(
@@ -497,7 +535,28 @@ function BookingTableRow({ booking, onUpdate }: { booking: CarRental; onUpdate: 
 }
 
 export default function WorkflowDashboard({ onCreateBooking }: WorkflowDashboardProps) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("all");
+  const [showEditForm, setShowEditForm] = useState(false);
+
+  const deleteMutation = useMutation({
+    mutationFn: async (bookingId: string) => {
+      const response = await apiRequest("DELETE", `/api/car-rentals/${bookingId}`);
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Success", description: "Booking deleted successfully" });
+      queryClient.invalidateQueries({ queryKey: ["/api/car-rentals"] });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to delete booking", variant: "destructive" });
+    },
+  });
+
+  const handleDeleteBooking = (bookingId: string) => {
+    deleteMutation.mutate(bookingId);
+  };
 
   const { data: allBookings = [], isLoading } = useQuery<CarRental[]>({
     queryKey: ["/api/car-rentals"],
