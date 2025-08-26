@@ -1221,9 +1221,9 @@ export function registerRoutes(app: express.Application) {
         : 2.1;
       
       // Calculate CSAT from feedback
-      const ratingsData = completedBookings.filter(b => b.customerRating).map(b => b.customerRating);
+      const ratingsData = completedBookings.filter(b => b.customerRating).map(b => b.customerRating!);
       const avgRating = ratingsData.length > 0
-        ? Math.round((ratingsData.reduce((sum, rating) => sum + rating!, 0) / ratingsData.length) * 10) / 10
+        ? Math.round((ratingsData.reduce((sum, rating) => sum! + rating!, 0) / ratingsData.length) * 10) / 10
         : 4.2;
       
       // Calculate complaints
@@ -1387,7 +1387,7 @@ export function registerRoutes(app: express.Application) {
       
       const ratingsData = completedBookings.filter(b => b.customerRating).map(b => b.customerRating!);
       const avgRating = ratingsData.length > 0
-        ? Math.round((ratingsData.reduce((sum, rating) => sum + rating, 0) / ratingsData.length) * 10) / 10
+        ? Math.round((ratingsData.reduce((sum, rating) => sum! + rating!, 0) / ratingsData.length) * 10) / 10
         : 4.2;
 
       // Generate sample weekly trends (in production, fetch from your time series data)
