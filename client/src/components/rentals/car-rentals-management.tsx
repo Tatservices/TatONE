@@ -683,9 +683,13 @@ function DriverManagementTab() {
 
   const validateLicenseNumber = (value: string): string | null => {
     if (!value.trim()) return "License number is required";
-    // Indian driving license pattern
-    if (!/^[A-Z]{2}\d{2}\s?\d{11}$/.test(value.toUpperCase().replace(/\s/g, ''))) {
-      return "Invalid license format (e.g., KA0220110012345)";
+    // Alphanumeric license pattern - allows letters and numbers
+    const cleanLicense = value.toUpperCase().replace(/[\s\-]/g, '');
+    if (!/^[A-Z0-9]{8,16}$/.test(cleanLicense)) {
+      return "License number must be 8-16 alphanumeric characters (e.g., KA0220110012345)";
+    }
+    if (cleanLicense.length < 8) {
+      return "License number too short - minimum 8 characters required";
     }
     return null;
   };
