@@ -258,29 +258,21 @@ export default function Dashboard() {
     const [apiError, setApiError] = useState<string | null>(null);
     
     // Workflow state is now data-driven
-    const [workflowSteps, setWorkflowSteps] = useState<{ step: string; status: "completed" | "current" | "upcoming" }[]>([
-      { step: "Enquiry Received", status: "completed" },
-      { step: "Review in Progress", status: "current" },
-      { step: "Converted", status: "upcoming" },
-    ]);
+    const [workflowSteps, setWorkflowSteps] = useState<{ step: string; status: "completed" | "current" | "upcoming" }[]>([]);
 
     // Metrics
     const [metrics, setMetrics] = useState({
-      total_enquiries: stats?.totalEnquiries || 12,
-      active_clients: stats?.activeClients || 2,
-      service_partners: stats?.activePartners || 2,
-      open_tickets: stats?.openTickets || 1,
+      total_enquiries: stats?.totalEnquiries || 0,
+      active_clients: stats?.activeClients || 0,
+      service_partners: stats?.activePartners || 0,
+      open_tickets: stats?.openTickets || 0,
       monthly_revenue: stats?.monthlyRevenue || 0,
       profit_margin: (stats?.profitMargin || 0) / 100,
       active_revenue: stats?.activeClientsRevenue || 0,
     });
 
     // Activities
-    const [activities, setActivities] = useState<{ ts: string; text: string }[]>([
-      { ts: new Date().toISOString(), text: "TAT System ready for operation. Dashboard initialized with enhanced UI design." },
-      { ts: new Date(Date.now() - 24 * 3600 * 1000).toISOString(), text: "Car rental booking management system fully integrated with comprehensive actions." },
-      { ts: new Date(Date.now() - 48 * 3600 * 1000).toISOString(), text: "Vendor and driver management systems deployed with rate card functionality." },
-    ]);
+    const [activities, setActivities] = useState<{ ts: string; text: string }[]>([]);
 
     // Helpers
     const inr = (n: number) =>
@@ -503,23 +495,13 @@ export default function Dashboard() {
             <Button variant="outline" size="sm" className="text-xs">View All Activities</Button>
           </div>
           <div className="space-y-4">
-            {[
-              { id: 1, type: "enquiry", message: "New enquiry from ABC Corp", time: "2 mins ago", priority: "high" },
-              { id: 2, type: "ticket", message: "Service ticket #1234 resolved", time: "15 mins ago", priority: "medium" },
-              { id: 3, type: "billing", message: "Invoice #INV-001 paid", time: "1 hour ago", priority: "low" },
-              { id: 4, type: "partner", message: "New service partner onboarded", time: "3 hours ago", priority: "medium" }
-            ].map((activity) => (
-              <div key={activity.id} className="flex items-start gap-4 p-3 rounded-lg hover:bg-gray-50 transition-colors">
-                <div className={`w-3 h-3 rounded-full mt-1.5 ${
-                  activity.priority === 'high' ? 'bg-red-500' : 
-                  activity.priority === 'medium' ? 'bg-yellow-500' : 'bg-green-500'
-                }`}></div>
-                <div className="flex-1">
-                  <p className="text-sm font-medium text-gray-900">{activity.message}</p>
-                  <p className="text-xs text-gray-500 mt-1">{activity.time}</p>
-                </div>
+            <div className="text-center py-8">
+              <div className="text-gray-400 mb-2">
+                <Activity className="h-12 w-12 mx-auto" />
               </div>
-            ))}
+              <p className="text-gray-500 text-sm">No recent activities</p>
+              <p className="text-gray-400 text-xs mt-1">Activities will appear here as you use the system</p>
+            </div>
           </div>
         </div>
       </div>
