@@ -32,7 +32,7 @@ const driverSchema = z.object({
   address: z.string().min(1, "Address is required"),
   totalTrips: z.number().min(0, "Total trips cannot be negative").default(0),
   monthlyEarnings: z.number().min(0, "Monthly earnings cannot be negative").default(0),
-  joinDate: z.string().default(new Date().toISOString().split('T')[0]),
+  joinDate: z.string().default(() => new Date().toISOString().split('T')[0]),
 });
 
 type DriverFormData = z.infer<typeof driverSchema>;

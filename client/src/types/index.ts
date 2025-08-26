@@ -124,12 +124,16 @@ export const AC_OPTIONS = [
 
 export const BOOKING_TYPES = [
   "Local",
-  "Outstation", 
-  "Airport",
-  "Hourly",
-  "Local (As per package)",
-  "Round Trip",
-  "Custom"
+  "Outstation",
+  "Airport Pickup",
+  "Airport Drop", 
+  "Airport Escort",
+  "4 Hrs / 80 Km",
+  "8 Hrs / 80 Km",
+  "12 Hrs / 120 Km",
+  "ETS",
+  "ETS - Ex",
+  "Custom Entry"
 ] as const;
 
 export const TICKET_PRIORITIES = [
