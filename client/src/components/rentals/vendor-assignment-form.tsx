@@ -29,12 +29,15 @@ export default function VendorAssignmentForm({ bookingId, onSuccess }: VendorAss
     },
   });
 
-  // Mock driver data - replace with actual API
-  const availableDrivers = [
-    { id: "1", name: "Ramesh Kumar", phone: "+91 9876543210", vehicle: "Swift (KA-01-AB-1234)" },
-    { id: "2", name: "Suresh Sharma", phone: "+91 9876543211", vehicle: "Dzire (KA-02-CD-5678)" },
-    { id: "3", name: "Mahesh Gupta", phone: "+91 9876543212", vehicle: "Innova (KA-03-EF-9012)" },
-  ];
+  // Fetch real driver data from API
+  const { data: availableDrivers = [] } = useQuery({
+    queryKey: ['/api/drivers'],
+    queryFn: async () => {
+      const response = await fetch('/api/drivers');
+      if (!response.ok) throw new Error('Failed to fetch drivers');
+      return response.json();
+    },
+  });
 
   const form = useForm<VendorAssignmentData>({
     resolver: zodResolver(vendorAssignmentSchema),

@@ -601,38 +601,25 @@ function DriverManagementTab() {
     },
   });
 
-  // Mock driver data
-  const drivers = [
-    {
-      id: "1",
-      name: "Ramesh Kumar",
-      phone: "+91 98765 43210",
-      licenseNumber: "KA051234567890",
-      licenseExpiry: "2026-06-15",
-      vehicleAssigned: "KA-01-AB-1234 (Swift)",
-      vendor: "Elite Car Rentals",
-      status: "available",
-      totalTrips: 156,
-      rating: 4.6
+  // Fetch real driver data from API
+  const { data: drivers = [] } = useQuery({
+    queryKey: ['/api/drivers'],
+    queryFn: async () => {
+      const response = await fetch('/api/drivers');
+      if (!response.ok) throw new Error('Failed to fetch drivers');
+      return response.json();
     },
-    {
-      id: "2",
-      name: "Suresh Babu",
-      phone: "+91 91234 56789",
-      licenseNumber: "KA052345678901",
-      licenseExpiry: "2025-12-20",
-      vehicleAssigned: "KA-02-CD-5678 (Innova)",
-      vendor: "Prime Transport Services",
-      status: "busy",
-      totalTrips: 234,
-      rating: 4.8
-    }
-  ];
+  });
 
-  const vendors = [
-    { id: "1", name: "Elite Car Rentals" },
-    { id: "2", name: "Prime Transport Services" }
-  ];
+  // Fetch real vendor data from API
+  const { data: vendors = [] } = useQuery({
+    queryKey: ['/api/service-partners'],
+    queryFn: async () => {
+      const response = await fetch('/api/service-partners');
+      if (!response.ok) throw new Error('Failed to fetch vendors');
+      return response.json();
+    },
+  });
 
   const onSubmit = (data: any) => {
     console.log("Driver data:", data);

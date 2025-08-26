@@ -303,36 +303,15 @@ Notes: ${(rental as any).notes || 'None'}
     });
   };
 
-  // Mock driver data - replace with actual API when available
-  const mockDrivers = [
-    {
-      id: "1",
-      name: "Ramesh Kumar",
-      phone: "+91 9876543210",
-      licenseNumber: "KA051234567890",
-      vehicleAssigned: "KA-01-AB-1234 (Swift)",
-      status: "available",
-      rating: 4.6
+  // Fetch real driver data from API
+  const { data: mockDrivers = [] } = useQuery({
+    queryKey: ['/api/drivers'],
+    queryFn: async () => {
+      const response = await fetch('/api/drivers');
+      if (!response.ok) throw new Error('Failed to fetch drivers');
+      return response.json();
     },
-    {
-      id: "2",
-      name: "Suresh Babu",
-      phone: "+91 9123456789",
-      licenseNumber: "KA052345678901",
-      vehicleAssigned: "KA-02-CD-5678 (Innova)",
-      status: "available",
-      rating: 4.8
-    },
-    {
-      id: "3",
-      name: "Prakash Reddy",
-      phone: "+91 8765432109",
-      licenseNumber: "KA053456789012",
-      vehicleAssigned: "KA-03-EF-9012 (Sedan)",
-      status: "available",
-      rating: 4.2
-    }
-  ];
+  });
 
   // Driver assignment form schema
   const assignDriverSchema = z.object({
