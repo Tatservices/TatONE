@@ -23,6 +23,7 @@ import EnquiriesPage from "@/pages/enquiries";
 import PartnersPage from "@/pages/partners";
 import ClientsPage from "@/pages/clients";
 import BillingPage from "@/pages/billing";
+import CarRentalsManagement from "@/components/rentals/car-rentals-management";
 
 // Placeholder pages for navigation
 function PlaceholderPage({ title }: { title: string }) {
@@ -113,6 +114,16 @@ function Router() {
         <Route path="/tickets">
           <ProtectedRoute>
             <EnhancedTicketsInterface />
+          </ProtectedRoute>
+        </Route>
+        <Route path="/car-rentals">
+          <ProtectedRoute>
+            <CarRentalsManagement />
+          </ProtectedRoute>
+        </Route>
+        <Route path="/rentals">
+          <ProtectedRoute>
+            <CarRentalsManagement />
           </ProtectedRoute>
         </Route>
         <Route path="/tatgo">
