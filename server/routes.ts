@@ -1033,8 +1033,8 @@ export function registerRoutes(app: express.Application) {
         });
       }
       
-      // Validate required trip completion data
-      const requiredFields = ['odometerStart', 'odometerEnd', 'actualPickupLocation', 'actualDropLocation', 'actualAmount'];
+      // Validate required trip completion data (pickup/drop locations are optional)
+      const requiredFields = ['odometerStart', 'odometerEnd', 'actualAmount'];
       const missingFields = requiredFields.filter(field => !req.body[field] || req.body[field] === '');
       
       if (missingFields.length > 0) {

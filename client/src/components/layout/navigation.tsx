@@ -9,7 +9,8 @@ import {
   Ticket, 
   Car, 
   BarChart3,
-  Shield
+  Shield,
+  Brain
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 
@@ -26,6 +27,7 @@ const navigationItems = [
   { path: "/billing", label: "Client Billing", icon: Receipt },
   { path: "/vendor-billing", label: "Vendor Billing", icon: CreditCard },
   { path: "/analytics", label: "Analytics", icon: BarChart3 },
+  { path: "/six-sigma", label: "Six Sigma", icon: Brain },
 ];
 
 // Custom NavLink component with active state detection
