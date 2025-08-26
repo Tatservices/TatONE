@@ -14,6 +14,8 @@ import RentalList from "@/components/rentals/rental-list";
 import MessageTemplates from "@/components/rentals/message-templates";
 import CarRentalsManagement from "@/components/rentals/car-rentals-management";
 import EnquiryWizard from "@/components/enquiries/enquiry-wizard";
+import EnquiryKPIs from "@/components/enquiries/enquiry-kpis";
+import ClientKPIs from "@/components/clients/client-kpis";
 import ServiceTicketsSLA from "@/components/service-tickets/ticket-sla";
 import SettingsPage from "@/pages/settings";
 import DataTable from "@/components/ui/data-table";
@@ -516,6 +518,9 @@ export default function Dashboard() {
       case "enquiries":
         return (
           <div className="space-y-8">
+            {/* KPI Dashboard */}
+            <EnquiryKPIs />
+            
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-2xl font-semibold text-gray-900 mb-2">Client Enquiries Management</h2>
@@ -573,7 +578,9 @@ export default function Dashboard() {
       case "clients":
         return (
           <div className="space-y-6">
-            {/* KPI Cards at the very top */}
+            {/* KPI Dashboard */}
+            <ClientKPIs />
+            
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-2xl font-semibold text-gray-900 mb-2">Active Clients Management</h2>
