@@ -163,6 +163,7 @@ export default function RentalList({ onEdit }: RentalListProps) {
         vehicleRegNo: rental.vehicleRegNo,
         driverName: rental.driverName,
         driverMobile: rental.driverMobile,
+        companyName: rental.companyName,
       });
     } else {
       message = generateDriverMessage({

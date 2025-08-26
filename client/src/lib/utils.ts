@@ -95,21 +95,31 @@ export function generateCustomerMessage(data: {
   vehicleRegNo: string;
   driverName: string;
   driverMobile: string;
+  companyName?: string;
 }): string {
-  return `Greeting from TAT Services
-Please note your Booking details
-Dear ${data.customerName}
-Booking Id: ${data.bookingId}
-Booking Type: ${data.bookingType}
-Date & Time: ${data.dateTime}
-Cab Type: ${data.vehicleType}
-Pickup Location: ${data.pickupLocation}
-Drop Location: ${data.dropLocation}
-Vehicle Reg No: ${data.vehicleRegNo}
-Driver Name: ${data.driverName}
-Mob No: ${data.driverMobile}
+  const companyInfo = data.companyName ? ` (${data.companyName})` : '';
+  return `Greeting from TAT Services ✨
 
-Please feel free to reach us on 9886852952 for further assistance or issues`;
+TatGO Booking Confirmed ✅
+
+Dear ${data.customerName}${companyInfo},
+
+Your cab booking has been confirmed.
+
+🚕 Trip Details
+• Booking ID: ${data.bookingId}
+• Vehicle: ${data.vehicleType} (${data.vehicleRegNo})
+• Date/Time: ${data.dateTime}
+• Route: ${data.pickupLocation} → ${data.dropLocation}
+
+👨‍✈️ Driver Information
+• Name: ${data.driverName}
+• Mobile: +91 ${data.driverMobile}
+
+For any support, contact: +91 9886852952
+
+TAT IFM Services
+"Where Excellence Meets Reliability"`;
 }
 
 export function generateDriverMessage(data: {
@@ -123,17 +133,28 @@ export function generateDriverMessage(data: {
   pickupLocation: string;
   dropLocation: string;
 }): string {
-  return `Greeting from TAT Services
-Please note your Trip Booking details
-Company Name: ${data.companyName}
-Customer Name: ${data.customerName}
-Customer Phone: ${data.customerPhone}
-Booking Id: ${data.bookingId}
-Booking Type: ${data.bookingType}
-Date & Time: ${data.dateTime}
-Cab Type: ${data.vehicleType}
-Pickup Location: ${data.pickupLocation}
-Drop Location: ${data.dropLocation}
+  return `Greeting from TAT Services ✨
 
-Call for any support or information on 9886852952`;
+New Trip Assignment 🚗
+
+Dear Driver,
+
+You have been assigned a new trip.
+
+👥 Customer Details
+• Company: ${data.companyName}
+• Name: ${data.customerName}
+• Mobile: +91 ${data.customerPhone}
+
+🚕 Trip Information
+• Booking ID: ${data.bookingId}
+• Service Type: ${data.bookingType}
+• Vehicle: ${data.vehicleType}
+• Date/Time: ${data.dateTime}
+• Route: ${data.pickupLocation} → ${data.dropLocation}
+
+For support or assistance: +91 9886852952
+
+TAT IFM Services
+"Delivering Excellence in Every Journey"`;
 }
