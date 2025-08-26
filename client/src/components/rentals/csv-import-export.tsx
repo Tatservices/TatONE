@@ -255,8 +255,13 @@ export function CSVImportExport({ data, onImport, entityType }: CSVImportExportP
             const result = await response.json();
             
             if (result.ok && result.imported > 0) {
-              // Success - show success confirmation
-              showSuccessConfirmation(result.imported, validData.length);
+              // Success - show success confirmation 
+              toast({
+                title: "Import Successful",
+                description: `Successfully imported ${result.imported} ${entityType} records`,
+              });
+              onImport([]); // Trigger refresh
+              setIsImportOpen(false);
               return;
             } else if (result.errors && result.errors.length > 0) {
               // Server found additional validation errors
@@ -339,7 +344,7 @@ export function CSVImportExport({ data, onImport, entityType }: CSVImportExportP
 
         // If client-side validation passed but server validation wasn't used, proceed with client import
         if (validData.length > 0) {
-          showSuccessConfirmation(validData.length, importedData.length);
+          showSuccessConfirmation(validData.length, importedData.length, validData);
         }
       } catch (error) {
         toast({
@@ -354,7 +359,7 @@ export function CSVImportExport({ data, onImport, entityType }: CSVImportExportP
     event.target.value = ""; // Reset input
   };
 
-  const showSuccessConfirmation = (validCount: number, totalCount: number) => {
+  const showSuccessConfirmation = (validCount: number, totalCount: number, validData: any[]) => {
     // Show confirmation dialog with proper event handling
     const confirmPopup = document.createElement('div');
         confirmPopup.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 9999; display: flex; align-items: center; justify-content: center;';
@@ -404,10 +409,15 @@ export function CSVImportExport({ data, onImport, entityType }: CSVImportExportP
         const confirmButton = confirmPopup.querySelector('#confirmImport') as HTMLButtonElement;
         confirmButton.onclick = () => {
           closeConfirmPopup();
+          
+          // Actually perform the import using the validated data
+          onImport(validData);
+          
           toast({
-            title: "Import Successful", 
+            title: "Import Successful",
             description: `Successfully imported ${validCount} ${entityType} records`,
           });
+          
           setIsImportOpen(false);
         };
 
