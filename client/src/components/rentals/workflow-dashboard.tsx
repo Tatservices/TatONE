@@ -394,12 +394,14 @@ function BookingTableRow({ booking, onUpdate, onDelete, isSelected, onSelect }: 
                     <CheckCircle className="w-4 h-4" />
                   </Button>
                 </DialogTrigger>
-                <DialogContent>
+                <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                   <DialogHeader>
                     <DialogTitle>Complete Trip</DialogTitle>
                     <DialogDescription>Mark trip as completed and enter final details</DialogDescription>
                   </DialogHeader>
-                  <TripCompletionForm bookingId={booking.id} onSuccess={onUpdate} />
+                  <div className="max-h-[70vh] overflow-y-auto pr-2">
+                    <TripCompletionForm bookingId={booking.id} onSuccess={onUpdate} />
+                  </div>
                 </DialogContent>
               </Dialog>
             </TooltipTrigger>

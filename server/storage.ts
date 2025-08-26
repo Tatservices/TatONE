@@ -439,7 +439,7 @@ export class DatabaseStorage implements IStorage {
     }
     
     // Additional validation: check if driver info exists
-    if (!booking.driverName || !booking.driverPhone) {
+    if (!booking.driverName || !booking.driverMobile) {
       throw new Error("Cannot start trip without driver assignment");
     }
     

@@ -7,11 +7,22 @@ interface PermissionManagerProps {
 }
 
 export default function PermissionManager({ children, booking, action }: PermissionManagerProps) {
-  const { data: user } = useQuery<any>({
+  const { data: authResponse } = useQuery<any>({
     queryKey: ["/api/auth/me"],
   });
 
-  const isAdmin = user?.role === "admin" || user?.role === "super_admin";
+  // Extract user from the auth response structure
+  const user = authResponse?.user || authResponse;
+  const userRole = user?.role;
+  const isAdmin = userRole === "admin" || userRole === "super_admin";
+  
+  // Debug logging
+  console.log("PermissionManager - Auth Response:", authResponse);
+  console.log("PermissionManager - User:", user);
+  console.log("PermissionManager - User Role:", userRole);
+  console.log("PermissionManager - Is Admin:", isAdmin);
+  console.log("PermissionManager - Booking Status:", booking.status);
+  console.log("PermissionManager - Action:", action);
   const isCompleted = ["completed", "closed", "billing_pending"].includes(booking.status);
 
   // Non-admin users can only view (not edit) completed bookings
