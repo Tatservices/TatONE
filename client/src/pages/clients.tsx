@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Plus, Building } from "lucide-react";
 import ClientForm from "@/components/clients/client-form";
 import ClientGrid from "@/components/clients/client-grid";
-import ClientKPICards from "@/components/clients/client-kpi-cards";
+import ClientKPIs from "@/components/clients/client-kpis";
 
 export default function ClientsPage() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -45,8 +45,8 @@ export default function ClientsPage() {
           </Dialog>
         </div>
 
-        {/* KPI Cards */}
-        <ClientKPICards />
+        {/* KPI Dashboard */}
+        <ClientKPIs />
 
         {/* Main Content */}
         <Card className="bg-white dark:bg-gray-800 border-0 shadow-sm">

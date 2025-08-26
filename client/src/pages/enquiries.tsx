@@ -6,6 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Plus, FileText } from "lucide-react";
 import EnquiryList from "@/components/enquiries/enquiry-list";
 import SimpleEnquiryForm from "@/components/enquiries/simple-enquiry-form";
+import EnquiryKPIs from "@/components/enquiries/enquiry-kpis";
 
 export default function EnquiriesPage() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -44,6 +45,9 @@ export default function EnquiriesPage() {
             </DialogContent>
           </Dialog>
         </div>
+
+        {/* KPI Dashboard */}
+        <EnquiryKPIs />
 
         {/* Main Content */}
         <Card className="bg-white dark:bg-gray-800 border-0 shadow-sm">
