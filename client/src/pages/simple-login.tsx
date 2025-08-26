@@ -69,8 +69,8 @@ export default function SimpleLoginPage() {
         
         console.log('Auth data stored, redirecting to dashboard...');
         
-        // Force immediate redirect to dashboard tab
-        window.location.href = "/?tab=dashboard";
+        // Force immediate redirect to dashboard
+        window.location.href = "/";
       } else {
         throw new Error("Invalid response format");
       }

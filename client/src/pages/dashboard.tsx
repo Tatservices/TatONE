@@ -129,11 +129,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 export default function Dashboard() {
   const [location] = useLocation();
-  // Initialize with dashboard tab from URL or default to dashboard
-  const [activeTab, setActiveTab] = useState(() => {
-    const urlParams = new URLSearchParams(window.location.search);
-    return urlParams.get('tab') || 'dashboard';
-  });
+  const [activeTab, setActiveTab] = useState('dashboard');
   const [editingRental, setEditingRental] = useState<any>(null);
   const [isDarkMode, setIsDarkMode] = useState(false);
   const { user, logout } = useSimpleAuth();
