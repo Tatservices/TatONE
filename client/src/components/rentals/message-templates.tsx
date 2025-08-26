@@ -59,9 +59,9 @@ Booking Type: ${booking.bookingType}
 Date & Time: ${booking.dateTime}
 Cab Type: ${booking.vehicleModel || booking.vehicleType}
 Pickup: ${booking.pickupLocation}
-Drop: ${booking.dropLocation}${booking.specialRequirements ? `
+Drop: ${booking.dropLocation}
 
-Customer Request: ${booking.specialRequirements}` : ''}
+Customer Instructions: ${booking.specialRequirements || 'Special Requirements as Customer Instructions'}
 
 For support / Help
 Call/ WhatsApp: +919886852952`;

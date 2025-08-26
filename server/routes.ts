@@ -1633,11 +1633,11 @@ Format as bullet points, each 1-2 lines. Focus on actionable improvements.`;
 
       // DMAIC Sections with AI insights
       const addDMAICSection = (title: string, color: string, content: string[]) => {
-        doc.fontSize(14).fillColor(color).text(title);
+        doc.fontSize(14).fillColor(color).text(title, 40, doc.y, { align: 'left' });
         doc.moveDown(0.3);
         doc.fontSize(10).fillColor('#374151');
         content.forEach(line => {
-          doc.text(`• ${line}`, { indent: 15 });
+          doc.text(`• ${line}`, 40, doc.y, { align: 'left', indent: 15 });
         });
         doc.moveDown(0.8);
       };

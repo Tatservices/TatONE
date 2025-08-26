@@ -574,17 +574,9 @@ export default function Dashboard() {
           <div className="space-y-6">
             {/* KPI Cards at the very top */}
             <PartnerKPICards />
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-2xl font-semibold text-gray-900 mb-2">Service Partners Management</h2>
-                <p className="text-base text-gray-600">Manage your service partner network</p>
-              </div>
-              <Link href="/partners">
-                <Button className="bg-blue-600 hover:bg-blue-700 text-white" data-testid="button-goto-partners">
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Partner
-                </Button>
-              </Link>
+            <div>
+              <h2 className="text-2xl font-semibold text-gray-900 mb-2">Service Partners Management</h2>
+              <p className="text-base text-gray-600">Manage your service partner network</p>
             </div>
             <PartnerGrid />
           </div>
@@ -903,8 +895,10 @@ export default function Dashboard() {
         </div>
 
         {/* Content Area */}
-        <main className="flex-1 p-4 overflow-y-auto">
-          {renderTabContent()}
+        <main className="flex-1 p-4 overflow-y-auto max-w-full">
+          <div className="max-w-[calc(100vw-16rem)] overflow-x-hidden">
+            {renderTabContent()}
+          </div>
         </main>
       </div>
     </div>
