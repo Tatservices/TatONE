@@ -46,11 +46,7 @@ export default function VendorManagement() {
   // Fetch vendors from API  
   const { data: vendors = [], isLoading } = useQuery<VendorType[]>({
     queryKey: ["/api/vendors"],
-    queryFn: async () => {
-      const response = await fetch("/api/vendors");
-      if (!response.ok) throw new Error("Failed to fetch vendors");
-      return response.json();
-    },
+    // Use the default queryFn with proper authentication
   });
 
   // Create vendor mutation
