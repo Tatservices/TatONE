@@ -115,6 +115,9 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
   const userRole = currentUser?.role || currentUser?.user?.role;
   const isAdmin = userRole === "admin" || userRole === "super_admin";
   const isWorkflowCompleted = ["closed", "billing_pending"].includes(booking.status);
+  
+  // Debug log
+  console.log("Edit Form - User Role:", userRole, "Is Admin:", isAdmin, "Workflow Completed:", isWorkflowCompleted, "Booking Status:", booking.status);
 
   const updateMutation = useMutation({
     mutationFn: async (data: any) => {
@@ -489,32 +492,18 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
                         </FormItem>
                       )}
                     />
-                    <FormField
-                      control={form.control}
-                      name="startTime"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Start Time</FormLabel>
-                          <FormControl>
-                            <Input {...field} type="datetime-local" />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="endTime"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>End Time</FormLabel>
-                          <FormControl>
-                            <Input {...field} type="datetime-local" />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                    <div>
+                      <label className="text-sm font-medium">Start Time</label>
+                      <div className="mt-1 text-sm text-gray-600 p-2 bg-gray-50 rounded">
+                        {booking.tripStartTime ? new Date(booking.tripStartTime).toLocaleString() : 'Not started'}
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium">End Time</label>
+                      <div className="mt-1 text-sm text-gray-600 p-2 bg-gray-50 rounded">
+                        {booking.tripEndTime ? new Date(booking.tripEndTime).toLocaleString() : 'Not completed'}
+                      </div>
+                    </div>
                     <FormField
                       control={form.control}
                       name="odometerStart"
@@ -558,8 +547,8 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
             </TabsContent>
 
             <TabsContent value="billing" className="space-y-4">
-              {/* Show billing display if bill is generated, otherwise show billing form */}
-              {booking.billingStatus === "generated" ? (
+              {/* Show billing display if bill is generated (check both billingStatus and invoiceNumber) */}
+              {(booking.billingStatus === "generated" || booking.invoiceNumber) ? (
                 <BillingDisplay 
                   booking={booking} 
                   onEdit={() => setActiveTab("billing-edit")}

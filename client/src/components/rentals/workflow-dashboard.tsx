@@ -189,6 +189,9 @@ function BookingTableRow({ booking, onUpdate }: { booking: CarRental; onUpdate: 
     const isAdmin = userRole === "admin" || userRole === "super_admin";
     const isWorkflowCompleted = ["closed", "billing_pending"].includes(booking.status);
     
+    // Debug log
+    console.log("Dashboard - User Role:", userRole, "Is Admin:", isAdmin, "Workflow Completed:", isWorkflowCompleted, "Booking Status:", booking.status);
+    
     // Only show edit button if user is admin OR workflow is not completed
     if (isAdmin || !isWorkflowCompleted) {
       buttons.push(

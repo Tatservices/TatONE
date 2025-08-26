@@ -1,0 +1,145 @@
+🚖 Automated Car Rental Booking Workflow
+1. Booking Creation
+
+Customer (or admin) creates a booking with:
+
+Customer details (company, contact person, phone/email).
+
+Trip details (pickup, drop, date/time, vehicle type, service type).
+
+Estimated fare based on Rate Card.
+
+System auto-generates a Booking ID.
+
+Automation:
+✔ Auto-assign booking to Pending Action Tab.
+✔ Customer receives confirmation pending message (with Booking ID).
+
+2. Pending Action
+
+This is where assignments happen.
+
+👤 Assign Vendor → Allocate vendor/partner from approved list.
+
+🚗 Assign Driver & Vehicle → Assign driver & car under vendor.
+
+📍 Start Trip → Enable once driver confirms pickup.
+
+Automation:
+✔ When vendor assigned → move status to Vendor Assigned.
+✔ When driver assigned → auto-send Driver Info Message to customer.
+✔ SLA timer starts (pickup time monitoring).
+
+3. Active Trip
+
+Driver starts trip via mobile (or admin triggers "Start Trip").
+
+System tracks:
+
+Actual start time.
+
+GPS (optional future integration).
+
+SLA countdown.
+
+Automation:
+✔ Auto-switch booking to Active Trip Tab.
+✔ Customer gets “Trip Started” message with driver & vehicle details.
+
+4. Completed Trip
+
+Trip marked Completed by driver or admin.
+
+System captures:
+
+End time.
+
+Distance traveled (if GPS).
+
+Extra charges (hrs/km/toll/parking).
+
+Automation:
+✔ Booking moves to Completed Tab.
+✔ Customer gets “Trip Completed” message.
+✔ SLA compliance status updated.
+
+5. Feedback Collection
+
+Trigger Feedback Form to customer (rating + comments).
+
+Store feedback in booking record.
+
+Automation:
+✔ Feedback reminder if not submitted in 24 hrs.
+✔ Auto-tag bookings with feedback status.
+
+6. Ready to Bill
+
+Trips with completed feedback auto-move here.
+
+Admin can review:
+
+Trip summary.
+
+Total fare with adjustments (extra km/hr, toll, parking, GST).
+
+Vendor commission (if partner model).
+
+Automation:
+✔ System pre-calculates final bill.
+✔ Customer preview invoice available.
+
+7. Billed & Closed
+
+Invoice generated in multiple formats:
+
+Client Invoice (PDF) – GST-compliant, branding, logo, line items.
+
+Vendor Invoice (PDF/Excel) – Shows commission & payable.
+
+Internal Report (Excel/CSV) – For finance reconciliation.
+
+Automation:
+✔ Auto-email invoice to client & vendor.
+✔ Booking status set to Closed.
+✔ Archive booking to history.
+
+8. SLA Monitoring
+
+Separate tab for SLA breaches:
+
+Delayed pickups.
+
+Overdue trips.
+
+Billing delays.
+
+Color-coded alerts: ⚠ At Risk | ⛔ Breached.
+
+Automation:
+✔ SLA timers run automatically.
+✔ Breach notifications sent to admin & vendor.
+
+🧾 Automated Billing Enhancements
+
+Rate Master versioning (different rates per client, per date).
+
+Automatic GST & TDS calculation.
+
+Multi-format export: PDF, Excel, CSV.
+
+Consolidated billing (monthly/weekly summary per client).
+
+Auto-send invoices by email + WhatsApp.
+
+Payment tracking (Paid / Pending / Overdue).
+
+🌟 Final Benefits
+
+No manual tracking – bookings flow from Pending → Billing seamlessly.
+
+Customers, drivers, and vendors get automated notifications at every stage.
+
+Admin dashboard shows real-time progress + SLA compliance.
+
+Finance gets ready-to-use invoices/reports.
