@@ -9,7 +9,7 @@ import { ServicePartner } from "@shared/schema";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, cacheManager } from "@/lib/queryClient";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Eye, Edit, MessageCircle, Trash2 } from "lucide-react";
 
@@ -42,15 +42,8 @@ export default function PartnersPage() {
         title: "Success",
         description: "Service partner deleted successfully",
       });
-      // Invalidate all service-partners queries (with and without search)
-      queryClient.invalidateQueries({ 
-        queryKey: ["/api/service-partners"],
-        exact: false 
-      });
-      // Also refetch the current query immediately
-      queryClient.refetchQueries({ 
-        queryKey: ["/api/service-partners", searchQuery] 
-      });
+      // Use smart cache invalidation
+      cacheManager.smartInvalidate('service-partners', 'delete');
     },
     onError: () => {
       toast({
