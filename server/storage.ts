@@ -10,7 +10,8 @@ import {
   type ClientRate, type InsertClientRate,
   type SystemSetting, type InsertSystemSetting,
   type BookingAssignment, type InsertBookingAssignment,
-  users, enquiries, servicePartners, activeClients, serviceTickets, carRentals, clientBilling, vendorBilling, clientRates, systemSettings, bookingAssignments
+  type Driver, type InsertDriver,
+  users, enquiries, servicePartners, activeClients, serviceTickets, carRentals, clientBilling, vendorBilling, clientRates, systemSettings, bookingAssignments, drivers
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, asc, ilike, or, and, sql } from "drizzle-orm";
@@ -109,6 +110,14 @@ export interface IStorage {
     systemRate: number;
     directRate: number;
   }>;
+
+  // Drivers
+  getDrivers(): Promise<Driver[]>;
+  getDriver(id: string): Promise<Driver | undefined>;
+  createDriver(driver: InsertDriver): Promise<Driver>;
+  updateDriver(id: string, driver: Partial<InsertDriver>): Promise<Driver>;
+  deleteDriver(id: string): Promise<void>;
+  searchDrivers(query: string): Promise<Driver[]>;
 
   // Dashboard Stats
   getDashboardStats(): Promise<{
@@ -940,6 +949,48 @@ export class DatabaseStorage implements IStorage {
         activeClientsRevenue: 0
       };
     }
+  }
+
+  // Drivers Implementation
+  async getDrivers(): Promise<Driver[]> {
+    return await db.select().from(drivers).orderBy(desc(drivers.createdAt));
+  }
+
+  async getDriver(id: string): Promise<Driver | undefined> {
+    const [driver] = await db.select().from(drivers).where(eq(drivers.id, id));
+    return driver;
+  }
+
+  async createDriver(driver: InsertDriver): Promise<Driver> {
+    const [created] = await db.insert(drivers).values(driver).returning();
+    return created;
+  }
+
+  async updateDriver(id: string, driver: Partial<InsertDriver>): Promise<Driver> {
+    const [updated] = await db
+      .update(drivers)
+      .set({ ...driver, updatedAt: new Date() })
+      .where(eq(drivers.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteDriver(id: string): Promise<void> {
+    await db.delete(drivers).where(eq(drivers.id, id));
+  }
+
+  async searchDrivers(query: string): Promise<Driver[]> {
+    return await db
+      .select()
+      .from(drivers)
+      .where(
+        or(
+          ilike(drivers.name, `%${query}%`),
+          ilike(drivers.phone, `%${query}%`),
+          ilike(drivers.licenseNumber, `%${query}%`)
+        )
+      )
+      .orderBy(desc(drivers.createdAt));
   }
 }
 

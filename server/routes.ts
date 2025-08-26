@@ -500,6 +500,70 @@ export function registerRoutes(app: express.Application) {
     }
   });
 
+  // Driver routes
+  app.get("/api/drivers", async (req: Request, res: Response) => {
+    try {
+      const drivers = await storage.getDrivers();
+      res.json(drivers);
+    } catch (error) {
+      console.error("Get drivers error:", error);
+      res.status(500).json({ error: "Failed to get drivers" });
+    }
+  });
+
+  app.get("/api/drivers/:id", async (req: Request, res: Response) => {
+    try {
+      const driver = await storage.getDriver(req.params.id);
+      if (!driver) {
+        return res.status(404).json({ error: "Driver not found" });
+      }
+      res.json(driver);
+    } catch (error) {
+      console.error("Get driver error:", error);
+      res.status(500).json({ error: "Failed to get driver" });
+    }
+  });
+
+  app.post("/api/drivers", async (req: Request, res: Response) => {
+    try {
+      const driver = await storage.createDriver(req.body);
+      res.status(201).json(driver);
+    } catch (error) {
+      console.error("Create driver error:", error);
+      res.status(500).json({ error: "Failed to create driver" });
+    }
+  });
+
+  app.put("/api/drivers/:id", async (req: Request, res: Response) => {
+    try {
+      const driver = await storage.updateDriver(req.params.id, req.body);
+      res.json(driver);
+    } catch (error) {
+      console.error("Update driver error:", error);
+      res.status(500).json({ error: "Failed to update driver" });
+    }
+  });
+
+  app.delete("/api/drivers/:id", async (req: Request, res: Response) => {
+    try {
+      await storage.deleteDriver(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Delete driver error:", error);
+      res.status(500).json({ error: "Failed to delete driver" });
+    }
+  });
+
+  app.get("/api/drivers/search/:query", async (req: Request, res: Response) => {
+    try {
+      const drivers = await storage.searchDrivers(req.params.query);
+      res.json(drivers);
+    } catch (error) {
+      console.error("Search drivers error:", error);
+      res.status(500).json({ error: "Failed to search drivers" });
+    }
+  });
+
   // Car Rentals CRUD routes
   app.get("/api/car-rentals", async (req: Request, res: Response) => {
     try {

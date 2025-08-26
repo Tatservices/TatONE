@@ -70,6 +70,26 @@ export const servicePartners = pgTable("service_partners", {
   updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
 });
 
+// Drivers Master Table
+export const drivers = pgTable("drivers", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  phone: text("phone").notNull(),
+  licenseNumber: text("license_number").notNull().unique(),
+  licenseExpiry: text("license_expiry").notNull(),
+  experience: integer("experience").notNull(),
+  vehicleAssigned: text("vehicle_assigned"),
+  vendorId: varchar("vendor_id"),
+  status: text("status").notNull().default("available"), // available, busy, offline
+  rating: decimal("rating").default("5"),
+  address: text("address"),
+  totalTrips: integer("total_trips").default(0),
+  monthlyEarnings: integer("monthly_earnings").default(0),
+  joinDate: text("join_date").notNull(),
+  createdAt: timestamp("created_at").notNull().default(sql`now()`),
+  updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
+});
+
 export const activeClients = pgTable("active_clients", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   clientId: varchar("client_id").unique(),
@@ -569,6 +589,12 @@ export const insertSystemSettingSchema = createInsertSchema(systemSettings).omit
   updatedAt: true,
 });
 
+export const insertDriverSchema = createInsertSchema(drivers).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const loginSchema = z.object({
   username: z.string().min(1, "Username is required"),
   password: z.string().min(1, "Password is required"),
@@ -589,6 +615,7 @@ export type InsertBookingAssignment = z.infer<typeof insertBookingAssignmentSche
 export type AssignmentRequest = z.infer<typeof assignmentRequestSchema>;
 export type SystemAssignment = z.infer<typeof systemAssignmentSchema>;
 export type DirectAssignment = z.infer<typeof directAssignmentSchema>;
+export type InsertDriver = z.infer<typeof insertDriverSchema>;
 
 export type User = typeof users.$inferSelect;
 export type SystemSetting = typeof systemSettings.$inferSelect;
@@ -602,3 +629,4 @@ export type ClientBilling = typeof clientBilling.$inferSelect;
 export type VendorBilling = typeof vendorBilling.$inferSelect;
 export type ClientRate = typeof clientRates.$inferSelect;
 export type BookingAssignment = typeof bookingAssignments.$inferSelect;
+export type Driver = typeof drivers.$inferSelect;

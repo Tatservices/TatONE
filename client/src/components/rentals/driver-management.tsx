@@ -13,6 +13,9 @@ import { z } from "zod";
 import { useToast } from "@/hooks/use-toast";
 import { Users, Plus, Edit, Trash2, Search, Phone, MapPin, Car, Star, Calendar, AlertTriangle, Flag, Download, Upload } from "lucide-react";
 import { ExpiryBadge, getDriverExpiredFlags, getExpiryStatus } from "./expiry-badge";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { Driver as DriverType, InsertDriver } from "@shared/schema";
 
 const driverSchema = z.object({
   name: z.string().min(1, "Driver name is required"),
@@ -21,77 +24,100 @@ const driverSchema = z.object({
   licenseExpiry: z.string().min(1, "License expiry is required"),
   experience: z.number().min(0, "Experience must be positive"),
   vehicleAssigned: z.string().optional(),
-  vendorId: z.string().min(1, "Select a vendor"),
-  status: z.enum(["available", "busy", "offline", "suspended"]),
+  vendorId: z.string().optional(),
+  status: z.enum(["available", "busy", "offline"]),
   rating: z.number().min(1).max(5),
   address: z.string().min(1, "Address is required"),
+  totalTrips: z.number().default(0),
+  monthlyEarnings: z.number().default(0),
+  joinDate: z.string().default(() => new Date().toISOString().split('T')[0]),
 });
 
 type DriverFormData = z.infer<typeof driverSchema>;
 
-interface Driver extends DriverFormData {
-  id: string;
-  totalTrips: number;
-  monthlyEarnings: number;
-  joinDate: string;
-}
-
 export default function DriverManagement() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editingDriver, setEditingDriver] = useState<Driver | null>(null);
+  const [editingDriver, setEditingDriver] = useState<DriverType | null>(null);
   const [complianceFilter, setComplianceFilter] = useState<"all" | "expiring" | "expired" | "compliant">("all");
-  const [drivers, setDrivers] = useState<Driver[]>([
-    {
-      id: "1",
-      name: "Ramesh Kumar",
-      phone: "+91 9876543210",
-      licenseNumber: "KA051234567890",
-      licenseExpiry: "2024-12-15", // Expires soon
-      experience: 8,
-      vehicleAssigned: "KA-01-AB-1234 (Swift)",
-      vendorId: "1",
-      status: "available",
-      rating: 4.6,
-      address: "Indiranagar, Bangalore",
-      totalTrips: 234,
-      monthlyEarnings: 28000,
-      joinDate: "2023-03-15"
-    },
-    {
-      id: "2",
-      name: "Suresh Babu",
-      phone: "+91 9123456789",
-      licenseNumber: "KA052345678901",
-      licenseExpiry: "2024-10-20", // Expired
-      experience: 12,
-      vehicleAssigned: "KA-02-CD-5678 (Innova)",
-      vendorId: "2",
-      status: "busy",
-      rating: 4.8,
-      address: "JP Nagar, Bangalore",
-      totalTrips: 156,
-      monthlyEarnings: 35000,
-      joinDate: "2023-01-10"
-    },
-    {
-      id: "3",
-      name: "Prakash Reddy",
-      phone: "+91 8765432109",
-      licenseNumber: "KA053456789012",
-      licenseExpiry: "2027-03-10", // Valid
-      experience: 5,
-      vehicleAssigned: "KA-03-EF-9012 (Sedan)",
-      vendorId: "1",
-      status: "offline",
-      rating: 4.2,
-      address: "Whitefield, Bangalore",
-      totalTrips: 89,
-      monthlyEarnings: 22000,
-      joinDate: "2023-08-22"
-    }
-  ]);
   const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // Fetch drivers from API
+  const { data: drivers = [], isLoading } = useQuery({
+    queryKey: ["/api/drivers"],
+    queryFn: async () => {
+      const response = await fetch("/api/drivers");
+      if (!response.ok) throw new Error("Failed to fetch drivers");
+      return response.json() as DriverType[];
+    },
+  });
+
+  // Create driver mutation
+  const createDriverMutation = useMutation({
+    mutationFn: async (driver: DriverFormData) => {
+      return apiRequest("/api/drivers", "POST", driver);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/drivers"] });
+      toast({
+        title: "Success",
+        description: "Driver created successfully",
+      });
+      setIsDialogOpen(false);
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to create driver",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Update driver mutation
+  const updateDriverMutation = useMutation({
+    mutationFn: async ({ id, driver }: { id: string; driver: Partial<DriverFormData> }) => {
+      return apiRequest(`/api/drivers/${id}`, "PUT", driver);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/drivers"] });
+      toast({
+        title: "Success",
+        description: "Driver updated successfully",
+      });
+      setIsDialogOpen(false);
+      setEditingDriver(null);
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to update driver",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Delete driver mutation
+  const deleteDriverMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return apiRequest(`/api/drivers/${id}`, "DELETE");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/drivers"] });
+      toast({
+        title: "Success", 
+        description: "Driver deleted successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to delete driver",
+        variant: "destructive",
+      });
+    },
+  });
 
   const vendors = [
     { id: "1", name: "Swift Cabs Services" },
@@ -164,7 +190,7 @@ export default function DriverManagement() {
     },
   });
 
-  const handleEdit = (driver: Driver) => {
+  const handleEdit = (driver: DriverType) => {
     setEditingDriver(driver);
     form.reset({
       name: driver.name,
@@ -199,51 +225,12 @@ export default function DriverManagement() {
   };
 
   const onSubmit = (data: DriverFormData) => {
-    console.log("=== FORM SUBMISSION ===");
-    console.log("Form submitted with data:", data);
-    console.log("Form errors:", form.formState.errors);
-    console.log("Current drivers state before update:", drivers);
-    console.log("Drivers length before:", drivers.length);
-    
     if (editingDriver) {
-      // Update existing driver
-      const updatedDrivers = drivers.map(d => d.id === editingDriver.id ? { ...editingDriver, ...data } : d);
-      console.log("Updated drivers:", updatedDrivers);
-      setDrivers(updatedDrivers);
+      updateDriverMutation.mutate({ id: editingDriver.id, driver: data });
     } else {
-      // Add new driver
-      const newDriver: Driver = {
-        ...data,
-        id: Date.now().toString(),
-        totalTrips: 0,
-        monthlyEarnings: 0,
-        joinDate: new Date().toISOString().split('T')[0]
-      };
-      console.log("Adding new driver:", newDriver);
-      const updatedDrivers = [...drivers, newDriver];
-      console.log("New drivers array length:", updatedDrivers.length);
-      console.log("New drivers array:", updatedDrivers);
-      setDrivers(updatedDrivers);
-      console.log("State updated - new drivers should be:", updatedDrivers.length);
+      createDriverMutation.mutate(data);
     }
-    
-    toast({
-      title: "Success",
-      description: `Driver ${editingDriver ? 'updated' : 'added'} successfully`,
-    });
-    setIsDialogOpen(false);
-    form.reset({
-      name: "",
-      phone: "",
-      licenseNumber: "",
-      licenseExpiry: "",
-      experience: 0,
-      vehicleAssigned: "",
-      vendorId: "",
-      status: "available",
-      rating: 5,
-      address: "",
-    });
+    form.reset();
   };
 
   const getStatusBadgeColor = (status: string) => {
