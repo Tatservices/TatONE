@@ -54,7 +54,10 @@ export default function SettingsPage() {
     itemsPerPage: '20'
   });
 
+  const [isSaving, setIsSaving] = useState(false);
+
   const handleSaveProfile = async () => {
+    setIsSaving(true);
     try {
       // Make actual API call to save profile data
       const response = await fetch("/api/profile", {
@@ -67,20 +70,29 @@ export default function SettingsPage() {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to update profile");
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || "Failed to update profile");
       }
 
+      const result = await response.json();
+      console.log("Profile saved successfully:", result);
+
       toast({
-        title: "Profile Updated",
+        title: "Profile Updated ✓",
         description: "Your profile information has been saved successfully.",
+        duration: 3000,
       });
       
     } catch (error) {
+      console.error("Profile save error:", error);
       toast({
         title: "Error",
-        description: "Failed to update profile. Please try again.",
+        description: `Failed to update profile: ${error.message}`,
         variant: "destructive",
+        duration: 5000,
       });
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -248,10 +260,30 @@ export default function SettingsPage() {
                     </div>
                   </div>
                   
-                  <div className="flex justify-end">
-                    <Button onClick={handleSaveProfile}>
-                      <Save className="h-4 w-4 mr-2" />
-                      Save Profile
+                  <div className="flex justify-between items-center">
+                    <Button 
+                      variant="outline" 
+                      onClick={() => window.location.href = '/'}
+                      className="text-gray-600 hover:text-gray-800"
+                    >
+                      ← Back to Dashboard
+                    </Button>
+                    <Button 
+                      onClick={handleSaveProfile}
+                      disabled={isSaving}
+                      className="bg-blue-600 hover:bg-blue-700 text-white"
+                    >
+                      {isSaving ? (
+                        <>
+                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                          Saving...
+                        </>
+                      ) : (
+                        <>
+                          <Save className="h-4 w-4 mr-2" />
+                          Save Profile
+                        </>
+                      )}
                     </Button>
                   </div>
                 </CardContent>
