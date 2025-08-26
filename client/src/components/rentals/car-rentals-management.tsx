@@ -320,35 +320,15 @@ function VendorManagementTab() {
     },
   });
 
-  // Mock vendor data
-  const vendors = [
-    {
-      id: "1",
-      name: "Elite Car Rentals",
-      contactPerson: "Rajesh Kumar",
-      phone: "+91 98765 43210",
-      email: "rajesh@elitecarrentals.com",
-      address: "HSR Layout, Bangalore",
-      gstNumber: "29AALCT8092M1ZB",
-      panNumber: "AALCT8092M",
-      status: "active",
-      fleetSize: 15,
-      totalBookings: 234
+  // Fetch vendors from API
+  const { data: vendors = [], isLoading } = useQuery({
+    queryKey: ["/api/service-partners"],
+    queryFn: async () => {
+      const response = await fetch("/api/service-partners");
+      if (!response.ok) throw new Error("Failed to fetch vendors");
+      return response.json();
     },
-    {
-      id: "2",
-      name: "Prime Transport Services",
-      contactPerson: "Suresh Reddy",
-      phone: "+91 91234 56789",
-      email: "suresh@primetransport.com",
-      address: "Koramangala, Bangalore",
-      gstNumber: "29BBXYZ1234N1ZB",
-      panNumber: "BBXYZ1234N",
-      status: "active",
-      fleetSize: 28,
-      totalBookings: 156
-    }
-  ];
+  });
 
   const onSubmit = (data: any) => {
     console.log("Vendor data:", data);

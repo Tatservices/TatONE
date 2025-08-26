@@ -419,7 +419,7 @@ export function AssignBookingModal({ booking, isOpen, onClose }: AssignBookingMo
               <div>
                 <Label htmlFor="manualVendor">Vendor Name (Optional)</Label>
                 <Input
-                  placeholder="e.g., Elite Car Rentals"
+                  placeholder="e.g., Enter vendor name"
                   value={directData.manualVendor}
                   onChange={(e) => setDirectData({...directData, manualVendor: e.target.value})}
                 />
