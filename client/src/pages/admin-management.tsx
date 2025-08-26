@@ -69,10 +69,18 @@ export default function AdminManagement() {
 
   const { data: users = [], isLoading } = useQuery<User[]>({
     queryKey: ["/api/admin/users"],
+    queryFn: async () => {
+      const response = await apiRequest("/api/admin/users", "GET");
+      return response as User[];
+    },
   });
 
   const { data: systemSettings = {}, isLoading: isSettingsLoading } = useQuery({
     queryKey: ["/api/admin/settings"],
+    queryFn: async () => {
+      const response = await apiRequest("/api/admin/system-settings", "GET");
+      return response;
+    },
   });
 
   const form = useForm<UserFormData>({
