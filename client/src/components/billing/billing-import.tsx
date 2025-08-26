@@ -61,13 +61,41 @@ export default function BillingImport({ type }: BillingImportProps) {
         
         if (response.ok) {
           setImportResult(importResult);
-          toast({
-            title: "Import Successful",
-            description: `Successfully imported ${importResult.success} ${type} billing records`,
-          });
-          // Show directory view for vendor billing after successful import
-          if (type === 'vendor' && importResult.success > 0) {
-            setShowDirectory(true);
+          
+          // Check for partial import results with errors
+          if (importResult.errors && importResult.errors.length > 0) {
+            // Show smart import dialog for partial results
+            const { showSmartImportDialog } = await import('@/components/common/smart-import-dialog');
+            const validCount = importResult.success || 0;
+            const errorCount = importResult.errors.length;
+            const totalCount = validCount + errorCount;
+            const errorMessages = importResult.errors;
+            
+            showSmartImportDialog(
+              `${type} billing`,
+              validCount,
+              errorCount,
+              totalCount,
+              [], // No additional import needed as server already processed valid data
+              errorMessages,
+              () => {
+                // Already imported by server, just show directory if needed
+                if (type === 'vendor' && validCount > 0) {
+                  setShowDirectory(true);
+                }
+              }
+            );
+          } else {
+            // Full success
+            toast({
+              title: "Import Successful",
+              description: `Successfully imported ${importResult.success} ${type} billing records`,
+            });
+            
+            // Show directory view for vendor billing after successful import
+            if (type === 'vendor' && importResult.success > 0) {
+              setShowDirectory(true);
+            }
           }
         } else {
           throw new Error(importResult.error || 'Import failed');

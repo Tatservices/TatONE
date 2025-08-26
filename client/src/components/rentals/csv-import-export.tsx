@@ -145,7 +145,7 @@ export function CSVImportExport({ data, onImport, entityType }: CSVImportExportP
       try {
         const csv = e.target?.result as string;
         const lines = csv.split("\n");
-        const headers = lines[0].split(",").map(h => h.replace(/"/g, "").trim());
+        const headers = lines[0]?.split(",").map(h => h.replace(/"/g, "").trim()) || [];
         
         const importedData: VehicleData[] = [];
         
@@ -287,8 +287,11 @@ export function CSVImportExport({ data, onImport, entityType }: CSVImportExportP
           const totalCount = importedData.length;
           const errorCount = validationErrors.length;
           
-          // Create partial import confirmation dialog
-          showPartialImportDialog(validCount, errorCount, totalCount, validData, errorMessages);
+          // Create partial import confirmation dialog using reusable component
+          const { showSmartImportDialog } = await import('@/components/common/smart-import-dialog');
+          showSmartImportDialog(entityType, validCount, errorCount, totalCount, validData, errorMessages, (data: any[]) => {
+            onImport(data);
+          });
           return;
         }
 

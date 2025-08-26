@@ -335,11 +335,11 @@ export default function DriverManagement() {
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.onload = async (e) => {
       try {
         const csv = e.target?.result as string;
         const lines = csv.split("\n");
-        const headers = lines[0].split(",").map(h => h.replace(/"/g, "").trim());
+        const headers = lines[0]?.split(",").map(h => h.replace(/"/g, "").trim()) || [];
         
         const importedData: any[] = [];
         
@@ -369,13 +369,66 @@ export default function DriverManagement() {
           }
         }
 
-        // Import via API calls instead of direct state manipulation
-        importedData.forEach(driver => {
+        // Validate imported data
+        const validationErrors: Array<{row: number, field: string, message: string}> = [];
+        const validData: any[] = [];
+        const duplicateLicenses = new Set<string>();
+        const licenseNumbers = new Set<string>();
+
+        importedData.forEach((driver, index) => {
+          const rowNum = index + 2;
+          
+          // Validate name
+          if (!driver.name?.trim()) {
+            validationErrors.push({row: rowNum, field: "name", message: "Name is required"});
+          }
+          
+          // Validate phone
+          const cleanPhone = driver.phone?.toString().replace(/\D/g, '') || '';
+          if (!cleanPhone || cleanPhone.length !== 10 || !/^[6-9]/.test(cleanPhone)) {
+            validationErrors.push({row: rowNum, field: "phone", message: "Phone must be 10 digits starting with 6-9"});
+          }
+          
+          // Validate license
+          if (!driver.licenseNumber?.trim()) {
+            validationErrors.push({row: rowNum, field: "licenseNumber", message: "License number is required"});
+          } else {
+            const licenseNum = driver.licenseNumber.toUpperCase().trim();
+            if (licenseNumbers.has(licenseNum)) {
+              validationErrors.push({row: rowNum, field: "licenseNumber", message: `Duplicate license number ${driver.licenseNumber}`});
+            } else {
+              licenseNumbers.add(licenseNum);
+            }
+          }
+          
+          // If no errors for this row, add to valid data
+          const rowErrors = validationErrors.filter(e => e.row === rowNum);
+          if (rowErrors.length === 0) {
+            validData.push(driver);
+          }
+        });
+
+        // Show smart partial import results
+        if (validationErrors.length > 0) {
+          const errorMessages = validationErrors.map(e => `Row ${e.row}: ${e.field} - ${e.message}`);
+          
+          // Use dynamic import for the smart dialog
+          const { showSmartImportDialog } = await import('@/components/common/smart-import-dialog');
+          showSmartImportDialog('drivers', validData.length, validationErrors.length, importedData.length, validData, errorMessages, (data: any[]) => {
+            data.forEach(driver => {
+              createDriverMutation.mutate(driver);
+            });
+          });
+          return;
+        }
+
+        // If all validation passed, import directly
+        validData.forEach(driver => {
           createDriverMutation.mutate(driver);
         });
         toast({
           title: "Import Successful",
-          description: `Imported ${importedData.length} driver records`,
+          description: `Imported ${validData.length} driver records`,
         });
       } catch (error) {
         toast({
