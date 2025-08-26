@@ -11,7 +11,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useToast } from "@/hooks/use-toast";
-import { Users, Plus, Edit, Trash2, Search, Phone, MapPin, Car, Star, Calendar } from "lucide-react";
+import { Users, Plus, Edit, Trash2, Search, Phone, MapPin, Car, Star, Calendar, AlertTriangle, Flag, Download, Upload } from "lucide-react";
+import { ExpiryBadge, getDriverExpiredFlags, getExpiryStatus } from "./expiry-badge";
 
 const driverSchema = z.object({
   name: z.string().min(1, "Driver name is required"),
@@ -39,16 +40,14 @@ export default function DriverManagement() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingDriver, setEditingDriver] = useState<Driver | null>(null);
-  const { toast } = useToast();
-
-  // Mock data - replace with actual API
-  const drivers: Driver[] = [
+  const [complianceFilter, setComplianceFilter] = useState<"all" | "expiring" | "expired" | "compliant">("all");
+  const [drivers, setDrivers] = useState<Driver[]>([
     {
       id: "1",
       name: "Ramesh Kumar",
       phone: "+91 9876543210",
       licenseNumber: "KA051234567890",
-      licenseExpiry: "2026-06-15",
+      licenseExpiry: "2024-12-15", // Expires soon
       experience: 8,
       vehicleAssigned: "KA-01-AB-1234 (Swift)",
       vendorId: "1",
@@ -64,7 +63,7 @@ export default function DriverManagement() {
       name: "Suresh Babu",
       phone: "+91 9123456789",
       licenseNumber: "KA052345678901",
-      licenseExpiry: "2025-12-20",
+      licenseExpiry: "2024-10-20", // Expired
       experience: 12,
       vehicleAssigned: "KA-02-CD-5678 (Innova)",
       vendorId: "2",
@@ -80,7 +79,7 @@ export default function DriverManagement() {
       name: "Prakash Reddy",
       phone: "+91 8765432109",
       licenseNumber: "KA053456789012",
-      licenseExpiry: "2027-03-10",
+      licenseExpiry: "2027-03-10", // Valid
       experience: 5,
       vehicleAssigned: "KA-03-EF-9012 (Sedan)",
       vendorId: "1",
@@ -91,12 +90,54 @@ export default function DriverManagement() {
       monthlyEarnings: 22000,
       joinDate: "2023-08-22"
     }
-  ];
+  ]);
+  const { toast } = useToast();
 
   const vendors = [
     { id: "1", name: "Swift Cabs Services" },
     { id: "2", name: "Premium Taxi Services" }
   ];
+
+  // Filter drivers based on search and compliance
+  const filteredDrivers = drivers.filter(driver => {
+    const matchesSearch = driver.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         driver.phone.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         driver.licenseNumber.toLowerCase().includes(searchQuery.toLowerCase());
+    
+    if (!matchesSearch) return false;
+    
+    if (complianceFilter === "all") return true;
+    
+    const expiredFlags = getDriverExpiredFlags({ licenseExpiryDate: driver.licenseExpiry });
+    const hasExpired = expiredFlags.length > 0;
+    const hasExpiring = getExpiryStatus(driver.licenseExpiry) === "expiring";
+    
+    switch (complianceFilter) {
+      case "expired":
+        return hasExpired;
+      case "expiring":
+        return hasExpiring && !hasExpired;
+      case "compliant":
+        return !hasExpired && !hasExpiring;
+      default:
+        return true;
+    }
+  });
+
+  // Get compliance statistics
+  const getComplianceStats = () => {
+    const expired = drivers.filter(d => getDriverExpiredFlags({ licenseExpiryDate: d.licenseExpiry }).length > 0).length;
+    const expiring = drivers.filter(d => {
+      const hasExpired = getDriverExpiredFlags({ licenseExpiryDate: d.licenseExpiry }).length > 0;
+      const hasExpiring = getExpiryStatus(d.licenseExpiry) === "expiring";
+      return hasExpiring && !hasExpired;
+    }).length;
+    const compliant = drivers.length - expired - expiring;
+    
+    return { expired, expiring, compliant, total: drivers.length };
+  };
+
+  const stats = getComplianceStats();
 
   const form = useForm<DriverFormData>({
     resolver: zodResolver(driverSchema),
@@ -138,7 +179,21 @@ export default function DriverManagement() {
   };
 
   const onSubmit = (data: DriverFormData) => {
-    console.log("Driver data:", data);
+    if (editingDriver) {
+      // Update existing driver
+      setDrivers(drivers.map(d => d.id === editingDriver.id ? { ...editingDriver, ...data } : d));
+    } else {
+      // Add new driver
+      const newDriver: Driver = {
+        ...data,
+        id: Date.now().toString(),
+        totalTrips: 0,
+        monthlyEarnings: 0,
+        joinDate: new Date().toISOString().split('T')[0]
+      };
+      setDrivers([...drivers, newDriver]);
+    }
+    
     toast({
       title: "Success",
       description: `Driver ${editingDriver ? 'updated' : 'added'} successfully`,
@@ -170,205 +225,373 @@ export default function DriverManagement() {
     );
   };
 
+  // CSV import/export functions
+  const handleExportDrivers = () => {
+    const csvData = drivers.map(driver => ({
+      'Name': driver.name,
+      'Phone': driver.phone,
+      'License Number': driver.licenseNumber,
+      'License Expiry': driver.licenseExpiry,
+      'Experience (Years)': driver.experience,
+      'Vehicle Assigned': driver.vehicleAssigned || '',
+      'Vendor ID': driver.vendorId,
+      'Status': driver.status,
+      'Rating': driver.rating,
+      'Address': driver.address,
+      'Total Trips': driver.totalTrips,
+      'Monthly Earnings': driver.monthlyEarnings,
+      'Join Date': driver.joinDate
+    }));
+    
+    const headers = Object.keys(csvData[0]);
+    const csvRows = [headers.join(",")];
+    
+    csvData.forEach(item => {
+      const row = headers.map(header => `"${item[header as keyof typeof item]}"`);
+      csvRows.push(row.join(","));
+    });
+
+    const csvContent = csvRows.join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv" });
+    const url = window.URL.createObjectURL(blob);
+    
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `drivers-export-${new Date().toISOString().split('T')[0]}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+
+    toast({
+      title: "Export Completed",
+      description: `Exported ${drivers.length} driver records to CSV`,
+    });
+  };
+
+  const handleImportDrivers = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const csv = e.target?.result as string;
+        const lines = csv.split("\n");
+        const headers = lines[0].split(",").map(h => h.replace(/"/g, "").trim());
+        
+        const importedData: Driver[] = [];
+        
+        for (let i = 1; i < lines.length; i++) {
+          const line = lines[i].trim();
+          if (!line) continue;
+          
+          const values = line.split(",").map(v => v.replace(/"/g, "").trim());
+          
+          if (values.length >= headers.length) {
+            const driver: Driver = {
+              id: Date.now().toString() + Math.random().toString(36),
+              name: values[0] || "",
+              phone: values[1] || "",
+              licenseNumber: values[2] || "",
+              licenseExpiry: values[3] || "",
+              experience: parseInt(values[4]) || 0,
+              vehicleAssigned: values[5] || "",
+              vendorId: values[6] || "1",
+              status: (values[7] as any) || "available",
+              rating: parseFloat(values[8]) || 5,
+              address: values[9] || "",
+              totalTrips: parseInt(values[10]) || 0,
+              monthlyEarnings: parseInt(values[11]) || 0,
+              joinDate: values[12] || new Date().toISOString().split('T')[0]
+            };
+            importedData.push(driver);
+          }
+        }
+
+        setDrivers([...drivers, ...importedData]);
+        toast({
+          title: "Import Successful",
+          description: `Imported ${importedData.length} driver records`,
+        });
+      } catch (error) {
+        toast({
+          title: "Import Failed",
+          description: "Failed to parse CSV file. Please check the format.",
+          variant: "destructive",
+        });
+      }
+    };
+    
+    reader.readAsText(file);
+    event.target.value = ""; // Reset input
+  };
+
   return (
     <div className="space-y-6">
-      {/* Action Bar */}
+      {/* Header */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-4">
-          <div className="relative">
-            <Search className="h-4 w-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-            <Input
-              type="text"
-              placeholder="Search drivers..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 w-64"
-            />
-          </div>
+        <div>
+          <h2 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+            <Users className="h-6 w-6" />
+            Driver Management
+          </h2>
+          <p className="text-gray-600 mt-1">Manage drivers, licenses, and compliance</p>
         </div>
-
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogTrigger asChild>
-            <Button onClick={handleAddNew} className="bg-blue-600 hover:bg-blue-700">
-              <Plus className="h-4 w-4 mr-2" />
-              Add Driver
+        <div className="flex gap-3">
+          <Button onClick={handleExportDrivers} variant="outline" size="sm">
+            <Download className="h-4 w-4 mr-2" />
+            Export CSV
+          </Button>
+          <label className="inline-flex items-center gap-2">
+            <Button variant="outline" size="sm" asChild>
+              <span className="cursor-pointer">
+                <Upload className="h-4 w-4 mr-2" />
+                Import CSV
+              </span>
             </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>
-                {editingDriver ? 'Edit Driver' : 'Add New Driver'}
-              </DialogTitle>
-            </DialogHeader>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Driver Name</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Enter driver name" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="phone"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Phone Number</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Enter phone number" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="licenseNumber"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>License Number</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Enter license number" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="licenseExpiry"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>License Expiry</FormLabel>
-                        <FormControl>
-                          <Input type="date" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <FormField
-                  control={form.control}
-                  name="address"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Address</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Enter complete address" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="experience"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Experience (Years)</FormLabel>
-                        <FormControl>
-                          <Input 
-                            type="number" 
-                            placeholder="0" 
-                            {...field} 
-                            onChange={e => field.onChange(parseFloat(e.target.value))} 
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="vendorId"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Vendor</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+            <input 
+              type="file" 
+              accept=".csv" 
+              className="hidden"
+              onChange={handleImportDrivers}
+            />
+          </label>
+          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+            <DialogTrigger asChild>
+              <Button onClick={handleAddNew} className="bg-blue-600 hover:bg-blue-700">
+                <Plus className="h-4 w-4 mr-2" />
+                Add Driver
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>
+                  {editingDriver ? 'Edit Driver' : 'Add New Driver'}
+                </DialogTitle>
+              </DialogHeader>
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Driver Name</FormLabel>
                           <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select vendor" />
-                            </SelectTrigger>
+                            <Input placeholder="Enter driver name" {...field} />
                           </FormControl>
-                          <SelectContent>
-                            {vendors.map((vendor) => (
-                              <SelectItem key={vendor.id} value={vendor.id}>
-                                {vendor.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="phone"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Phone Number</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Enter phone number" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="licenseNumber"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>License Number</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Enter license number" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="licenseExpiry"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>License Expiry</FormLabel>
+                          <FormControl>
+                            <Input type="date" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
                   <FormField
                     control={form.control}
-                    name="status"
+                    name="address"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Status</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select status" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value="available">Available</SelectItem>
-                            <SelectItem value="busy">Busy</SelectItem>
-                            <SelectItem value="offline">Offline</SelectItem>
-                            <SelectItem value="suspended">Suspended</SelectItem>
-                          </SelectContent>
-                        </Select>
+                        <FormLabel>Address</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Enter complete address" {...field} />
+                        </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
-                </div>
 
-                <FormField
-                  control={form.control}
-                  name="vehicleAssigned"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Vehicle Assigned (Optional)</FormLabel>
-                      <FormControl>
-                        <Input placeholder="e.g., KA-01-AB-1234 (Swift)" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="experience"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Experience (Years)</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="number" 
+                              placeholder="0" 
+                              {...field} 
+                              onChange={e => field.onChange(parseFloat(e.target.value))} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="vendorId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Vendor</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select vendor" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {vendors.map((vendor) => (
+                                <SelectItem key={vendor.id} value={vendor.id}>
+                                  {vendor.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="status"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Status</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select status" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="available">Available</SelectItem>
+                              <SelectItem value="busy">Busy</SelectItem>
+                              <SelectItem value="offline">Offline</SelectItem>
+                              <SelectItem value="suspended">Suspended</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
 
-                <div className="flex justify-end space-x-2 pt-4">
-                  <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
-                    Cancel
-                  </Button>
-                  <Button type="submit" className="bg-blue-600 hover:bg-blue-700">
-                    {editingDriver ? 'Update Driver' : 'Add Driver'}
-                  </Button>
-                </div>
-              </form>
-            </Form>
-          </DialogContent>
-        </Dialog>
+                  <FormField
+                    control={form.control}
+                    name="vehicleAssigned"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Vehicle Assigned (Optional)</FormLabel>
+                        <FormControl>
+                          <Input placeholder="e.g., KA-01-AB-1234 (Swift)" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <div className="flex justify-end space-x-2 pt-4">
+                    <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
+                      Cancel
+                    </Button>
+                    <Button type="submit" className="bg-blue-600 hover:bg-blue-700">
+                      {editingDriver ? 'Update Driver' : 'Add Driver'}
+                    </Button>
+                  </div>
+                </form>
+              </Form>
+            </DialogContent>
+          </Dialog>
+        </div>
       </div>
+
+      {/* Filters and Search */}
+      <Card>
+        <CardContent className="p-4">
+          <div className="flex items-center justify-between gap-4">
+            <div className="relative">
+              <Search className="h-4 w-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+              <Input
+                type="text"
+                placeholder="Search drivers..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+            <div className="flex gap-2">
+              <Button
+                variant={complianceFilter === "all" ? "default" : "outline"}
+                onClick={() => setComplianceFilter("all")}
+                size="sm"
+              >
+                All ({stats.total})
+              </Button>
+              <Button
+                variant={complianceFilter === "expiring" ? "default" : "outline"}
+                onClick={() => setComplianceFilter("expiring")}
+                size="sm"
+                className="text-amber-700"
+              >
+                Expiring &lt;30d ({stats.expiring})
+              </Button>
+              <Button
+                variant={complianceFilter === "expired" ? "destructive" : "outline"}
+                onClick={() => setComplianceFilter("expired")}
+                size="sm"
+                className={complianceFilter !== "expired" ? "border-red-200 text-red-600 hover:bg-red-50" : ""}
+              >
+                <Flag className="h-4 w-4 mr-1" />
+                Expired ({stats.expired})
+              </Button>
+              <Button
+                variant={complianceFilter === "compliant" ? "default" : "outline"}
+                onClick={() => setComplianceFilter("compliant")}
+                size="sm"
+                className="text-green-700"
+              >
+                Compliant ({stats.compliant})
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Drivers Table */}
       <Card>
@@ -379,88 +602,99 @@ export default function DriverManagement() {
                 <TableHead>Driver Details</TableHead>
                 <TableHead>Contact & License</TableHead>
                 <TableHead>Vehicle Assigned</TableHead>
+                <TableHead>License Status</TableHead>
                 <TableHead>Performance</TableHead>
-                <TableHead>Earnings</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {drivers.map((driver) => (
-                <TableRow key={driver.id}>
-                  <TableCell>
-                    <div>
-                      <div className="font-medium text-gray-900">{driver.name}</div>
-                      <div className="text-sm text-gray-500">{driver.experience} years experience</div>
-                      <div className="flex items-center text-xs text-gray-400 mt-1">
-                        <Calendar className="h-3 w-3 mr-1" />
-                        Since {new Date(driver.joinDate).toLocaleDateString()}
+              {filteredDrivers.map((driver) => {
+                const expiredFlags = getDriverExpiredFlags({ licenseExpiryDate: driver.licenseExpiry });
+                const hasExpiredLicense = expiredFlags.length > 0;
+                
+                return (
+                  <TableRow key={driver.id}>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        {hasExpiredLicense && <div className="w-2 h-2 bg-red-500 rounded-full" />}
+                        <div>
+                          <div className="font-medium text-gray-900">{driver.name}</div>
+                          <div className="text-sm text-gray-500">{driver.experience} years experience</div>
+                          <div className="flex items-center text-xs text-gray-400 mt-1">
+                            <Calendar className="h-3 w-3 mr-1" />
+                            Since {new Date(driver.joinDate).toLocaleDateString()}
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="space-y-1">
-                      <div className="flex items-center text-sm">
-                        <Phone className="h-3 w-3 mr-1" />
-                        {driver.phone}
+                    </TableCell>
+                    <TableCell>
+                      <div className="space-y-1">
+                        <div className="flex items-center text-sm">
+                          <Phone className="h-3 w-3 mr-1" />
+                          {driver.phone}
+                        </div>
+                        <div className="text-xs text-gray-500">
+                          License: {driver.licenseNumber}
+                        </div>
+                        <div className="text-xs text-gray-400">
+                          Expires: {new Date(driver.licenseExpiry).toLocaleDateString()}
+                        </div>
                       </div>
-                      <div className="text-xs text-gray-500">
-                        License: {driver.licenseNumber}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center">
+                        <Car className="h-4 w-4 mr-2 text-gray-400" />
+                        <div>
+                          {driver.vehicleAssigned ? (
+                            <div className="text-sm font-medium">{driver.vehicleAssigned}</div>
+                          ) : (
+                            <div className="text-sm text-gray-400">No vehicle assigned</div>
+                          )}
+                        </div>
                       </div>
-                      <div className="text-xs text-gray-400">
-                        Expires: {new Date(driver.licenseExpiry).toLocaleDateString()}
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center">
-                      <Car className="h-4 w-4 mr-2 text-gray-400" />
-                      <div>
-                        {driver.vehicleAssigned ? (
-                          <div className="text-sm font-medium">{driver.vehicleAssigned}</div>
-                        ) : (
-                          <div className="text-sm text-gray-400">No vehicle assigned</div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="space-y-1">
+                        <ExpiryBadge date={driver.licenseExpiry} label="License" />
+                        {hasExpiredLicense && (
+                          <Badge variant="destructive" className="text-xs">
+                            <AlertTriangle className="h-3 w-3 mr-1" />
+                            Expired
+                          </Badge>
                         )}
                       </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div>
-                      {renderStars(driver.rating)}
-                      <div className="text-xs text-gray-500 mt-1">
-                        {driver.totalTrips} completed trips
+                    </TableCell>
+                    <TableCell>
+                      <div>
+                        {renderStars(driver.rating)}
+                        <div className="text-xs text-gray-500 mt-1">
+                          {driver.totalTrips} completed trips
+                        </div>
                       </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="text-sm">
-                      <div className="text-green-600 font-medium">
-                        ₹{driver.monthlyEarnings.toLocaleString()}
+                    </TableCell>
+                    <TableCell>
+                      <Badge className={getStatusBadgeColor(driver.status)}>
+                        {driver.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center space-x-2">
+                        <Button 
+                          size="sm" 
+                          variant="outline" 
+                          onClick={() => handleEdit(driver)}
+                        >
+                          <Edit className="h-3 w-3" />
+                        </Button>
+                        <Button size="sm" variant="outline">
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
                       </div>
-                      <div className="text-xs text-gray-500">This month</div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge className={getStatusBadgeColor(driver.status)}>
-                      {driver.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center space-x-2">
-                      <Button 
-                        size="sm" 
-                        variant="outline" 
-                        onClick={() => handleEdit(driver)}
-                      >
-                        <Edit className="h-3 w-3" />
-                      </Button>
-                      <Button size="sm" variant="outline">
-                        <Trash2 className="h-3 w-3" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </CardContent>
