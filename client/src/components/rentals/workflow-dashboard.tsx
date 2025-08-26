@@ -12,7 +12,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Car, Clock, CheckCircle, AlertCircle, User, MapPin, Phone, Star, Edit, Eye, RotateCcw, Receipt, Copy, MessageSquare, Trash2, Search, Upload, Download, FileSpreadsheet } from "lucide-react";
+import { Car, Clock, CheckCircle, AlertCircle, User, MapPin, Phone, Star, Edit, Eye, RotateCcw, Receipt, Copy, MessageSquare, Trash2, Search, Upload, Download, FileSpreadsheet, Zap } from "lucide-react";
 import { CarRental } from "@shared/schema";
 import VendorAssignmentForm from "./vendor-assignment-form";
 import DriverAssignmentForm from "./driver-assignment-form";
@@ -21,6 +21,8 @@ import FeedbackForm from "./feedback-form";
 import ComprehensiveEditForm from "./comprehensive-edit-form";
 import WorkflowProgressView from "./workflow-progress-view";
 import BillPreview from "./bill-preview";
+import SLAMonitoringDashboard from "./sla-monitoring-dashboard";
+import WorkflowAutomation from "./workflow-automation";
 import { generateCustomerMessage, generateDriverMessage, copyMessageToClipboard } from "./message-templates";
 
 interface WorkflowDashboardProps {
@@ -687,7 +689,7 @@ export default function WorkflowDashboard({ onCreateBooking }: WorkflowDashboard
     let filtered = allBookings;
     
     // Filter by tab
-    if (activeTab === "sla-breached") {
+    if (activeTab === "sla-monitoring") {
       filtered = slaBreached;
     } else if (activeTab === "pending") {
       filtered = allBookings.filter(booking => ["pending", "vendor_assigned", "assigned", "driver_assigned"].includes(booking.status));
@@ -886,20 +888,33 @@ export default function WorkflowDashboard({ onCreateBooking }: WorkflowDashboard
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-7">
+        <TabsList className="grid w-full grid-cols-8">
           <TabsTrigger value="all">All ({allBookings.length})</TabsTrigger>
           <TabsTrigger value="pending">Pending Action ({counts.pending + counts.vendor_assigned + counts.driver_assigned})</TabsTrigger>
           <TabsTrigger value="in_progress">Active Trip ({counts.in_progress})</TabsTrigger>
           <TabsTrigger value="completed">Completed ({counts.completed + counts.feedback_pending})</TabsTrigger>
           <TabsTrigger value="billing_pending">Ready to Bill ({counts.billing_pending})</TabsTrigger>
           <TabsTrigger value="closed">Billed & Closed ({counts.closed})</TabsTrigger>
-          <TabsTrigger value="sla-breached" className="text-red-600">
+          <TabsTrigger value="sla-monitoring" className="text-red-600">
             <AlertCircle className="w-4 h-4 mr-1" />
-            SLA ({counts.sla_breached})
+            SLA Monitor ({counts.sla_breached})
+          </TabsTrigger>
+          <TabsTrigger value="automation" className="text-blue-600">
+            <Zap className="w-4 h-4 mr-1" />
+            Automation
           </TabsTrigger>
         </TabsList>
 
         <TabsContent value={activeTab} className="space-y-4">
+          {/* SLA Monitoring Dashboard */}
+          {activeTab === "sla-monitoring" && (
+            <SLAMonitoringDashboard />
+          )}
+          
+          {/* Workflow Automation */}
+          {activeTab === "automation" && (
+            <WorkflowAutomation />
+          )}
           {/* Action Steps Guide */}
           {activeTab === "pending" && filteredBookings.length > 0 && (
             <Card className="bg-blue-50 border-blue-200">

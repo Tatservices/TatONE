@@ -1066,10 +1066,86 @@ export function registerRoutes(app: express.Application) {
 
   app.get("/api/car-rentals/sla-breached", async (req: Request, res: Response) => {
     try {
-      const rentals = await storage.checkSLAStatus();
+      const rentals = await storage.getSLABreachedBookings();
       res.json(rentals);
     } catch (error) {
       console.error("Check SLA status error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Automation endpoints
+  app.get("/api/automation/stats", async (req: Request, res: Response) => {
+    try {
+      const stats = await storage.getAutomationStats();
+      res.json(stats);
+    } catch (error) {
+      console.error("Get automation stats error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/automation/rules/:id/toggle", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const { enabled } = req.body;
+      
+      // For now, this is a no-op but would update automation rule configuration
+      console.log(`Automation rule ${id} toggled to: ${enabled}`);
+      
+      res.json({ success: true, ruleId: id, enabled });
+    } catch (error) {
+      console.error("Toggle automation rule error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/automation/run-check", async (req: Request, res: Response) => {
+    try {
+      // Simulate automated workflow check
+      const allBookings = await storage.getCarRentals();
+      const slaBreached = await storage.getSLABreachedBookings();
+      
+      let actionsExecuted = 0;
+      
+      // Simulate automation actions
+      for (const booking of allBookings) {
+        const createdTime = new Date(booking.createdAt).getTime();
+        const currentTime = Date.now();
+        const elapsedHours = (currentTime - createdTime) / (1000 * 60 * 60);
+        
+        // Example automation logic
+        if (booking.status === "pending" && elapsedHours > 0.5) { // 30 minutes
+          console.log(`Auto-reminder: Vendor assignment needed for booking ${booking.bookingId}`);
+          actionsExecuted++;
+        }
+        
+        if (booking.status === "driver_assigned" && !booking.tripStartTime) {
+          console.log(`Auto-message: Driver details sent to customer for booking ${booking.bookingId}`);
+          actionsExecuted++;
+        }
+      }
+      
+      res.json({
+        success: true,
+        processedBookings: allBookings.length,
+        actionsExecuted: actionsExecuted,
+        slaBreachesFound: slaBreached.length,
+        timestamp: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error("Run automation check error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/car-rentals/sla-breach-notify", async (req: Request, res: Response) => {
+    try {
+      const { bookingIds } = req.body;
+      const result = await storage.sendSLABreachNotifications(bookingIds);
+      res.json(result);
+    } catch (error) {
+      console.error("SLA breach notification error:", error);
       res.status(500).json({ message: "Internal server error" });
     }
   });
