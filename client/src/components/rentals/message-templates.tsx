@@ -1,58 +1,76 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { copyToClipboard } from "@/lib/utils";
+import { CarRental } from "@shared/schema";
 
-export default function MessageTemplates() {
-  const { toast } = useToast();
+// Utility function to copy to clipboard
+const copyToClipboard = async (text: string): Promise<void> => {
+  if (navigator.clipboard && window.isSecureContext) {
+    await navigator.clipboard.writeText(text);
+  } else {
+    const textArea = document.createElement('textarea');
+    textArea.value = text;
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+    document.execCommand('copy');
+    document.body.removeChild(textArea);
+  }
+};
 
-  const customerMessageTemplate = `Greeting from TAT Services
+// Generate customer message with actual booking data
+export const generateCustomerMessage = (booking: CarRental): string => {
+  return `Greeting from TAT Services
 Please note your Booking details
-Dear [Customer Name]
-Booking Id: [Booking ID]
-Booking Type: [Type]
-Date & Time: [DateTime]
-Cab Type: [Vehicle Type]
-Pickup Location: [Pickup]
-Drop Location: [Drop]
-Vehicle Reg No: [Reg Number]
-Driver Name: [Driver Name]
-Mob No: [Driver Mobile]
+Dear ${booking.customerName}
+Booking Id: ${booking.bookingId}
+Booking Type: ${booking.bookingType}
+Date & Time: ${booking.dateTime}
+Cab Type: ${booking.vehicleType}
+Pickup Location: ${booking.pickupLocation}
+Drop Location: ${booking.dropLocation}${booking.vehicleRegNo ? `\nVehicle Reg No: ${booking.vehicleRegNo}` : ''}${booking.driverName ? `\nDriver Name: ${booking.driverName}` : ''}${booking.driverMobile ? `\nMob No: ${booking.driverMobile}` : ''}
 
 Please feel free to reach us on 9886852952 for further assistance or issues`;
+};
 
-  const driverMessageTemplate = `Greeting from TAT Services
+// Generate driver message with actual booking data
+export const generateDriverMessage = (booking: CarRental): string => {
+  return `Greeting from TAT Services
 Please note your Trip Booking details
-Company Name: [Company]
-Customer Name: [Customer]
-Customer Phone: [Phone]
-Booking Id: [Booking ID]
-Booking Type: [Type]
-Date & Time: [DateTime]
-Cab Type: [Vehicle Type]
-Pickup Location: [Pickup]
-Drop Location: [Drop]
+Company Name: ${booking.companyName}
+Customer Name: ${booking.customerName}
+Customer Phone: ${booking.customerPhone}
+Booking Id: ${booking.bookingId}
+Booking Type: ${booking.bookingType}
+Date & Time: ${booking.dateTime}
+Cab Type: ${booking.vehicleType}
+Pickup Location: ${booking.pickupLocation}
+Drop Location: ${booking.dropLocation}
 
 Call for any support or information on 9886852952`;
+};
 
-  const handleCopyTemplate = (template: string, type: string) => {
-    copyToClipboard(template).then(() => {
-      toast({
-        title: "Success",
-        description: `${type} template copied to clipboard`,
-      });
-    }).catch(() => {
-      toast({
-        title: "Error",
-        description: "Failed to copy template",
-        variant: "destructive",
-      });
+// Copy message to clipboard with toast notification
+export const copyMessageToClipboard = async (message: string, type: string, toast: any): Promise<void> => {
+  try {
+    await copyToClipboard(message);
+    toast({
+      title: "Success",
+      description: `${type} message copied to clipboard`,
     });
-  };
+  } catch (error) {
+    toast({
+      title: "Error",
+      description: "Failed to copy message",
+      variant: "destructive",
+    });
+  }
+};
 
+export default function MessageTemplates() {
   return (
     <div className="text-center py-8">
-      <p className="text-gray-500">Use the Generate Message buttons in the booking form to copy messages with actual data.</p>
+      <p className="text-gray-500">Use the Copy Message buttons in the workflow dashboard to copy messages with actual booking data.</p>
     </div>
   );
 }

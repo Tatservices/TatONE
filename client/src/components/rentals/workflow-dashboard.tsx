@@ -8,12 +8,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Car, Clock, CheckCircle, AlertCircle, User, MapPin, Phone, Star, Edit, Eye, RotateCcw, Receipt } from "lucide-react";
+import { Car, Clock, CheckCircle, AlertCircle, User, MapPin, Phone, Star, Edit, Eye, RotateCcw, Receipt, Copy, MessageSquare } from "lucide-react";
 import { CarRental } from "@shared/schema";
 import VendorAssignmentForm from "./vendor-assignment-form";
 import DriverAssignmentForm from "./driver-assignment-form";
 import TripCompletionForm from "./trip-completion-form";
 import FeedbackForm from "./feedback-form";
+import { generateCustomerMessage, generateDriverMessage, copyMessageToClipboard } from "./message-templates";
 
 interface WorkflowDashboardProps {
   onCreateBooking?: () => void;
@@ -146,6 +147,28 @@ function BookingTableRow({ booking, onUpdate }: { booking: CarRental; onUpdate: 
       </Button>,
       <Button key="edit" size="sm" variant="outline">
         <Edit className="w-3 h-3 mr-1" />Edit
+      </Button>,
+      <Button 
+        key="copy-customer" 
+        size="sm" 
+        variant="outline"
+        onClick={() => {
+          const message = generateCustomerMessage(booking);
+          copyMessageToClipboard(message, "Customer", toast);
+        }}
+      >
+        <MessageSquare className="w-3 h-3 mr-1" />Customer Msg
+      </Button>,
+      <Button 
+        key="copy-driver" 
+        size="sm" 
+        variant="outline"
+        onClick={() => {
+          const message = generateDriverMessage(booking);
+          copyMessageToClipboard(message, "Driver", toast);
+        }}
+      >
+        <Copy className="w-3 h-3 mr-1" />Driver Msg
       </Button>
     );
 
@@ -421,7 +444,7 @@ export default function WorkflowDashboard({ onCreateBooking }: WorkflowDashboard
                     <TableHead className="font-semibold">Route</TableHead>
                     <TableHead className="font-semibold">Driver & Vehicle</TableHead>
                     <TableHead className="font-semibold">Status & Priority</TableHead>
-                    <TableHead className="font-semibold text-center">Actions</TableHead>
+                    <TableHead className="font-semibold text-center">Actions & Messages</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>

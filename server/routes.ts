@@ -926,7 +926,6 @@ export function registerRoutes(app: express.Application) {
         .update(carRentals)
         .set({
           status: "closed",
-          completedAt: new Date(),
           updatedAt: new Date(),
         })
         .where(eq(carRentals.id, id))
