@@ -12,6 +12,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useToast } from "@/hooks/use-toast";
 import { Car, Plus, Edit, Trash2, Search, Fuel, Calendar, AlertTriangle, Download, Upload, Flag } from "lucide-react";
+import { VEHICLE_TYPES } from "@/types";
 
 const vehicleSchema = z.object({
   registrationNumber: z.string().min(1, "Registration number is required"),
@@ -81,13 +82,13 @@ export default function VehicleManagement() {
     },
   });
 
-  // Mock data - replace with actual API
-  const vehicles: Vehicle[] = [
+  // Dynamic vehicle state
+  const [vehicles, setVehicles] = useState<Vehicle[]>([
     {
       id: "1",
       registrationNumber: "KA-01-AB-1234",
       ownerName: "Ramesh Transport Services",
-      vehicleClass: "Transport",
+      vehicleClass: "Sedan",
       fuelType: "Diesel",
       make: "Maruti",
       model: "Swift",
@@ -107,7 +108,7 @@ export default function VehicleManagement() {
       id: "2",
       registrationNumber: "KA-02-CD-5678",
       ownerName: "Suresh Cab Services",
-      vehicleClass: "Transport",
+      vehicleClass: "SUV",
       fuelType: "Diesel",
       make: "Toyota",
       model: "Innova",
@@ -123,7 +124,7 @@ export default function VehicleManagement() {
       monthlyRevenue: 35000,
       addedDate: "2023-01-10"
     },
-  ];
+  ]);
 
   // Mock vendor data
   const vendors = [
@@ -180,12 +181,36 @@ export default function VehicleManagement() {
   };
 
   const onSubmit = (data: VehicleFormData) => {
-    console.log("Vehicle data:", data);
-    toast({
-      title: "Success",
-      description: `Vehicle ${editingVehicle ? 'updated' : 'added'} successfully`,
-    });
+    if (editingVehicle) {
+      // Update existing vehicle
+      setVehicles(vehicles.map(vehicle => 
+        vehicle.id === editingVehicle.id 
+          ? { ...vehicle, ...data }
+          : vehicle
+      ));
+      toast({
+        title: "Success",
+        description: "Vehicle updated successfully",
+      });
+    } else {
+      // Add new vehicle
+      const newVehicle: Vehicle = {
+        ...data,
+        id: Date.now().toString(),
+        totalKms: 0,
+        monthlyRevenue: 0,
+        addedDate: new Date().toISOString().split('T')[0]
+      };
+      setVehicles([...vehicles, newVehicle]);
+      toast({
+        title: "Success",
+        description: "Vehicle added successfully",
+      });
+    }
+    
+    form.reset();
     setIsDialogOpen(false);
+    setEditingVehicle(null);
   };
 
   const getStatusBadgeColor = (status: string) => {
@@ -337,8 +362,11 @@ export default function VehicleManagement() {
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="Transport">Transport</SelectItem>
-                              <SelectItem value="Diesel">Diesel</SelectItem>
+                              {VEHICLE_TYPES.map((type) => (
+                                <SelectItem key={type} value={type}>
+                                  {type}
+                                </SelectItem>
+                              ))}
                             </SelectContent>
                           </Select>
                           <FormMessage />
