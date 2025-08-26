@@ -17,6 +17,7 @@ import DriverAssignmentForm from "./driver-assignment-form";
 import TripCompletionForm from "./trip-completion-form";
 import FeedbackForm from "./feedback-form";
 import ComprehensiveEditForm from "./comprehensive-edit-form";
+import WorkflowProgressView from "./workflow-progress-view";
 import { generateCustomerMessage, generateDriverMessage, copyMessageToClipboard } from "./message-templates";
 
 interface WorkflowDashboardProps {
@@ -144,7 +145,7 @@ function BookingTableRow({ booking, onUpdate }: { booking: CarRental; onUpdate: 
   const getActionButtons = () => {
     const buttons = [];
     
-    // Always available view button  
+    // Always available view button with workflow progress
     buttons.push(
       <TooltipProvider key="view-tooltip">
         <Tooltip>
@@ -155,28 +156,19 @@ function BookingTableRow({ booking, onUpdate }: { booking: CarRental; onUpdate: 
                   <Eye className="w-4 h-4" />
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-2xl">
+              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                  <DialogTitle>Booking Details - {booking.bookingId}</DialogTitle>
+                  <DialogTitle>Workflow Progress - {booking.bookingId}</DialogTitle>
+                  <DialogDescription>Complete booking workflow with status indicators</DialogDescription>
                 </DialogHeader>
-                <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4 text-sm">
-                    <div><strong>Customer:</strong> {booking.customerName}</div>
-                    <div><strong>Company:</strong> {booking.companyName}</div>
-                    <div><strong>Phone:</strong> {booking.customerPhone}</div>
-                    <div><strong>Email:</strong> {booking.customerEmail || 'N/A'}</div>
-                    <div><strong>Date & Time:</strong> {booking.dateTime}</div>
-                    <div><strong>Vehicle Type:</strong> {booking.vehicleType}</div>
-                    <div className="col-span-2"><strong>Route:</strong> {booking.pickupLocation} → {booking.dropLocation}</div>
-                    {booking.driverName && <div className="col-span-2"><strong>Driver:</strong> {booking.driverName} ({booking.driverMobile})</div>}
-                    {booking.vehicleRegNo && <div><strong>Vehicle:</strong> {booking.vehicleRegNo}</div>}
-                    {booking.specialRequirements && <div className="col-span-2"><strong>Special Requirements:</strong> {booking.specialRequirements}</div>}
-                  </div>
+                <div className="space-y-6">
+                  {/* Workflow Progress Steps */}
+                  <WorkflowProgressView booking={booking} />
                 </div>
               </DialogContent>
             </Dialog>
           </TooltipTrigger>
-          <TooltipContent><p>View Details</p></TooltipContent>
+          <TooltipContent><p>View Workflow Progress</p></TooltipContent>
         </Tooltip>
       </TooltipProvider>
     );
