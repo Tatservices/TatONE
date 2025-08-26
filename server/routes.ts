@@ -2443,8 +2443,16 @@ Format as bullet points, each 1-2 lines. Focus on actionable improvements.`;
       // Don't return password
       const { password, ...userWithoutPassword } = user;
       res.json(userWithoutPassword);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Create user error:", error);
+      
+      // Handle duplicate username error
+      if (error?.code === '23505' && error?.constraint === 'users_username_unique') {
+        return res.status(409).json({ 
+          message: `Username '${req.body.username}' already exists. Please choose a different username.` 
+        });
+      }
+      
       res.status(500).json({ message: "Internal server error" });
     }
   });
