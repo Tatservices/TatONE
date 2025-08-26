@@ -26,7 +26,7 @@ export function SimpleAuthProvider({ children }: { children: React.ReactNode }) 
   useEffect(() => {
     const checkAuth = async () => {
       try {
-        const token = localStorage.getItem('auth-token');
+        const token = localStorage.getItem('tat_access_token');
         if (!token) {
           setIsLoading(false);
           return;
@@ -43,11 +43,11 @@ export function SimpleAuthProvider({ children }: { children: React.ReactNode }) 
           setUser(userData.user || userData);
         } else {
           // Clear invalid token
-          localStorage.removeItem('auth-token');
+          localStorage.removeItem('tat_access_token');
         }
       } catch (error) {
         console.log('No existing session found');
-        localStorage.removeItem('auth-token');
+        localStorage.removeItem('tat_access_token');
       } finally {
         setIsLoading(false);
       }
@@ -76,7 +76,7 @@ export function SimpleAuthProvider({ children }: { children: React.ReactNode }) 
       
       // Store token in localStorage for persistence
       if (data.token) {
-        localStorage.setItem('auth-token', data.token);
+        localStorage.setItem('tat_access_token', data.token);
       }
       setUser(data.user);
     } catch (error) {
@@ -88,7 +88,7 @@ export function SimpleAuthProvider({ children }: { children: React.ReactNode }) 
 
   const logout = async () => {
     try {
-      const token = localStorage.getItem('auth-token');
+      const token = localStorage.getItem('tat_access_token');
       if (token) {
         await fetch('/api/auth/logout', {
           method: 'POST',
@@ -99,11 +99,11 @@ export function SimpleAuthProvider({ children }: { children: React.ReactNode }) 
           body: JSON.stringify({ token }),
         });
       }
-      localStorage.removeItem('auth-token');
+      localStorage.removeItem('tat_access_token');
       setUser(null);
     } catch (error) {
       console.error('Logout error:', error);
-      localStorage.removeItem('auth-token');
+      localStorage.removeItem('tat_access_token');
       setUser(null); // Clear user even if logout request fails
     }
   };

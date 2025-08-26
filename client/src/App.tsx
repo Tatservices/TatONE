@@ -131,6 +131,11 @@ function Router() {
             <CarRentalsManagement />
           </ProtectedRoute>
         </Route>
+        <Route path="/vendor-management">
+          <ProtectedRoute>
+            <CarRentalsManagement />
+          </ProtectedRoute>
+        </Route>
         <Route path="/six-sigma">
           <ProtectedRoute>
             <SixSigmaFlow />
