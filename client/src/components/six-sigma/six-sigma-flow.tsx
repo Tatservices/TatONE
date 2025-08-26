@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 import { ArrowRight, UserCheck, Timer, Mail, FileText, Target, TrendingUp, AlertTriangle, CheckCircle, BarChart3, Brain } from "lucide-react";
 import AIAssistPanel from "./ai-assist-panel";
 
@@ -225,6 +227,40 @@ function KPIDashboard({ metrics }: { metrics: KPIMetrics }) {
 
 export default function SixSigmaFlow() {
   const [selectedStage, setSelectedStage] = useState<string | null>(null);
+  const { toast } = useToast();
+
+  // Report generation mutation
+  const generateReportMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/ai/report", {
+        report: "six-sigma-dmaic",
+        metrics: true
+      });
+      return response.blob();
+    },
+    onSuccess: (blob) => {
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `six-sigma-report-${new Date().toISOString().split('T')[0]}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      
+      toast({
+        title: "Success",
+        description: "Six Sigma report downloaded successfully",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error", 
+        description: "Failed to generate report",
+        variant: "destructive",
+      });
+    },
+  });
 
   // Fetch Six Sigma metrics
   const { data: metrics, isLoading } = useQuery<KPIMetrics>({
@@ -294,9 +330,14 @@ export default function SixSigmaFlow() {
               DMAIC methodology mapped to car rental operations with real-time KPIs and AI insights
             </p>
           </div>
-          <Button variant="outline" className="gap-2">
+          <Button 
+            variant="outline" 
+            className="gap-2"
+            onClick={() => generateReportMutation.mutate()}
+            disabled={generateReportMutation.isPending}
+          >
             <FileText size={16} />
-            Generate Report
+            {generateReportMutation.isPending ? "Generating..." : "Generate Report"}
           </Button>
         </div>
 
