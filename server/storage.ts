@@ -186,11 +186,25 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateUserProfile(id: string, profile: Partial<InsertUser>): Promise<User> {
+    console.log(`Updating profile for user ${id}:`, profile);
+    const startTime = Date.now();
+    
     const [user] = await db
       .update(users)
-      .set({ ...profile, updatedAt: sql`now()` })
+      .set({ 
+        name: profile.name,
+        email: profile.email,
+        phone: profile.phone,
+        company: profile.company,
+        department: profile.department,
+        jobTitle: profile.jobTitle,
+        updatedAt: sql`now()` 
+      })
       .where(eq(users.id, id))
       .returning();
+      
+    const queryTime = Date.now() - startTime;
+    console.log(`Profile update query completed in ${queryTime}ms`);
     return user;
   }
 

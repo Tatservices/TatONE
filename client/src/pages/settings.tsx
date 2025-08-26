@@ -58,20 +58,32 @@ export default function SettingsPage() {
 
   const handleSaveProfile = async () => {
     setIsSaving(true);
+    const startTime = Date.now();
+    
     try {
-      // Make actual API call to save profile data
+      console.log("Starting profile save...", profile);
+      
+      // Make actual API call to save profile data with timeout
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
+      
       const response = await fetch("/api/profile", {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${localStorage.getItem('auth-token')}`
         },
-        body: JSON.stringify(profile)
+        body: JSON.stringify(profile),
+        signal: controller.signal
       });
+      
+      clearTimeout(timeoutId);
+      const responseTime = Date.now() - startTime;
+      console.log(`Profile API response time: ${responseTime}ms`);
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || "Failed to update profile");
+        throw new Error(errorData.error || `Server error: ${response.status}`);
       }
 
       const result = await response.json();
@@ -79,18 +91,29 @@ export default function SettingsPage() {
 
       toast({
         title: "Profile Updated ✓",
-        description: "Your profile information has been saved successfully.",
-        duration: 3000,
+        description: `Profile saved in ${responseTime}ms`,
+        duration: 2000,
       });
       
     } catch (error) {
-      console.error("Profile save error:", error);
-      toast({
-        title: "Error",
-        description: `Failed to update profile: ${error.message}`,
-        variant: "destructive",
-        duration: 5000,
-      });
+      const errorTime = Date.now() - startTime;
+      console.error(`Profile save error after ${errorTime}ms:`, error);
+      
+      if (error.name === 'AbortError') {
+        toast({
+          title: "Timeout Error",
+          description: "Profile save took too long. Please try again.",
+          variant: "destructive",
+          duration: 5000,
+        });
+      } else {
+        toast({
+          title: "Save Error",
+          description: error.message || "Failed to update profile",
+          variant: "destructive",
+          duration: 5000,
+        });
+      }
     } finally {
       setIsSaving(false);
     }
