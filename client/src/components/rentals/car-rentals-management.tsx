@@ -13,12 +13,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Car, Users, Building2, Calculator, Plus, Search, Edit, Trash2, Phone, MapPin, Star, Calendar } from "lucide-react";
+import { Car, Users, Building2, Calculator, Plus, Search, Edit, Trash2, Phone, MapPin, Star, Calendar, Brain } from "lucide-react";
 import WorkflowDashboard from "./workflow-dashboard";
 import BookingForm from "./booking-form";
 import RentalList from "./rental-list";
 import RateManagement from "./rate-management";
 import TatgoStyleRateCard from "./tatgo-style-rate-card";
+import SixSigmaFlow from "../six-sigma/six-sigma-flow";
 import { CarRental } from "@shared/schema";
 
 interface CarRentalsManagementProps {
@@ -153,7 +154,7 @@ export default function CarRentalsManagement({ activeTab = "bookings" }: CarRent
         <CardContent className="p-0">
           <Tabs value={currentTab} onValueChange={setCurrentTab} className="w-full">
             <div className="border-b border-gray-200 bg-gray-50">
-              <TabsList className="grid w-full grid-cols-4 bg-transparent h-auto p-0">
+              <TabsList className="grid w-full grid-cols-5 bg-transparent h-auto p-0">
                 <TabsTrigger 
                   value="bookings" 
                   className="data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-600 rounded-none py-4 px-6 border-b-2 border-transparent"
@@ -181,6 +182,13 @@ export default function CarRentalsManagement({ activeTab = "bookings" }: CarRent
                 >
                   <Calculator className="h-4 w-4 mr-2" />
                   Rate Management
+                </TabsTrigger>
+                <TabsTrigger 
+                  value="six-sigma" 
+                  className="data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-600 rounded-none py-4 px-6 border-b-2 border-transparent"
+                >
+                  <Brain className="h-4 w-4 mr-2" />
+                  Six Sigma
                 </TabsTrigger>
               </TabsList>
             </div>
@@ -256,6 +264,10 @@ export default function CarRentalsManagement({ activeTab = "bookings" }: CarRent
                 </div>
                 <RateManagement />
               </div>
+            </TabsContent>
+
+            <TabsContent value="six-sigma" className="m-0 p-0">
+              <SixSigmaFlow />
             </TabsContent>
           </Tabs>
         </CardContent>
