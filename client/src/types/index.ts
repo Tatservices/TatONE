@@ -109,15 +109,12 @@ export const BILLING_TYPES = [
 ] as const;
 
 export const VEHICLE_TYPES = [
-  "Hatchback",
-  "Sedan", 
+  "Sedan",
+  "Hatchback", 
   "SUV",
-  "Crysta",
-  "Innova",
-  "Premium Cars",
-  "Tempo Traveller",
-  "Bus (20-28 Seater)",
-  "Bus (32+ Seater)"
+  "MPV",
+  "TT",
+  "BUS"
 ] as const;
 
 export const AC_OPTIONS = [
