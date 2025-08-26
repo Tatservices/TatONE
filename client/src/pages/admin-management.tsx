@@ -14,7 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Plus, Upload, Download, Edit, Trash2, Key, Users, Shield, FileSpreadsheet, Settings, Building, Phone, Mail, MapPin, DollarSign, Clock, ArrowLeft, Camera } from "lucide-react";
+import { Plus, Upload, Download, Edit, Trash2, Key, Users, Shield, FileSpreadsheet, Settings, Building, Phone, Mail, MapPin, DollarSign, Clock, ArrowLeft, Camera, RotateCcw } from "lucide-react";
 import ScreenshotGenerator from "@/components/admin/screenshot-generator";
 import { Link } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
@@ -218,7 +218,7 @@ export default function AdminManagement() {
   });
 
   const deleteUserMutation = useMutation({
-    mutationFn: (id: string) => apiRequest(`/api/admin/users/${id}`, "DELETE"),
+    mutationFn: (id: string) => apiRequest(`/api/admin/users/${id}/deactivate`, "PATCH"),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
       toast({
@@ -288,6 +288,36 @@ export default function AdminManagement() {
 
   const onSettingsSubmit = (data: SystemSettingsData) => {
     updateSettingsMutation.mutate(data);
+  };
+
+  // Password reset mutation for admins
+  const resetPasswordMutation = useMutation({
+    mutationFn: async ({ id, newPassword }: { id: string; newPassword: string }) => {
+      // Use admin override - bypass current password check
+      return await apiRequest(`/api/admin/users/${id}/admin-reset-password`, "PATCH", { newPassword });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Password reset successfully. User has been notified of the new password.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to reset password",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const resetPasswordToDefault = (user: User) => {
+    const defaultPassword = "TATAdmin@2025!";
+    const confirmMessage = `Reset ${user.username}'s password to default "TATAdmin@2025!"?\n\nThis will immediately change their password and they will need to use this password to login.`;
+    
+    if (window.confirm(confirmMessage)) {
+      resetPasswordMutation.mutate({ id: user.id, newPassword: defaultPassword });
+    }
   };
 
   const openEditDialog = (user: User) => {
@@ -448,6 +478,15 @@ export default function AdminManagement() {
                           </Button>
                           <Button size="sm" variant="outline" onClick={() => openPasswordDialog(user)} data-testid={`button-password-${user.username}`}>
                             <Key className="h-4 w-4" />
+                          </Button>
+                          <Button 
+                            size="sm" 
+                            variant="secondary"
+                            onClick={() => resetPasswordToDefault(user)}
+                            data-testid={`button-reset-${user.username}`}
+                            title="Reset to default password"
+                          >
+                            <RotateCcw className="h-4 w-4" />
                           </Button>
                           <Button 
                             size="sm" 

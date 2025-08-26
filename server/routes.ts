@@ -2505,6 +2505,29 @@ Format as bullet points, each 1-2 lines. Focus on actionable improvements.`;
     }
   });
 
+  // Admin password reset endpoint - no current password required
+  app.patch("/api/admin/users/:id/admin-reset-password", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const { newPassword } = req.body;
+      
+      // Get user
+      const user = await storage.getUser(id);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      // Hash new password
+      const hashedPassword = await bcrypt.hash(newPassword, 12);
+      await storage.updateUser(id, { password: hashedPassword });
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Admin password reset error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   app.patch("/api/admin/users/:id/deactivate", async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
