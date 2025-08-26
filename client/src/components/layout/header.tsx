@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Download, Upload, Wifi, User, LogOut, Settings, Shield } from "lucide-react";
+import { Download, Upload, Wifi, User, LogOut, Settings, Shield, RefreshCw } from "lucide-react";
 import { useSimpleAuth } from "@/components/auth/SimpleAuthProvider";
 import GlobalSearch from "@/components/common/global-search";
 import logoImage from "@assets/jpg-01_1754366846628.jpg";
@@ -126,9 +126,16 @@ export default function Header() {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem disabled>
+                  <DropdownMenuItem onClick={() => window.location.href = '/settings'}>
                     <Settings className="mr-2 h-4 w-4" />
                     <span>Settings</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => {
+                    // Clear all caches and refresh
+                    window.location.reload();
+                  }}>
+                    <RefreshCw className="mr-2 h-4 w-4" />
+                    <span>Refresh Cache</span>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
