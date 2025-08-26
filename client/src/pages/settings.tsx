@@ -75,10 +75,10 @@ export default function SettingsPage() {
         description: "Your profile information has been saved successfully.",
       });
 
-      // Close any open dialogs/modals by triggering navigation or state reset
-      // This effectively closes the settings window
+      // Navigate back to dashboard without forcing full page reload
       setTimeout(() => {
-        window.location.href = "/dashboard";
+        window.history.pushState({}, '', '/dashboard');
+        window.dispatchEvent(new PopStateEvent('popstate'));
       }, 1500);
       
     } catch (error) {

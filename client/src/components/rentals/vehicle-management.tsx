@@ -91,24 +91,15 @@ export default function VehicleManagement() {
     },
   });
 
-  // Fetch vehicles from API using unified client
+  // Fetch vehicles from API
   const { data: vehicles = [], isLoading } = useQuery<VehicleType[]>({
     queryKey: ["/api/vehicles"],
-    queryFn: async () => {
-      const response = await apiFetch("/api/vehicles");
-      return response.json();
-    },
   });
 
-  // Create vehicle mutation using unified client
+  // Create vehicle mutation
   const createVehicleMutation = useMutation({
     mutationFn: async (data: VehicleFormData) => {
-      const response = await apiFetch("/api/vehicles", {
-        method: "POST",
-        body: JSON.stringify(data),
-        headers: { "Content-Type": "application/json" },
-      });
-      return response.json();
+      return await apiRequest("/api/vehicles", "POST", data);
     },
     onSuccess: () => {
       toast({
@@ -118,7 +109,24 @@ export default function VehicleManagement() {
       queryClient.invalidateQueries({ queryKey: ["/api/vehicles"] });
       setIsDialogOpen(false);
       setEditingVehicle(null);
-      form.reset();
+      form.reset({
+        registrationNumber: "",
+        ownerName: "",
+        ownerContactNumber: "",
+        vehicleClass: "",
+        fuelType: "",
+        make: "",
+        model: "",
+        dateOfInduction: "",
+        rcExpiryDate: "",
+        fitnessExpiryDate: "",
+        permitExpiryDate: "",
+        insuranceExpiryDate: "",
+        pucExpiryDate: "",
+        roadTaxExpiryDate: "",
+        vendorId: "",
+        status: "available",
+      });
     },
     onError: (error) => {
       toast({
@@ -130,15 +138,10 @@ export default function VehicleManagement() {
     },
   });
 
-  // Update vehicle mutation using unified client
+  // Update vehicle mutation
   const updateVehicleMutation = useMutation({
     mutationFn: async ({ id, vehicle }: { id: string; vehicle: VehicleFormData }) => {
-      const response = await apiFetch(`/api/vehicles/${id}`, {
-        method: "PUT",
-        body: JSON.stringify(vehicle),
-        headers: { "Content-Type": "application/json" },
-      });
-      return response.json();
+      return await apiRequest(`/api/vehicles/${id}`, "PUT", vehicle);
     },
     onSuccess: () => {
       toast({
@@ -148,7 +151,24 @@ export default function VehicleManagement() {
       queryClient.invalidateQueries({ queryKey: ["/api/vehicles"] });
       setIsDialogOpen(false);
       setEditingVehicle(null);
-      form.reset();
+      form.reset({
+        registrationNumber: "",
+        ownerName: "",
+        ownerContactNumber: "",
+        vehicleClass: "",
+        fuelType: "",
+        make: "",
+        model: "",
+        dateOfInduction: "",
+        rcExpiryDate: "",
+        fitnessExpiryDate: "",
+        permitExpiryDate: "",
+        insuranceExpiryDate: "",
+        pucExpiryDate: "",
+        roadTaxExpiryDate: "",
+        vendorId: "",
+        status: "available",
+      });
     },
     onError: (error) => {
       toast({
@@ -160,26 +180,17 @@ export default function VehicleManagement() {
     },
   });
 
-  // Delete vehicle mutation using unified client
+  // Delete vehicle mutation
   const deleteVehicleMutation = useMutation({
     mutationFn: async (id: string) => {
-      const response = await apiFetch(`/api/vehicles/${id}`, {
-        method: "DELETE",
-      });
-      // DELETE returns 204 with no body - don't call .json()
-      if (response.status === 204 || response.ok) {
-        return { success: true };
-      }
-      throw new Error(`Delete failed: ${response.status}`);
+      return await apiRequest(`/api/vehicles/${id}`, "DELETE");
     },
     onSuccess: () => {
       toast({
         title: "Success",
         description: "Vehicle deleted successfully",
       });
-      // Use smart cache invalidation
-      cacheManager.smartInvalidate('vehicles', 'delete');
-      queryClient.refetchQueries({ queryKey: ["/api/vehicles"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/vehicles"] });
     },
     onError: (error) => {
       console.error("❌ Vehicle delete error:", error);
@@ -258,7 +269,24 @@ export default function VehicleManagement() {
 
   const handleAddNew = () => {
     setEditingVehicle(null);
-    form.reset();
+    form.reset({
+      registrationNumber: "",
+      ownerName: "",
+      ownerContactNumber: "",
+      vehicleClass: "",
+      fuelType: "",
+      make: "",
+      model: "",
+      dateOfInduction: "",
+      rcExpiryDate: "",
+      fitnessExpiryDate: "",
+      permitExpiryDate: "",
+      insuranceExpiryDate: "",
+      pucExpiryDate: "",
+      roadTaxExpiryDate: "",
+      vendorId: "",
+      status: "available",
+    });
     setIsDialogOpen(true);
   };
 
