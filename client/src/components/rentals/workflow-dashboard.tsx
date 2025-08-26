@@ -15,6 +15,7 @@ import VendorAssignmentForm from "./vendor-assignment-form";
 import DriverAssignmentForm from "./driver-assignment-form";
 import TripCompletionForm from "./trip-completion-form";
 import FeedbackForm from "./feedback-form";
+import ComprehensiveEditForm from "./comprehensive-edit-form";
 import { generateCustomerMessage, generateDriverMessage, copyMessageToClipboard } from "./message-templates";
 
 interface WorkflowDashboardProps {
@@ -82,6 +83,7 @@ function BookingTableRow({ booking, onUpdate }: { booking: CarRental; onUpdate: 
   const StatusIcon = statusConfig.icon;
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [showEditForm, setShowEditForm] = useState(false);
 
   const startTripMutation = useMutation({
     mutationFn: async () => {
@@ -179,9 +181,29 @@ function BookingTableRow({ booking, onUpdate }: { booking: CarRental; onUpdate: 
       <TooltipProvider key="edit-tooltip">
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button size="sm" variant="outline" onClick={() => alert('Edit functionality coming soon!')}>
-              <Edit className="w-4 h-4" />
-            </Button>
+            <Dialog open={showEditForm} onOpenChange={setShowEditForm}>
+              <DialogTrigger asChild>
+                <Button size="sm" variant="outline">
+                  <Edit className="w-4 h-4" />
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>Edit Booking - {booking.bookingId}</DialogTitle>
+                  <DialogDescription>
+                    Comprehensive editing for all booking details, driver info, billing, and feedback
+                  </DialogDescription>
+                </DialogHeader>
+                <ComprehensiveEditForm 
+                  booking={booking} 
+                  onSuccess={() => {
+                    setShowEditForm(false);
+                    onUpdate();
+                  }}
+                  onCancel={() => setShowEditForm(false)}
+                />
+              </DialogContent>
+            </Dialog>
           </TooltipTrigger>
           <TooltipContent><p>Edit Booking</p></TooltipContent>
         </Tooltip>
@@ -512,14 +534,11 @@ export default function WorkflowDashboard({ onCreateBooking }: WorkflowDashboard
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-5 lg:grid-cols-9">
+        <TabsList className="grid w-full grid-cols-6">
           <TabsTrigger value="all">All ({allBookings.length})</TabsTrigger>
           <TabsTrigger value="pending">Pending ({counts.pending})</TabsTrigger>
-          <TabsTrigger value="vendor_assigned">Vendor ({counts.vendor_assigned})</TabsTrigger>
-          <TabsTrigger value="driver_assigned">Driver ({counts.driver_assigned})</TabsTrigger>
           <TabsTrigger value="in_progress">Active ({counts.in_progress})</TabsTrigger>
           <TabsTrigger value="completed">Complete ({counts.completed})</TabsTrigger>
-          <TabsTrigger value="feedback_pending">Feedback ({counts.feedback_pending})</TabsTrigger>
           <TabsTrigger value="billing_pending">Billing ({counts.billing_pending})</TabsTrigger>
           <TabsTrigger value="sla-breached" className="text-red-600">
             <AlertCircle className="w-4 h-4 mr-1" />

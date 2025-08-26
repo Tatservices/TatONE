@@ -937,6 +937,17 @@ export function registerRoutes(app: express.Application) {
     }
   });
 
+  app.put("/api/car-rentals/:id", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const updated = await storage.updateCarRental(id, req.body);
+      res.json(updated);
+    } catch (error) {
+      console.error("Update car rental error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   app.get("/api/car-rentals/status/:status", async (req: Request, res: Response) => {
     try {
       const { status } = req.params;
