@@ -13,6 +13,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { CarRental } from "@shared/schema";
+import AutomatedBilling from "./automated-billing";
+import EnhancedBillingForm from "./enhanced-billing-form";
+import PermissionManager from "./permission-manager";
 import { User, Car, Receipt, Star, FileText } from "lucide-react";
 
 interface ComprehensiveEditFormProps {
@@ -158,10 +161,11 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
   };
 
   return (
-    <div className="max-w-4xl mx-auto">
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-          <Tabs value={activeTab} onValueChange={setActiveTab}>
+    <PermissionManager booking={booking} action="edit">
+      <div className="max-w-4xl mx-auto">
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <Tabs value={activeTab} onValueChange={setActiveTab}>
             <TabsList className="grid w-full grid-cols-5">
               <TabsTrigger value="booking">
                 <FileText className="w-4 h-4 mr-2" />
@@ -447,7 +451,7 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
               <Card>
                 <CardHeader>
                   <CardTitle>Trip Execution Details</CardTitle>
-                  <CardDescription>Actual trip details and readings</CardDescription>
+                  <CardDescription>Actual trip details and readings with time tracking</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
@@ -472,6 +476,32 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
                           <FormLabel>Actual Drop Location</FormLabel>
                           <FormControl>
                             <Input {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="startTime"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Start Time</FormLabel>
+                          <FormControl>
+                            <Input {...field} type="datetime-local" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="endTime"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>End Time</FormLabel>
+                          <FormControl>
+                            <Input {...field} type="datetime-local" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -504,73 +534,40 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
                       )}
                     />
                   </div>
+                  
+                  {/* Display calculated totals */}
+                  {form.watch("odometerStart") && form.watch("odometerEnd") && (
+                    <div className="mt-4 p-3 bg-blue-50 rounded-lg">
+                      <h4 className="font-medium text-blue-900 mb-2">Calculated Totals</h4>
+                      <div className="grid grid-cols-2 gap-4 text-sm">
+                        <div>Total KMs: <span className="font-semibold">{parseInt(form.watch("odometerEnd") || "0") - parseInt(form.watch("odometerStart") || "0")} km</span></div>
+                        <div>Total Hours: <span className="font-semibold">Auto-calculated based on trip duration</span></div>
+                      </div>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </TabsContent>
 
             <TabsContent value="billing" className="space-y-4">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Billing Information</CardTitle>
-                  <CardDescription>Cost breakdown and billing details</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <FormField
-                      control={form.control}
-                      name="estimatedAmount"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Estimated Amount (₹)</FormLabel>
-                          <FormControl>
-                            <Input {...field} type="number" step="0.01" />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="actualAmount"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Actual Amount (₹)</FormLabel>
-                          <FormControl>
-                            <Input {...field} type="number" step="0.01" />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="extraCharges"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Extra Charges (₹)</FormLabel>
-                          <FormControl>
-                            <Input {...field} type="number" step="0.01" />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="extraChargesReason"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Extra Charges Reason</FormLabel>
-                          <FormControl>
-                            <Input {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-                </CardContent>
-              </Card>
+              {/* Automated Billing Component */}
+              <AutomatedBilling 
+                booking={booking} 
+                onCalculate={(billingData: any) => {
+                  // Update form with calculated values
+                  Object.keys(billingData).forEach(key => {
+                    if (form.setValue && billingData[key] !== undefined) {
+                      try {
+                        form.setValue(key as any, billingData[key].toString());
+                      } catch (e) {
+                        console.log('Could not set form value for:', key);
+                      }
+                    }
+                  });
+                }}
+              />
+              
+              <EnhancedBillingForm form={form} booking={booking} />
             </TabsContent>
 
             <TabsContent value="feedback" className="space-y-4">
@@ -660,6 +657,7 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
           </div>
         </form>
       </Form>
-    </div>
+      </div>
+    </PermissionManager>
   );
 }

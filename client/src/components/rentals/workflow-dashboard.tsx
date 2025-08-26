@@ -269,7 +269,7 @@ function BookingTableRow({ booking, onUpdate }: { booking: CarRental; onUpdate: 
           </Tooltip>
         </TooltipProvider>
       );
-    } else if (booking.status === "vendor_assigned") {
+    } else if (booking.status === "vendor_assigned" || booking.status === "assigned") {
       buttons.push(
         <TooltipProvider key="driver-tooltip">
           <Tooltip>
@@ -481,7 +481,7 @@ export default function WorkflowDashboard({ onCreateBooking }: WorkflowDashboard
   const getFilteredBookings = () => {
     if (activeTab === "all") return allBookings;
     if (activeTab === "sla-breached") return slaBreached;
-    if (activeTab === "pending") return allBookings.filter(booking => ["pending", "vendor_assigned", "driver_assigned"].includes(booking.status));
+    if (activeTab === "pending") return allBookings.filter(booking => ["pending", "vendor_assigned", "assigned", "driver_assigned"].includes(booking.status));
     if (activeTab === "completed") return allBookings.filter(booking => ["completed", "feedback_pending"].includes(booking.status));
     return allBookings.filter(booking => booking.status === activeTab);
   };
@@ -494,7 +494,7 @@ export default function WorkflowDashboard({ onCreateBooking }: WorkflowDashboard
     
     return {
       pending: counts.pending || 0,
-      vendor_assigned: counts.vendor_assigned || 0,
+      vendor_assigned: (counts.vendor_assigned || 0) + (counts.assigned || 0),
       driver_assigned: counts.driver_assigned || 0,
       in_progress: counts.in_progress || 0,
       completed: counts.completed || 0,
