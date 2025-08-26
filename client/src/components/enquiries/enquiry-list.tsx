@@ -64,6 +64,8 @@ export default function EnquiryList() {
         phone: enquiry.phone,
         billingCycle: "Monthly",
         billingType: "Contract",
+        // Auto-select the new client for better UX
+        autoSelected: true,
       };
       await apiRequest("POST", "/api/active-clients", clientData);
       await apiRequest("PUT", `/api/enquiries/${enquiry.id}`, { status: "converted" });
@@ -71,11 +73,16 @@ export default function EnquiryList() {
     onSuccess: () => {
       toast({
         title: "Success",
-        description: "Enquiry converted to active client",
+        description: "Enquiry converted to active client and automatically selected",
       });
       queryClient.invalidateQueries({ queryKey: ["/api/enquiries"] });
       queryClient.invalidateQueries({ queryKey: ["/api/active-clients"] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+      
+      // Navigate to active clients page to show the new client
+      setTimeout(() => {
+        window.location.href = '/clients';
+      }, 1500);
     },
     onError: () => {
       toast({

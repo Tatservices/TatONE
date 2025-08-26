@@ -54,7 +54,13 @@ export default function SixSigmaCompact() {
   const [showAI, setShowAI] = useState(true);
   const [query, setQuery] = useState("");
   const [selectedStage, setSelectedStage] = useState<string | null>(null);
+  const [componentKey, setComponentKey] = useState(0);
   const { toast } = useToast();
+
+  // Force re-render when component mounts to fix caching issue
+  useState(() => {
+    setComponentKey(Date.now());
+  });
 
   // Fetch Six Sigma metrics
   const { data: metrics, isLoading } = useQuery<KPIMetrics>({
@@ -214,7 +220,7 @@ export default function SixSigmaCompact() {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div key={componentKey} className="p-6 space-y-6">
       {/* Top KPI Strip */}
       <Card className="p-4">
         <div className="grid grid-cols-5 gap-6">

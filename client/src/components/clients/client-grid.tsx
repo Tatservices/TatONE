@@ -8,6 +8,36 @@ import { apiRequest } from "@/lib/queryClient";
 import { getStatusColor } from "@/lib/utils";
 import { ActiveClient } from "@shared/schema";
 
+// Function to determine client data completeness status
+const getClientCompletionStatus = (client: ActiveClient) => {
+  const requiredFields = [
+    client.companyName,
+    client.contactPerson,
+    client.phone,
+    client.agreementSigned,
+    client.gstVerified,
+    client.billingType,
+    client.billingCycle
+  ];
+  
+  const optionalFields = [
+    client.email,
+    client.gstNumber,
+    client.tatSpoc
+  ];
+  
+  const requiredComplete = requiredFields.every(field => field);
+  const optionalComplete = optionalFields.some(field => field);
+  
+  if (requiredComplete && optionalComplete) {
+    return { status: 'complete', color: 'bg-green-500', label: 'Complete' };
+  } else if (requiredComplete) {
+    return { status: 'partial', color: 'bg-yellow-500', label: 'Partial' };
+  } else {
+    return { status: 'pending', color: 'bg-red-500', label: 'Pending' };
+  }
+};
+
 export default function ClientGrid() {
   const [searchQuery, setSearchQuery] = useState("");
   const { toast } = useToast();
@@ -136,14 +166,28 @@ export default function ClientGrid() {
                   <tr key={client.id} className={index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} data-testid={`client-row-${client.id}`}>
                     <td className="px-6 py-4">
                       <div className="flex items-center">
-                        <div className="p-2 bg-green-100 rounded-lg mr-3">
+                        <div className="relative p-2 bg-green-100 rounded-lg mr-3">
                           <span className="material-icons text-green-600">business</span>
+                          {/* Status Dot Indicator */}
+                          <div className={`absolute -top-1 -right-1 w-4 h-4 rounded-full border-2 border-white ${getClientCompletionStatus(client).color}`} 
+                               title={`Data Status: ${getClientCompletionStatus(client).label}`}>
+                          </div>
                         </div>
                         <div>
                           <div className="text-sm font-medium text-gray-900">{client.companyName}</div>
-                          {client.tatSpoc && (
-                            <div className="text-sm text-gray-500">SPOC: {client.tatSpoc}</div>
-                          )}
+                          <div className="flex items-center gap-2">
+                            {client.tatSpoc && (
+                              <div className="text-sm text-gray-500">SPOC: {client.tatSpoc}</div>
+                            )}
+                            <div className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
+                              getClientCompletionStatus(client).status === 'complete' ? 'bg-green-100 text-green-800' :
+                              getClientCompletionStatus(client).status === 'partial' ? 'bg-yellow-100 text-yellow-800' :
+                              'bg-red-100 text-red-800'
+                            }`}>
+                              <span className={`w-2 h-2 rounded-full mr-1 ${getClientCompletionStatus(client).color}`}></span>
+                              {getClientCompletionStatus(client).label}
+                            </div>
+                          </div>
                         </div>
                       </div>
                     </td>
