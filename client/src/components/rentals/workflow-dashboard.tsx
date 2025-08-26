@@ -978,10 +978,13 @@ export default function WorkflowDashboard({ onCreateBooking }: WorkflowDashboard
           
           {filteredBookings.length === 0 ? (
             <Card>
-              <CardContent className="flex items-center justify-center h-32">
-                <p className="text-gray-500 dark:text-gray-400">
-                  No bookings found for this status
-                </p>
+              <CardContent className="flex items-center justify-center h-20">
+                <div className="text-center">
+                  <MessageSquare className="h-6 w-6 mx-auto mb-2 text-gray-400" />
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                    No bookings found for this status
+                  </p>
+                </div>
               </CardContent>
             </Card>
           ) : (

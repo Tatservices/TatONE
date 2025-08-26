@@ -1,0 +1,276 @@
+1) Ship-stopper Checklist (must pass)
+A. Environment & Build
+
+✅ VITE_API_BASE (frontend) and server CORS allowlist set.
+
+✅ Secrets in env vars (OpenAI key, SMTP, DB creds). No secrets in repo.
+
+✅ Production build succeeds: npm run build (frontend & backend).
+
+✅ Error boundary renders on crash; no console errors in prod build.
+
+B. Auth & RBAC
+
+✅ /auth/login, /auth/refresh, /auth/me, /auth/logout wired.
+
+✅ Auto-refresh on 401 works; redirects to /login if refresh fails.
+
+✅ Admin override for edits to completed/closed bookings (only admin).
+
+✅ Tokens/cookies: SameSite=Lax/Strict, Secure in HTTPS.
+
+C. Core Workflow (Car Rentals)
+
+✅ Booking → Vendor assign → Driver assign → Start → Complete → Feedback → Ready to Bill → Invoice → Closed.
+
+✅ Each stage blocked if prerequisite missing (e.g., no Start before driver assigned).
+
+✅ SLA timers compute correctly and surface At Risk & Breached.
+
+✅ “Billed & Closed” requires invoice generated + (optional) payment marked.
+
+D. Forms & Validation (Client Enquiry + Bookings)
+
+✅ Email format, Mobile=10 digits, PIN=6 digits, Budget numeric.
+
+✅ Default State=Karnataka, City=Bangalore if empty; infer from PIN when present.
+
+✅ Step-scoped inline errors (no cross-step toasts).
+
+✅ Service rows require (category + subcategory + base rate).
+
+E. Tables & Exports
+
+✅ Server-side pagination & filters; URL reflects filters (shareable).
+
+✅ CSV/PDF export respects current filters/selection.
+
+F. AI Features
+
+✅ /api/ai/interpret returns clean JSON (no ``` fences).
+
+✅ Copilot shows confidence + alternatives; feedback logged (server or local).
+
+✅ Six Sigma page’s DMAIC report endpoint returns PDF with charts.
+
+✅ AI never logs PII; rate limited.
+
+G. Accessibility & UX
+
+✅ Radix dialog warnings fixed (<DialogDescription> or aria-describedby={undefined}).
+
+✅ Keyboard navigation: focus trap in dialogs; Esc closes; Ctrl/Cmd + K opens palette.
+
+✅ High-contrast dark mode; minimum touch targets (44px).
+
+H. Performance & Security
+
+✅ Lighthouse: Performance ≥90, A11y ≥90, Best Practices ≥90.
+
+✅ CSP, HSTS, X-CTO, Referrer-Policy set at server/CDN.
+
+✅ Basic rate limit on auth and AI endpoints.
+
+✅ Sentry (front + back) + audit logs on critical changes.
+
+2) Automated checks you can run today
+A. End-to-End Smoke (Playwright)
+
+Create tests/e2e.spec.ts:
+
+import { test, expect } from '@playwright/test';
+
+test('login → workflow tabs → create booking → assign → invoice → close', async ({ page }) => {
+  await page.goto(process.env.E2E_BASE_URL!);
+
+  // Login
+  await page.fill('input[name="username"]', 'admin');
+  await page.fill('input[name="password"]', 'TATAdmin@2025!');
+  await page.click('button:has-text("Login")');
+  await page.waitForURL('**/'); // dashboard
+
+  // Navigate to Car Rentals (Pending)
+  await page.click('a:has-text("Car Rentals")');
+  await expect(page.getByText('Pending Action')).toBeVisible();
+
+  // Create booking (stubbed form ids; adjust selectors)
+  await page.click('button:has-text("New Booking")');
+  await page.fill('#customerName', 'Metro Construction Co.');
+  await page.fill('#pickup', 'PTS');
+  await page.fill('#drop', 'Airport');
+  await page.fill('#dateTime', '2025-08-10T22:36');
+  await page.click('button:has-text("Save")');
+
+  // Assign Vendor
+  await page.click('button:has-text("Assign Vendor")');
+  await page.click('button:has-text("Confirm")');
+
+  // Assign Driver
+  await page.click('button:has-text("Assign Driver")');
+  await page.fill('#driverSearch', 'Rajesh');
+  await page.click('text=Rajesh Kumar');
+  await page.click('button:has-text("Assign")');
+
+  // Start Trip
+  await page.click('button:has-text("Start Trip")');
+  await expect(page.getByText('Active Trip')).toBeVisible();
+
+  // Complete Trip
+  await page.click('button:has-text("Complete Trip")');
+  await expect(page.getByText('Completed')).toBeVisible();
+
+  // Collect Feedback
+  await page.click('button:has-text("Collect Feedback")');
+  await page.click('button:has-text("Submit")');
+
+  // Generate Invoice
+  await page.click('button:has-text("Generate Invoice")');
+  await expect(page.getByText('Ready to Bill')).toBeVisible();
+
+  // Close
+  await page.click('button:has-text("Close Booking")');
+  await expect(page.getByText('Billed & Closed')).toBeVisible();
+});
+
+
+Run:
+
+npx playwright install
+npx playwright test
+
+B. UI Responsiveness (Playwright devices)
+test.use({ viewport: { width: 390, height: 844 } }); // mobile
+// repeat a couple of critical flows at mobile + tablet widths
+
+C. Unit Tests (validators)
+import { expect, test } from 'vitest';
+import { v } from '@/features/enquiry/validators';
+
+test('email + mobile + pin + budget', () => {
+  expect(v.email('a@b.com')).toBe(true);
+  expect(v.mobile('9876543210')).toBe(true);
+  expect(v.pin('560085')).toBe(true);
+  expect(v.number('1500')).toBe(true);
+  expect(v.mobile('12345')).toBe(false);
+  expect(v.pin('5600a1')).toBe(false);
+});
+
+
+Run:
+
+vitest run
+
+D. API Health Checks
+
+Simple script to verify all critical endpoints return 2xx:
+
+#!/usr/bin/env bash
+set -e
+BASE=${BASE_URL:-http://localhost:3000}
+
+curl -fsS -c cookies.txt -H 'Content-Type: application/json' \
+  -d '{"username":"admin","password":"TATAdmin@2025!"}' \
+  $BASE/api/auth/login > /dev/null
+
+curl -fsS -b cookies.txt $BASE/api/auth/me > /dev/null
+curl -fsS -b cookies.txt $BASE/api/reports/six-sigma -X POST > /dev/null
+curl -fsS -b cookies.txt "$BASE/api/ai/interpret" -X POST -H 'Content-Type: application/json' -d '{"query":"show open tickets"}' > /dev/null
+echo "API OK ✅"
+
+3) Manual UAT script (1 hour)
+
+Auth
+
+Wrong password → error stays; not navigated.
+
+Expired token → refresh once; then redirect to login.
+
+Enquiry Wizard
+
+Enter invalid email/phone/PIN/Budget → inline error shows; cannot proceed.
+
+Default Karnataka/Bangalore applied when blank.
+
+Services: cannot proceed without complete row.
+
+Car Rental Workflow
+
+Verify each tab shows correct bookings.
+
+Buttons disabled until prerequisites met.
+
+SLA badges: create one back-dated booking → see “At Risk”.
+
+AI Copilot
+
+“Show open tickets” → navigates or presents alternatives.
+
+“Generate six sigma report” → downloads PDF.
+
+“Wrong suggestion” logs feedback.
+
+Reports
+
+DMAIC PDF downloads and embeds charts.
+
+KPI values match the dashboard’s numbers for the same period.
+
+A11y
+
+Navigate dialogs with keyboard only; focus is trapped; Esc closes.
+
+4) Workflow Design Review (the “one great task”)
+
+Your workflow is sound and production-ready with these rules enforced:
+
+State machine:
+Pending → Active → Completed → ReadyToBill → Closed
+Guard conditions between states:
+
+Vendor + Driver required before Active.
+
+Trip end time required before Completed.
+
+Feedback & fare finalization before ReadyToBill.
+
+Invoice generated before Closed.
+
+Admin override allowed to edit in Completed/Closed with audit log.
+
+SLA timers start at booking creation; pickup SLA measures until Start; completion SLA measures Start→Complete.
+
+SLA At Risk threshold (e.g., 80% to SLA window) colored amber; Breached red; sort by time-remaining.
+
+If your state guards are in code and your Playwright spec passes, your workflow design is ✅.
+
+5) CI Pipeline (GitHub Actions example)
+name: tatgo-ci
+on: [push]
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build --workspaces
+      - run: npx playwright install --with-deps
+      - run: npx playwright test
+      - run: npm run test --workspaces
+
+
+Gate deployment on all checks green.
+
+6) Deploy Steps (safe)
+
+Blue/Green or Preview environment with real DB clone (sanitized).
+
+Run DB migrations; verify SELECT COUNT(*) of critical tables.
+
+Warm cache (if any), run API health checks.
+
+Synthetic flow test in prod (Playwright hitting preview/green).
+
+Flip traffic; monitor Sentry/Logs; be ready to rollback.

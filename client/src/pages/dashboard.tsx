@@ -118,7 +118,8 @@ import {
   Bell,
   Sun,
   Moon,
-  Clock
+  Clock,
+  Plus
 } from "lucide-react";
 import { motion } from "framer-motion";
 import React from "react";
@@ -527,12 +528,19 @@ export default function Dashboard() {
       case "enquiries":
         return (
           <div className="space-y-8">
-            <div>
-              <h2 className="text-2xl font-semibold text-gray-900 mb-2">Client Enquiries Management</h2>
-              <p className="text-base text-gray-600">Multi-step enquiry wizard and enquiry directory with advanced search</p>
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-2xl font-semibold text-gray-900 mb-2">Client Enquiries Management</h2>
+                <p className="text-base text-gray-600">Multi-step enquiry wizard and enquiry directory with advanced search</p>
+              </div>
+              <Link href="/enquiries">
+                <Button className="bg-blue-600 hover:bg-blue-700 text-white" data-testid="button-goto-enquiries">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Enquiry
+                </Button>
+              </Link>
             </div>
             <div className="grid gap-8">
-              <EnquiryWizard />
               <div className="space-y-4">
                 <h3 className="text-xl font-semibold text-gray-900">Enquiries Directory</h3>
                 <DataTable
@@ -566,11 +574,18 @@ export default function Dashboard() {
           <div className="space-y-6">
             {/* KPI Cards at the very top */}
             <PartnerKPICards />
-            <div>
-              <h2 className="text-2xl font-semibold text-gray-900 mb-2">Service Partners Management</h2>
-              <p className="text-base text-gray-600">Manage your service partner network</p>
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-2xl font-semibold text-gray-900 mb-2">Service Partners Management</h2>
+                <p className="text-base text-gray-600">Manage your service partner network</p>
+              </div>
+              <Link href="/partners">
+                <Button className="bg-blue-600 hover:bg-blue-700 text-white" data-testid="button-goto-partners">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Partner
+                </Button>
+              </Link>
             </div>
-            <PartnerForm />
             <PartnerGrid />
           </div>
         );
@@ -579,11 +594,18 @@ export default function Dashboard() {
         return (
           <div className="space-y-6">
             {/* KPI Cards at the very top */}
-            <div>
-              <h2 className="text-2xl font-semibold text-gray-900 mb-2">Active Clients Management</h2>
-              <p className="text-base text-gray-600">Manage active client relationships and contracts</p>
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-2xl font-semibold text-gray-900 mb-2">Active Clients Management</h2>
+                <p className="text-base text-gray-600">Manage active client relationships and contracts</p>
+              </div>
+              <Link href="/clients">
+                <Button className="bg-blue-600 hover:bg-blue-700 text-white" data-testid="button-goto-clients">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Active Client
+                </Button>
+              </Link>
             </div>
-            <ClientForm />
             <ClientGrid />
           </div>
         );

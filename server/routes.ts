@@ -1553,7 +1553,13 @@ Format as bullet points, each 1-2 lines. Focus on actionable improvements.`;
       doc.pipe(res);
 
       // Header
-      doc.fontSize(20).fillColor('#1f2937').text('TAT INTEGRATED FACILITY MANAGEMENT SERVICES', { align: 'center' });
+      // Center the company name properly
+      const companyName = 'TAT INTEGRATED FACILITY MANAGEMENT SERVICES';
+      const pageWidth = doc.page.width;
+      doc.fontSize(20).fillColor('#1f2937');
+      const nameWidth = doc.widthOfString(companyName);
+      const nameX = (pageWidth - nameWidth) / 2;
+      doc.text(companyName, nameX, doc.y);
       doc.fontSize(16).fillColor('#3b82f6').text('Six Sigma DMAIC Report with Analytics', { align: 'center' });
       doc.fontSize(10).fillColor('#6b7280').text(`Generated: ${dayjs().format("YYYY-MM-DD HH:mm")}`, { align: 'center' });
       doc.moveDown(2);
