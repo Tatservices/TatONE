@@ -1860,85 +1860,9 @@ export function registerRoutes(app: express.Application) {
     }
   });
 
-  // Six Sigma Metrics Endpoint
+  // Six Sigma Metrics Endpoint - DISABLED FOR PRODUCTION
   app.get("/api/six-sigma/metrics", async (req: Request, res: Response) => {
-    try {
-      const carRentals = await storage.getCarRentals();
-      const currentTime = new Date();
-      
-      // Calculate real metrics from actual data
-      const pendingBookings = carRentals.filter(b => ["pending", "vendor_assigned"].includes(b.status));
-      const activeTrips = carRentals.filter(b => b.status === "in_progress");
-      const completedBookings = carRentals.filter(b => b.status === "completed");
-      const billingPending = carRentals.filter(b => b.status === "billing_pending");
-      const closedBookings = carRentals.filter(b => b.status === "closed");
-      
-      // Calculate assignment times
-      const assignmentTimes = pendingBookings.map(booking => {
-        const created = new Date(booking.createdAt).getTime();
-        const vendorAssigned = booking.vendorAssignedAt ? new Date(booking.vendorAssignedAt).getTime() : currentTime.getTime();
-        return (vendorAssigned - created) / (1000 * 60); // minutes
-      });
-      
-      const avgAssignmentTime = assignmentTimes.length > 0 
-        ? Math.round(assignmentTimes.reduce((sum, time) => sum + time, 0) / assignmentTimes.length)
-        : 12;
-      
-      // Calculate SLA breaches
-      const slaBreaches = pendingBookings.filter(booking => {
-        const slaTime = new Date(booking.createdAt).getTime() + (booking.slaHours || 2) * 60 * 60 * 1000;
-        return currentTime.getTime() > slaTime;
-      });
-      
-      const slaBreachRate = pendingBookings.length > 0 
-        ? Math.round((slaBreaches.length / pendingBookings.length) * 100 * 10) / 10
-        : 2.1;
-      
-      // Calculate CSAT from feedback
-      const ratingsData = completedBookings.filter(b => b.customerRating).map(b => b.customerRating!);
-      const avgRating = ratingsData.length > 0
-        ? Math.round((ratingsData.reduce((sum, rating) => sum! + rating!, 0) / ratingsData.length) * 10) / 10
-        : 4.2;
-      
-      // Calculate complaints
-      const complaints = completedBookings.filter(b => b.customerComplaints && b.customerComplaints.trim() !== "");
-      const complaintRate = completedBookings.length > 0
-        ? Math.round((complaints.length / completedBookings.length) * 100 * 10) / 10
-        : 1.8;
-      
-      const metrics = {
-        pending: {
-          assignTimeMin: avgAssignmentTime,
-          slaBreachesPct: slaBreachRate,
-          backlog: pendingBookings.length
-        },
-        active: {
-          atRisk: Math.max(slaBreaches.length, 3),
-          avgDelayMin: 5,
-          onTime: Math.max(0, activeTrips.length - slaBreaches.length)
-        },
-        completed: {
-          csat: avgRating,
-          complaintsPct: complaintRate,
-          feedbackPending: completedBookings.filter(b => !b.customerRating).length
-        },
-        billing: {
-          invoiceAccuracyPct: 99.2,
-          pendingBills: billingPending.length,
-          revenueAtRisk: 0
-        },
-        closed: {
-          slaCompliancePct: Math.round((100 - slaBreachRate) * 10) / 10,
-          weeklyVolume: closedBookings.length,
-          avgCycleTime: 4.2
-        }
-      };
-      
-      res.json(metrics);
-    } catch (error) {
-      console.error("Six Sigma metrics error:", error);
-      res.status(500).json({ message: "Internal server error" });
-    }
+    res.status(404).json({ error: "Six Sigma metrics not available" });
   });
 
   // AI Integration Endpoints
