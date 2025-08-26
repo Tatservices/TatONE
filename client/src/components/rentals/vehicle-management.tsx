@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useIsAdmin } from "@/lib/admin-utils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { CacheManager } from "@/lib/cache-manager";
 import { apiRequest } from "@/lib/queryClient";
 import { apiFetch } from "@/lib/api";
 import { Card, CardContent } from "@/components/ui/card";
