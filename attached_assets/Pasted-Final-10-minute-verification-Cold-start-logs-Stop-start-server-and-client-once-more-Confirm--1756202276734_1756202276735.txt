@@ -1,0 +1,85 @@
+Final 10-minute verification
+
+Cold start + logs
+
+Stop + start server and client once more.
+
+Confirm: no red errors in browser console; no unhandled promise rejections in server logs.
+
+Health Dashboard
+
+Open /health → Overall should be OK.
+
+All checks green; SLA report + AI interpret return 2xx and < 800ms.
+
+Auth happy path
+
+Log in → refresh page → still authenticated (token refresh working).
+
+Open a protected route in a new tab → no 401 loop.
+
+Core flows (smoke)
+
+Car Rentals: Pending → Assign (System) → Start → Complete → Ready to Bill → Close.
+
+Repeat once with Direct assignment (ad-hoc driver/vehicle).
+
+Driver/Vehicle create/edit/delete: dialogs open without Radix warnings.
+
+Validation
+
+Enquiry wizard: bad email/mobile/PIN blocks Next with inline errors.
+
+Vehicle form: Road Tax (date) required; Make/Model separate; errors show inline.
+
+Tables
+
+Filters persist on refresh; Export includes filtered rows.
+
+Import CSV for vehicles → list updates; then Ctrl+R → still correct (query invalidation).
+
+AI & PDF
+
+Copilot: “Generate Six Sigma report” → downloads PDF; charts render.
+
+“Wrong suggestion” → feedback stored (localStorage or API).
+
+Quick commands (should all pass)
+# Unit tests
+npx vitest run
+
+# E2E (desktop + mobile)
+npx playwright test
+
+# API smoke
+bash scripts/api-health.sh
+
+
+If any of these fail, don’t deploy—ping me with the failing step name and I’ll zero in.
+
+Known hotspots to re-check after refactor (fast)
+
+Multiple fetchers in legacy code: ensure every call now goes through apiFetch.
+
+Dialogs added recently: confirm DialogDescription or aria-describedby={undefined} is present.
+
+Cache invalidation after mutations: use queryClient.invalidateQueries({ queryKey }) (don’t mutate arrays in place).
+
+Admin overrides: editing Completed/Closed bookings works for Admin, blocked for others, and writes audit log.
+
+Nice-to-have before go-live (low risk, high value)
+
+Add a top-bar “System Allocation %” widget (system vs direct) for the current week.
+
+Sentry DSN for both frontend/backend (release + env tags) to catch any edge errors post-launch.
+
+One more Playwright spec: Assignment modal
+
+Tab System → pick compliant assets → success toast
+
+Tab Direct → enter manual → success toast
+
+Expired asset → blocked for non-admin; admin can override with reason
+
+If you run the three commands above and the Health page is green, you’re good to go.
+Want me to generate a one-page release checklist you can keep in the repo (so every deploy follows the same steps)?
