@@ -86,6 +86,41 @@ export default function RentalList({ onEdit }: RentalListProps) {
     }
   };
 
+  // Assignment type display
+  const getAssignmentTypeBadge = (assignmentMode: string | null | undefined) => {
+    if (!assignmentMode) {
+      return (
+        <Badge variant="outline" className="text-xs">
+          <AlertCircle className="h-3 w-3 mr-1" />
+          Not Assigned
+        </Badge>
+      );
+    }
+    
+    switch (assignmentMode.toLowerCase()) {
+      case 'system':
+        return (
+          <Badge className="bg-blue-100 text-blue-800 text-xs">
+            <User className="h-3 w-3 mr-1" />
+            System
+          </Badge>
+        );
+      case 'direct':
+        return (
+          <Badge className="bg-orange-100 text-orange-800 text-xs">
+            <Edit className="h-3 w-3 mr-1" />
+            Direct
+          </Badge>
+        );
+      default:
+        return (
+          <Badge variant="outline" className="text-xs">
+            {assignmentMode}
+          </Badge>
+        );
+    }
+  };
+
   const getStatusIcon = (status: string) => {
     switch (status.toLowerCase()) {
       case 'completed':
@@ -433,6 +468,7 @@ Notes: ${(rental as any).notes || 'None'}
               <TableRow className="bg-gradient-to-r from-blue-600 to-blue-700">
                 <TableHead className="text-white font-semibold">BOOKING ID</TableHead>
                 <TableHead className="text-white font-semibold">CLIENT</TableHead>
+                <TableHead className="text-white font-semibold">ASSIGNMENT TYPE</TableHead>
                 <TableHead className="text-white font-semibold">PICKUP DATE</TableHead>
                 <TableHead className="text-white font-semibold">PICKUP LOCATION</TableHead>
                 <TableHead className="text-white font-semibold">STATUS</TableHead>
@@ -445,7 +481,7 @@ Notes: ${(rental as any).notes || 'None'}
             <TableBody>
               {rentals?.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={9} className="text-center py-12 text-gray-500">
+                  <TableCell colSpan={10} className="text-center py-12 text-gray-500">
                     No bookings found. Create your first booking to get started.
                   </TableCell>
                 </TableRow>
@@ -468,6 +504,10 @@ Notes: ${(rental as any).notes || 'None'}
                       <TableCell>
                         <div className="font-medium text-gray-900">{rental.customerName}</div>
                         <div className="text-sm text-gray-600">{rental.companyName}</div>
+                      </TableCell>
+                      
+                      <TableCell>
+                        {getAssignmentTypeBadge(rental.assignmentMode)}
                       </TableCell>
                       
                       <TableCell>
@@ -642,7 +682,8 @@ Notes: ${(rental as any).notes || 'None'}
                 <p><strong>Vehicle Reg:</strong> {selectedBooking.vehicleRegNo || 'N/A'}</p>
               </div>
               <div>
-                <h4 className="font-semibold">Amount Details</h4>
+                <h4 className="font-semibold">Assignment & Amount Details</h4>
+                <p><strong>Assignment Type:</strong> {selectedBooking.assignmentMode || 'Not Assigned'}</p>
                 <p><strong>Base Amount:</strong> ₹{calculateAmount(selectedBooking).toLocaleString('en-IN')}</p>
                 <p><strong>Status:</strong> {selectedBooking.status}</p>
                 <p><strong>Type:</strong> {selectedBooking.bookingType}</p>
