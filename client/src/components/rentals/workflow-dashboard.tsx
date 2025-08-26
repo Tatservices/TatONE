@@ -4,10 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Car, Clock, CheckCircle, AlertCircle, User, MapPin, Phone, Star } from "lucide-react";
+import { Car, Clock, CheckCircle, AlertCircle, User, MapPin, Phone, Star, Edit, Eye, RotateCcw, Receipt } from "lucide-react";
 import { CarRental } from "@shared/schema";
 import VendorAssignmentForm from "./vendor-assignment-form";
 import DriverAssignmentForm from "./driver-assignment-form";
@@ -52,13 +53,13 @@ const getStatusConfig = (status: string) => {
     },
     billing_pending: { 
       color: "bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-300",
-      icon: CheckCircle,
+      icon: Receipt,
       label: "Billing Pending"
     },
     closed: { 
-      color: "bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-300",
+      color: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-300",
       icon: CheckCircle,
-      label: "Closed"
+      label: "Completed & Closed"
     }
   };
   return configs[status as keyof typeof configs] || configs.pending;
@@ -74,7 +75,7 @@ const getPriorityBadge = (priority: string) => {
   return configs[priority as keyof typeof configs] || configs.medium;
 };
 
-function BookingCard({ booking, onUpdate }: { booking: CarRental; onUpdate: () => void }) {
+function BookingTableRow({ booking, onUpdate }: { booking: CarRental; onUpdate: () => void }) {
   const statusConfig = getStatusConfig(booking.status);
   const StatusIcon = statusConfig.icon;
   const { toast } = useToast();
@@ -87,6 +88,30 @@ function BookingCard({ booking, onUpdate }: { booking: CarRental; onUpdate: () =
     },
     onSuccess: () => {
       toast({ title: "Success", description: "Trip started successfully" });
+      queryClient.invalidateQueries({ queryKey: ["/api/car-rentals"] });
+      onUpdate();
+    }
+  });
+
+  const generateBillMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", `/api/car-rentals/${booking.id}/generate-bill`, {});
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Success", description: "Bill generated successfully" });
+      queryClient.invalidateQueries({ queryKey: ["/api/car-rentals"] });
+      onUpdate();
+    }
+  });
+
+  const closeBookingMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", `/api/car-rentals/${booking.id}/close`, {});
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Success", description: "Booking closed successfully" });
       queryClient.invalidateQueries({ queryKey: ["/api/car-rentals"] });
       onUpdate();
     }
@@ -111,148 +136,186 @@ function BookingCard({ booking, onUpdate }: { booking: CarRental; onUpdate: () =
 
   const slaStatus = getSLAStatus();
 
-  return (
-    <Card className="w-full">
-      <CardHeader className="pb-3">
-        <div className="flex items-start justify-between">
-          <div>
-            <CardTitle className="text-lg font-semibold">
-              {booking.bookingId}
-            </CardTitle>
-            <CardDescription className="mt-1">
-              {booking.companyName} • {booking.customerName}
-            </CardDescription>
-          </div>
-          <div className="flex flex-col items-end gap-2">
-            <Badge className={statusConfig.color}>
-              <StatusIcon className="w-3 h-3 mr-1" />
-              {statusConfig.label}
-            </Badge>
-            <Badge className={getPriorityBadge(booking.priority || "medium")}>
-              {booking.priority?.toUpperCase() || "MEDIUM"}
-            </Badge>
-            {slaStatus && (
-              <Badge variant="outline" className={slaStatus.color}>
-                {slaStatus.status}
-              </Badge>
-            )}
-          </div>
-        </div>
-      </CardHeader>
+  const getActionButtons = () => {
+    const buttons = [];
+    
+    // Always available buttons
+    buttons.push(
+      <Button key="view" size="sm" variant="outline">
+        <Eye className="w-3 h-3 mr-1" />View
+      </Button>,
+      <Button key="edit" size="sm" variant="outline">
+        <Edit className="w-3 h-3 mr-1" />Edit
+      </Button>
+    );
 
-      <CardContent className="space-y-4">
-        <div className="grid grid-cols-2 gap-4 text-sm">
-          <div>
-            <span className="font-medium">Trip:</span> {booking.dateTime}
-          </div>
-          <div>
-            <span className="font-medium">Vehicle:</span> {booking.vehicleType}
-          </div>
-          <div className="col-span-2">
-            <span className="font-medium">Route:</span> {booking.pickupLocation} → {booking.dropLocation}
-          </div>
-          {booking.driverName && (
-            <div className="col-span-2">
-              <span className="font-medium">Driver:</span> {booking.driverName} 
-              <span className="text-gray-500 ml-2">({booking.driverMobile})</span>
-            </div>
-          )}
-          {booking.vehicleRegNo && (
-            <div>
-              <span className="font-medium">Vehicle:</span> {booking.vehicleRegNo}
-            </div>
-          )}
-        </div>
-
-        <div className="flex gap-2 flex-wrap">
-          {booking.status === "pending" && (
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button size="sm" variant="outline">
-                  Assign Vendor
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Assign Vendor</DialogTitle>
-                  <DialogDescription>
-                    Select a vendor to handle booking {booking.bookingId}
-                  </DialogDescription>
-                </DialogHeader>
-                <VendorAssignmentForm bookingId={booking.id} onSuccess={onUpdate} />
-              </DialogContent>
-            </Dialog>
-          )}
-
-          {booking.status === "vendor_assigned" && (
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button size="sm" variant="outline">
-                  Assign Driver
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Assign Driver & Vehicle</DialogTitle>
-                  <DialogDescription>
-                    Assign driver and vehicle details for booking {booking.bookingId}
-                  </DialogDescription>
-                </DialogHeader>
-                <DriverAssignmentForm bookingId={booking.id} onSuccess={onUpdate} />
-              </DialogContent>
-            </Dialog>
-          )}
-
-          {booking.status === "driver_assigned" && (
-            <Button 
-              size="sm" 
-              onClick={() => startTripMutation.mutate()}
-              disabled={startTripMutation.isPending}
-            >
-              Start Trip
+    // Status-specific buttons
+    if (booking.status === "pending") {
+      buttons.push(
+        <Dialog key="vendor">
+          <DialogTrigger asChild>
+            <Button size="sm" className="bg-blue-600 hover:bg-blue-700">
+              Assign Vendor
             </Button>
-          )}
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Assign Vendor</DialogTitle>
+              <DialogDescription>Select a vendor to handle booking {booking.bookingId}</DialogDescription>
+            </DialogHeader>
+            <VendorAssignmentForm bookingId={booking.id} onSuccess={onUpdate} />
+          </DialogContent>
+        </Dialog>
+      );
+    } else if (booking.status === "vendor_assigned") {
+      buttons.push(
+        <Dialog key="driver">
+          <DialogTrigger asChild>
+            <Button size="sm" className="bg-purple-600 hover:bg-purple-700">
+              Assign Driver
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Assign Driver & Vehicle</DialogTitle>
+              <DialogDescription>Assign driver and vehicle details for booking {booking.bookingId}</DialogDescription>
+            </DialogHeader>
+            <DriverAssignmentForm bookingId={booking.id} onSuccess={onUpdate} />
+          </DialogContent>
+        </Dialog>
+      );
+    } else if (booking.status === "driver_assigned") {
+      buttons.push(
+        <Button 
+          key="start" 
+          size="sm" 
+          className="bg-orange-600 hover:bg-orange-700"
+          onClick={() => startTripMutation.mutate()}
+          disabled={startTripMutation.isPending}
+        >
+          Start Trip
+        </Button>
+      );
+    } else if (booking.status === "in_progress") {
+      buttons.push(
+        <Dialog key="complete">
+          <DialogTrigger asChild>
+            <Button size="sm" className="bg-green-600 hover:bg-green-700">
+              Complete Trip
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Complete Trip</DialogTitle>
+              <DialogDescription>Mark trip as completed and enter final details</DialogDescription>
+            </DialogHeader>
+            <TripCompletionForm bookingId={booking.id} onSuccess={onUpdate} />
+          </DialogContent>
+        </Dialog>
+      );
+    } else if (booking.status === "completed") {
+      buttons.push(
+        <Dialog key="feedback">
+          <DialogTrigger asChild>
+            <Button size="sm" className="bg-indigo-600 hover:bg-indigo-700">
+              Collect Feedback
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Customer Feedback</DialogTitle>
+              <DialogDescription>Collect feedback for booking {booking.bookingId}</DialogDescription>
+            </DialogHeader>
+            <FeedbackForm bookingId={booking.id} onSuccess={onUpdate} />
+          </DialogContent>
+        </Dialog>
+      );
+    } else if (booking.status === "feedback_pending") {
+      buttons.push(
+        <Button 
+          key="billing" 
+          size="sm" 
+          className="bg-teal-600 hover:bg-teal-700"
+          onClick={() => generateBillMutation.mutate()}
+          disabled={generateBillMutation.isPending}
+        >
+          <Receipt className="w-3 h-3 mr-1" />Generate Bill
+        </Button>
+      );
+    } else if (booking.status === "billing_pending") {
+      buttons.push(
+        <Button 
+          key="close" 
+          size="sm" 
+          className="bg-emerald-600 hover:bg-emerald-700"
+          onClick={() => closeBookingMutation.mutate()}
+          disabled={closeBookingMutation.isPending}
+        >
+          Close Booking
+        </Button>
+      );
+    } else if (booking.status === "closed") {
+      buttons.push(
+        <Button key="reopen" size="sm" variant="outline">
+          <RotateCcw className="w-3 h-3 mr-1" />Reopen
+        </Button>
+      );
+    }
 
-          {booking.status === "in_progress" && (
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button size="sm">
-                  Complete Trip
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Complete Trip</DialogTitle>
-                  <DialogDescription>
-                    Mark trip as completed and enter final details
-                  </DialogDescription>
-                </DialogHeader>
-                <TripCompletionForm bookingId={booking.id} onSuccess={onUpdate} />
-              </DialogContent>
-            </Dialog>
-          )}
+    return buttons;
+  };
 
-          {booking.status === "completed" && (
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button size="sm" variant="outline">
-                  Collect Feedback
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Customer Feedback</DialogTitle>
-                  <DialogDescription>
-                    Collect feedback for booking {booking.bookingId}
-                  </DialogDescription>
-                </DialogHeader>
-                <FeedbackForm bookingId={booking.id} onSuccess={onUpdate} />
-              </DialogContent>
-            </Dialog>
+  return (
+    <TableRow>
+      <TableCell>
+        <div className="font-medium">{booking.bookingId}</div>
+        <div className="text-sm text-gray-500">{booking.companyName}</div>
+      </TableCell>
+      <TableCell>
+        <div className="font-medium">{booking.customerName}</div>
+        <div className="text-sm text-gray-500">{booking.customerPhone}</div>
+      </TableCell>
+      <TableCell>
+        <div className="text-sm">{booking.dateTime}</div>
+        <div className="text-xs text-gray-500">{booking.vehicleType}</div>
+      </TableCell>
+      <TableCell>
+        <div className="text-sm">{booking.pickupLocation}</div>
+        <div className="text-xs text-gray-500 mt-1">↓ {booking.dropLocation}</div>
+      </TableCell>
+      <TableCell>
+        {booking.driverName ? (
+          <div>
+            <div className="font-medium text-sm">{booking.driverName}</div>
+            <div className="text-xs text-gray-500">{booking.driverMobile}</div>
+            {booking.vehicleRegNo && <div className="text-xs text-blue-600">{booking.vehicleRegNo}</div>}
+          </div>
+        ) : (
+          <span className="text-gray-400 text-sm">Not assigned</span>
+        )}
+      </TableCell>
+      <TableCell>
+        <div className="flex flex-col gap-1">
+          <Badge className={statusConfig.color}>
+            <StatusIcon className="w-3 h-3 mr-1" />
+            {statusConfig.label}
+          </Badge>
+          <Badge className={getPriorityBadge(booking.priority || "medium")}>
+            {booking.priority?.toUpperCase() || "MEDIUM"}
+          </Badge>
+          {slaStatus && (
+            <Badge variant="outline" className={slaStatus.color}>
+              {slaStatus.status}
+            </Badge>
           )}
         </div>
-      </CardContent>
-    </Card>
+      </TableCell>
+      <TableCell className="text-center">
+        <div className="flex flex-wrap gap-1 justify-center">
+          {getActionButtons()}
+        </div>
+      </TableCell>
+    </TableRow>
   );
 }
 
@@ -348,16 +411,31 @@ export default function WorkflowDashboard({ onCreateBooking }: WorkflowDashboard
               </CardContent>
             </Card>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {filteredBookings.map((booking) => (
-                <BookingCard
-                  key={booking.id}
-                  booking={booking}
-                  onUpdate={() => {
-                    // Refresh data
-                  }}
-                />
-              ))}
+            <div className="border rounded-lg overflow-hidden">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-gray-50 dark:bg-gray-800">
+                    <TableHead className="font-semibold">Booking Details</TableHead>
+                    <TableHead className="font-semibold">Customer</TableHead>
+                    <TableHead className="font-semibold">Trip Schedule</TableHead>
+                    <TableHead className="font-semibold">Route</TableHead>
+                    <TableHead className="font-semibold">Driver & Vehicle</TableHead>
+                    <TableHead className="font-semibold">Status & Priority</TableHead>
+                    <TableHead className="font-semibold text-center">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredBookings.map((booking) => (
+                    <BookingTableRow
+                      key={booking.id}
+                      booking={booking}
+                      onUpdate={() => {
+                        // Data will refresh automatically via query invalidation
+                      }}
+                    />
+                  ))}
+                </TableBody>
+              </Table>
             </div>
           )}
         </TabsContent>

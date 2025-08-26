@@ -903,6 +903,41 @@ export function registerRoutes(app: express.Application) {
     }
   });
 
+  app.post("/api/car-rentals/:id/generate-bill", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const updated = await storage.generateBilling(id, { invoiceNumber: `INV-${Date.now()}` });
+      res.json(updated);
+    } catch (error) {
+      console.error("Generate bill error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/car-rentals/:id/close", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      // For now, manually update status to closed
+      const { carRentals } = await import("../shared/schema");
+      const { eq } = await import("drizzle-orm");
+      const { db } = await import("./db");
+      
+      const [updated] = await db
+        .update(carRentals)
+        .set({
+          status: "closed",
+          completedAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .where(eq(carRentals.id, id))
+        .returning();
+      res.json(updated);
+    } catch (error) {
+      console.error("Close booking error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   app.get("/api/car-rentals/status/:status", async (req: Request, res: Response) => {
     try {
       const { status } = req.params;
