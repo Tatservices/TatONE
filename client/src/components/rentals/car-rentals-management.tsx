@@ -328,6 +328,7 @@ function VendorManagementTab() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingVendor, setEditingVendor] = useState<any>(null);
+  const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
   const { toast } = useToast();
 
   const vendorSchema = z.object({
@@ -437,6 +438,77 @@ function VendorManagementTab() {
     }
   };
 
+  // Edit/View vendor function
+  const handleEditVendor = (vendor: any) => {
+    setEditingVendor(vendor);
+    // Pre-populate form with vendor data
+    form.reset({
+      name: vendor.name || vendor.companyName || '',
+      contactPerson: vendor.contactPerson || '',
+      phone: vendor.phone || '',
+      email: vendor.email || '',
+      address: vendor.address || '',
+      gstNumber: vendor.gstNumber || '',
+      panNumber: vendor.panNumber || '',
+      status: vendor.status || 'active'
+    });
+    setIsDialogOpen(true);
+  };
+
+  // Update the onSubmit function to handle both add and edit
+  const handleFormSubmit = async (data: any) => {
+    try {
+      const url = editingVendor ? 
+        `/api/service-partners/${editingVendor.id}` : 
+        '/api/service-partners';
+      
+      const method = editingVendor ? 'PUT' : 'POST';
+      
+      const response = await fetch(url, {
+        method,
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          name: data.name,
+          contactPerson: data.contactPerson,
+          phone: data.phone,
+          email: data.email,
+          address: data.address,
+          gstNumber: data.gstNumber,
+          panNumber: data.panNumber,
+          status: data.status,
+          serviceCategory: 'Car Rental Vendor',
+          companyName: data.name
+        })
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || `Failed to ${editingVendor ? 'update' : 'add'} vendor`);
+      }
+      
+      toast({
+        title: "Success",
+        description: `Vendor ${editingVendor ? 'updated' : 'added'} successfully`,
+      });
+      
+      setIsDialogOpen(false);
+      setEditingVendor(null);
+      form.reset();
+      
+      // Force refresh the data
+      await refetch();
+    } catch (error: any) {
+      console.error(`${editingVendor ? 'Update' : 'Add'} vendor error:`, error);
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  };
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case "active": return "bg-green-100 text-green-800";
@@ -474,13 +546,19 @@ function VendorManagementTab() {
           </Button>
         </div>
 
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <Dialog open={isDialogOpen} onOpenChange={(open) => {
+          setIsDialogOpen(open);
+          if (!open) {
+            setEditingVendor(null);
+            form.reset();
+          }
+        }}>
           <DialogContent className="max-w-2xl">
             <DialogHeader>
-              <DialogTitle>Add New Vendor</DialogTitle>
+              <DialogTitle>{editingVendor ? 'Edit Vendor' : 'Add New Vendor'}</DialogTitle>
             </DialogHeader>
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <FormField
                     control={form.control}
@@ -668,7 +746,7 @@ function VendorManagementTab() {
                         onClick={(e) => {
                           e.preventDefault();
                           e.stopPropagation();
-                          console.log('Edit clicked for vendor:', vendor.name);
+                          handleEditVendor(vendor);
                         }}
                         data-testid={`button-edit-vendor-${vendor.id}`}
                       >
