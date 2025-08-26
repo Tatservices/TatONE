@@ -60,8 +60,8 @@ function Router() {
 
   // Handle redirect to dashboard after login - must be at top level
   useEffect(() => {
-    if (isAuthenticated && (location === "/" || location === "" || location === "/login")) {
-      setLocation("/");
+    if (isAuthenticated && (location === "/login")) {
+      setLocation("/?tab=dashboard");
     }
   }, [isAuthenticated, location, setLocation]);
 

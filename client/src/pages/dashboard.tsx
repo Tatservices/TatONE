@@ -129,7 +129,11 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 export default function Dashboard() {
   const [location] = useLocation();
-  const [activeTab, setActiveTab] = useState('dashboard');
+  // Initialize with dashboard tab from URL or default to dashboard
+  const [activeTab, setActiveTab] = useState(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    return urlParams.get('tab') || 'dashboard';
+  });
   const [editingRental, setEditingRental] = useState<any>(null);
   const [isDarkMode, setIsDarkMode] = useState(false);
   const { user, logout } = useSimpleAuth();
@@ -559,9 +563,9 @@ export default function Dashboard() {
                   ]}
                   searchPlaceholder="Search enquiries by company, contact person, or phone..."
                   actions={[
-                    { label: "View", variant: "default", onClick: (row: any) => console.log("View", row) },
-                    { label: "Edit", variant: "secondary", onClick: (row: any) => console.log("Edit", row) },
-                    { label: "Follow Up", variant: "outline", onClick: (row: any) => console.log("Follow Up", row) }
+                    { label: "View", variant: "default", onClick: (row: any) => window.open(`/enquiries?view=${row.id}`, '_blank') },
+                    { label: "Edit", variant: "secondary", onClick: (row: any) => window.location.href = `/enquiries?edit=${row.id}` },
+                    { label: "Follow Up", variant: "outline", onClick: (row: any) => window.location.href = `/enquiries?followup=${row.id}` }
                   ]}
                 />
               </div>
