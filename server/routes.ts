@@ -1583,30 +1583,38 @@ Format as bullet points, each 1-2 lines. Focus on actionable improvements.`;
 
       if (chartsAvailable && slaChartBuffer && csatChartBuffer && assignmentChartBuffer) {
         // Display charts if available
+        const chartWidth = 480;
+        const chartHeight = 180;
+        const pageWidth = doc.page.width - 80; // Account for margins
+        const chartX = 40 + (pageWidth - chartWidth) / 2; // Center horizontally
+        
         doc.fontSize(12).text('SLA Compliance Trend', { align: 'center' });
-        doc.image(slaChartBuffer, { fit: [500, 200], align: 'center' });
-        doc.moveDown(1);
+        doc.moveDown(0.5);
+        doc.image(slaChartBuffer, chartX, doc.y, { width: chartWidth, height: chartHeight });
+        doc.y += chartHeight + 20;
 
         doc.fontSize(12).text('Customer Satisfaction Trend', { align: 'center' });
-        doc.image(csatChartBuffer, { fit: [500, 200], align: 'center' });
-        doc.moveDown(1);
+        doc.moveDown(0.5);
+        doc.image(csatChartBuffer, chartX, doc.y, { width: chartWidth, height: chartHeight });
+        doc.y += chartHeight + 20;
 
         doc.fontSize(12).text('Assignment Time Performance', { align: 'center' });
-        doc.image(assignmentChartBuffer, { fit: [500, 200], align: 'center' });
-        doc.moveDown(2);
+        doc.moveDown(0.5);
+        doc.image(assignmentChartBuffer, chartX, doc.y, { width: chartWidth, height: chartHeight });
+        doc.y += chartHeight + 20;
       } else {
         // Display text-based data tables if charts not available
         doc.fontSize(14).text('SLA Compliance Trend', { align: 'center' });
         doc.fontSize(10);
         weeks.forEach((week, i) => {
-          doc.text(`${week}: ${slaComplianceTrend[i]}% (Target: 98%)`, { indent: 20 });
+          doc.text(`${week}: ${slaComplianceTrend[i]}% (Target: 98%)`, { align: 'left', indent: 20 });
         });
         doc.moveDown(1);
 
         doc.fontSize(14).text('Customer Satisfaction Trend', { align: 'center' });
         doc.fontSize(10);
         weeks.forEach((week, i) => {
-          doc.text(`${week}: ${csatTrend[i]} (Target: 4.0)`, { indent: 20 });
+          doc.text(`${week}: ${csatTrend[i]} (Target: 4.0)`, { align: 'left', indent: 20 });
         });
         doc.moveDown(1);
 
@@ -1614,7 +1622,7 @@ Format as bullet points, each 1-2 lines. Focus on actionable improvements.`;
         doc.fontSize(10);
         weeks.forEach((week, i) => {
           const status = assignmentTimeTrend[i] > 15 ? '⚠ Above Target' : '✓ On Target';
-          doc.text(`${week}: ${assignmentTimeTrend[i]} min ${status}`, { indent: 20 });
+          doc.text(`${week}: ${assignmentTimeTrend[i]} min ${status}`, { align: 'left', indent: 20 });
         });
         doc.moveDown(2);
 
