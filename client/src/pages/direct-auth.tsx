@@ -23,7 +23,7 @@ export default function DirectAuth() {
         localStorage.setItem('user', JSON.stringify(data.user));
         
         setTimeout(() => {
-          window.location.href = "/dashboard";
+          window.location.href = "/";
         }, 1000);
       } else {
         setStatus(`Failed: ${data.message || 'Unknown error'}`);
@@ -109,7 +109,7 @@ export default function DirectAuth() {
         </button>
         
         <button
-          onClick={() => window.location.href = "/dashboard"}
+          onClick={() => window.location.href = "/"}
           style={{
             width: '100%',
             padding: '0.75rem',

@@ -37,7 +37,7 @@ export default function DashboardDirect() {
   const logout = () => {
     localStorage.removeItem('auth-token');
     localStorage.removeItem('user');
-    window.location.href = '/login';
+    window.location.href = '/';
   };
 
   return (

@@ -37,7 +37,7 @@ export default function WorkingLoginPage() {
           setStatus("Authentication verified! Redirecting...");
           // Step 4: Force redirect
           setTimeout(() => {
-            window.location.replace("/dashboard");
+            window.location.replace("/");
           }, 1000);
         } else {
           setStatus("Auth verification failed!");
@@ -52,7 +52,7 @@ export default function WorkingLoginPage() {
   };
 
   const goToDashboard = () => {
-    window.location.replace("/dashboard");
+    window.location.replace("/");
   };
 
   return (
