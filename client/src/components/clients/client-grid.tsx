@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { getStatusColor } from "@/lib/utils";
 import { ActiveClient } from "@shared/schema";
+import { useIsAdmin } from "@/lib/admin-utils";
 
 // Function to determine client data completeness status
 const getClientCompletionStatus = (client: ActiveClient) => {
@@ -42,6 +43,7 @@ export default function ClientGrid() {
   const [searchQuery, setSearchQuery] = useState("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const isAdmin = useIsAdmin();
 
   const { data: clients, isLoading } = useQuery<ActiveClient[]>({
     queryKey: ["/api/active-clients", searchQuery],
@@ -242,16 +244,22 @@ export default function ClientGrid() {
                         >
                           <span className="material-icons text-sm">assignment</span>
                         </Button>
-                        <Button
-                          size="sm"
-                          variant="destructive"
-                          className="h-8 w-8 p-0"
-                          onClick={() => deleteClientMutation.mutate(client.id)}
-                          disabled={deleteClientMutation.isPending}
-                          data-testid={`button-delete-${client.id}`}
-                        >
-                          <span className="material-icons text-sm">delete</span>
-                        </Button>
+                        {isAdmin && (
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            className="h-8 w-8 p-0"
+                            onClick={() => {
+                              if (window.confirm('Are you sure you want to delete this client? This action cannot be undone.')) {
+                                deleteClientMutation.mutate(client.id);
+                              }
+                            }}
+                            disabled={deleteClientMutation.isPending}
+                            data-testid={`button-delete-${client.id}`}
+                          >
+                            <span className="material-icons text-sm">delete</span>
+                          </Button>
+                        )}
                       </div>
                     </td>
                   </tr>

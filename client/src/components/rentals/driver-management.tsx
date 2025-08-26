@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useIsAdmin } from "@/lib/admin-utils";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,6 +44,7 @@ export default function DriverManagement() {
   const [complianceFilter, setComplianceFilter] = useState<"all" | "expiring" | "expired" | "compliant">("all");
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const isAdmin = useIsAdmin();
 
   // Fetch drivers from API using new unified client
   const { data: drivers = [], isLoading } = useQuery({
@@ -816,9 +818,20 @@ export default function DriverManagement() {
                         >
                           <Edit className="h-3 w-3" />
                         </Button>
-                        <Button size="sm" variant="outline">
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
+                        {isAdmin && (
+                          <Button 
+                            size="sm" 
+                            variant="destructive"
+                            onClick={() => {
+                              if (window.confirm('Are you sure you want to delete this driver? This action cannot be undone.')) {
+                                deleteDriverMutation.mutate(driver.id);
+                              }
+                            }}
+                            disabled={deleteDriverMutation.isPending}
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>

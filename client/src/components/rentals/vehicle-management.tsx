@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useIsAdmin } from "@/lib/admin-utils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { apiFetch } from "@/lib/api";
@@ -65,6 +66,7 @@ export default function VehicleManagement() {
   const [complianceFilter, setComplianceFilter] = useState<"all" | "expiring" | "expired" | "compliant">("all");
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const isAdmin = useIsAdmin();
 
   const form = useForm<VehicleFormData>({
     resolver: zodResolver(vehicleSchema),
@@ -751,13 +753,21 @@ export default function VehicleManagement() {
                         >
                           <Edit className="h-4 w-4" />
                         </Button>
-                        <Button
-                          size="sm"
-                          variant="destructive"
-                          className="p-2"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                        {isAdmin && (
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            className="p-2"
+                            onClick={() => {
+                              if (window.confirm('Are you sure you want to delete this vehicle? This action cannot be undone.')) {
+                                deleteVehicleMutation.mutate(vehicle.id);
+                              }
+                            }}
+                            disabled={deleteVehicleMutation.isPending}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>

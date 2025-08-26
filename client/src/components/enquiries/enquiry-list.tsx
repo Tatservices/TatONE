@@ -8,7 +8,8 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { formatDate, getStatusColor } from "@/lib/utils";
 import { Enquiry } from "@shared/schema";
-import { Eye, Edit } from "lucide-react";
+import { Eye, Edit, Trash2 } from "lucide-react";
+import { useIsAdmin } from "@/lib/admin-utils";
 import SimpleEnquiryForm from "./simple-enquiry-form";
 import { useAuth } from "@/components/auth/SimpleAuthProvider";
 
@@ -20,6 +21,7 @@ export default function EnquiryList() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const isAdmin = useIsAdmin();
 
 
   const { data: enquiries, isLoading } = useQuery<Enquiry[]>({

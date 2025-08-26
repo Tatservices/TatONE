@@ -13,6 +13,7 @@ import { formatDateTime, getStatusColor, generateCustomerMessage, generateDriver
 import { CarRental } from "@shared/schema";
 import { RENTAL_STATUSES } from "@/types";
 import { Edit, Trash2, MessageCircle, Car, User, Phone, MapPin, Calendar, Eye, Download, Mail, FileText, CheckCircle, XCircle, Clock, AlertCircle, UserCheck } from "lucide-react";
+import { useIsAdmin } from "@/lib/admin-utils";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -31,6 +32,7 @@ export default function RentalList({ onEdit }: RentalListProps) {
   const [assigningRental, setAssigningRental] = useState<CarRental | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const isAdmin = useIsAdmin();
 
   const { data: rentals, isLoading } = useQuery<CarRental[]>({
     queryKey: ["/api/car-rentals", searchQuery],
@@ -401,7 +403,7 @@ Notes: ${(rental as any).notes || 'None'}
       assignForm.setValue("driverId", driverId);
       assignForm.setValue("driverName", selectedDriver.name);
       assignForm.setValue("driverMobile", selectedDriver.phone);
-      assignForm.setValue("vehicleRegNo", selectedDriver.vehicleAssigned.split(" ")[0]);
+      assignForm.setValue("vehicleRegNo", selectedDriver.vehicleAssigned?.split(" ")[0] || "");
     }
   };
 
@@ -634,16 +636,22 @@ Notes: ${(rental as any).notes || 'None'}
                           >
                             <UserCheck className="h-3 w-3" />
                           </Button>
-                          <Button 
-                            size="sm" 
-                            variant="destructive"
-                            className="p-1 h-7 w-7"
-                            title="Cancel"
-                            onClick={() => deleteRentalMutation.mutate(rental.id)}
-                            disabled={deleteRentalMutation.isPending}
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
+                          {isAdmin && (
+                            <Button 
+                              size="sm" 
+                              variant="destructive"
+                              className="p-1 h-7 w-7"
+                              title="Delete"
+                              onClick={() => {
+                                if (window.confirm('Are you sure you want to delete this booking? This action cannot be undone.')) {
+                                  deleteRentalMutation.mutate(rental.id);
+                                }
+                              }}
+                              disabled={deleteRentalMutation.isPending}
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          )}
                         </div>
                       </TableCell>
                     </TableRow>

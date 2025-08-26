@@ -15,6 +15,7 @@ import { z } from "zod";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Building2, Plus, Edit, Trash2, Search, Phone, MapPin, Star, Users, Calendar, TrendingUp, DollarSign } from "lucide-react";
+import { useIsAdmin } from "@/lib/admin-utils";
 import { VEHICLE_TYPES } from "@/types";
 
 const vendorSchema = z.object({
@@ -40,6 +41,7 @@ export default function VendorManagement() {
   const [editingVendor, setEditingVendor] = useState<VendorType | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const isAdmin = useIsAdmin();
 
   // Fetch vendors from API  
   const { data: vendors = [], isLoading } = useQuery<VendorType[]>({
@@ -487,9 +489,20 @@ export default function VendorManagement() {
                       >
                         <Edit className="h-3 w-3" />
                       </Button>
-                      <Button size="sm" variant="outline">
-                        <Trash2 className="h-3 w-3" />
-                      </Button>
+                      {isAdmin && (
+                        <Button 
+                          size="sm" 
+                          variant="destructive"
+                          onClick={() => {
+                            if (window.confirm('Are you sure you want to delete this vendor? This action cannot be undone.')) {
+                              deleteVendorMutation.mutate(vendor.id);
+                            }
+                          }}
+                          disabled={deleteVendorMutation.isPending}
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>

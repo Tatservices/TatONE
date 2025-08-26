@@ -7,11 +7,13 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { getStatusColor } from "@/lib/utils";
 import { ServicePartner } from "@shared/schema";
+import { useIsAdmin } from "@/lib/admin-utils";
 
 export default function PartnerGrid() {
   const [searchQuery, setSearchQuery] = useState("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const isAdmin = useIsAdmin();
 
   const { data: partners, isLoading } = useQuery<ServicePartner[]>({
     queryKey: ["/api/service-partners", searchQuery],
@@ -201,16 +203,22 @@ export default function PartnerGrid() {
                         >
                           <span className="material-icons text-sm">message</span>
                         </Button>
-                        <Button
-                          size="sm"
-                          variant="destructive"
-                          className="h-8 w-8 p-0"
-                          onClick={() => deletePartnerMutation.mutate(partner.id)}
-                          disabled={deletePartnerMutation.isPending}
-                          data-testid={`button-delete-${partner.id}`}
-                        >
-                          <span className="material-icons text-sm">delete</span>
-                        </Button>
+                        {isAdmin && (
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            className="h-8 w-8 p-0"
+                            onClick={() => {
+                              if (window.confirm('Are you sure you want to delete this partner? This action cannot be undone.')) {
+                                deletePartnerMutation.mutate(partner.id);
+                              }
+                            }}
+                            disabled={deletePartnerMutation.isPending}
+                            data-testid={`button-delete-${partner.id}`}
+                          >
+                            <span className="material-icons text-sm">delete</span>
+                          </Button>
+                        )}
                       </div>
                     </td>
                   </tr>
