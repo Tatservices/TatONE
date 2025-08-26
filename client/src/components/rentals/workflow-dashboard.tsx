@@ -481,6 +481,8 @@ export default function WorkflowDashboard({ onCreateBooking }: WorkflowDashboard
   const getFilteredBookings = () => {
     if (activeTab === "all") return allBookings;
     if (activeTab === "sla-breached") return slaBreached;
+    if (activeTab === "pending") return allBookings.filter(booking => ["pending", "vendor_assigned", "driver_assigned"].includes(booking.status));
+    if (activeTab === "completed") return allBookings.filter(booking => ["completed", "feedback_pending"].includes(booking.status));
     return allBookings.filter(booking => booking.status === activeTab);
   };
 
@@ -534,12 +536,13 @@ export default function WorkflowDashboard({ onCreateBooking }: WorkflowDashboard
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-6">
+        <TabsList className="grid w-full grid-cols-7">
           <TabsTrigger value="all">All ({allBookings.length})</TabsTrigger>
-          <TabsTrigger value="pending">Pending ({counts.pending})</TabsTrigger>
-          <TabsTrigger value="in_progress">Active ({counts.in_progress})</TabsTrigger>
-          <TabsTrigger value="completed">Complete ({counts.completed})</TabsTrigger>
-          <TabsTrigger value="billing_pending">Billing ({counts.billing_pending})</TabsTrigger>
+          <TabsTrigger value="pending">Pending Action ({counts.pending + counts.vendor_assigned + counts.driver_assigned})</TabsTrigger>
+          <TabsTrigger value="in_progress">Active Trip ({counts.in_progress})</TabsTrigger>
+          <TabsTrigger value="completed">Completed ({counts.completed + counts.feedback_pending})</TabsTrigger>
+          <TabsTrigger value="billing_pending">Ready to Bill ({counts.billing_pending})</TabsTrigger>
+          <TabsTrigger value="closed">Billed & Closed ({counts.closed})</TabsTrigger>
           <TabsTrigger value="sla-breached" className="text-red-600">
             <AlertCircle className="w-4 h-4 mr-1" />
             SLA ({counts.sla_breached})
@@ -547,6 +550,65 @@ export default function WorkflowDashboard({ onCreateBooking }: WorkflowDashboard
         </TabsList>
 
         <TabsContent value={activeTab} className="space-y-4">
+          {/* Action Steps Guide */}
+          {activeTab === "pending" && filteredBookings.length > 0 && (
+            <Card className="bg-blue-50 border-blue-200">
+              <CardContent className="p-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <AlertCircle className="w-5 h-5 text-blue-600" />
+                  <h3 className="font-semibold text-blue-900">Pending Actions Required</h3>
+                </div>
+                <div className="text-sm text-blue-800 space-y-1">
+                  <p><strong>• Pending:</strong> Click 👤 Assign Vendor button to assign a service partner</p>
+                  <p><strong>• Vendor Assigned:</strong> Click 🚗 Assign Driver button to assign vehicle and driver</p>
+                  <p><strong>• Driver Assigned:</strong> Click 📍 Start Trip button when journey begins</p>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+          
+          {activeTab === "in_progress" && filteredBookings.length > 0 && (
+            <Card className="bg-orange-50 border-orange-200">
+              <CardContent className="p-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <Car className="w-5 h-5 text-orange-600" />
+                  <h3 className="font-semibold text-orange-900">Active Trips</h3>
+                </div>
+                <p className="text-sm text-orange-800">
+                  <strong>Action:</strong> Click ✅ Complete Trip button when journey is finished to enter final details
+                </p>
+              </CardContent>
+            </Card>
+          )}
+          
+          {activeTab === "completed" && filteredBookings.length > 0 && (
+            <Card className="bg-green-50 border-green-200">
+              <CardContent className="p-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <CheckCircle className="w-5 h-5 text-green-600" />
+                  <h3 className="font-semibold text-green-900">Completed Trips</h3>
+                </div>
+                <p className="text-sm text-green-800">
+                  <strong>Action:</strong> Click ⭐ Collect Feedback button to gather customer feedback before billing
+                </p>
+              </CardContent>
+            </Card>
+          )}
+          
+          {activeTab === "billing_pending" && filteredBookings.length > 0 && (
+            <Card className="bg-teal-50 border-teal-200">
+              <CardContent className="p-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <Receipt className="w-5 h-5 text-teal-600" />
+                  <h3 className="font-semibold text-teal-900">Ready for Billing</h3>
+                </div>
+                <p className="text-sm text-teal-800">
+                  <strong>Action:</strong> Click 🧾 Generate Bill button to create invoice and close booking
+                </p>
+              </CardContent>
+            </Card>
+          )}
+          
           {filteredBookings.length === 0 ? (
             <Card>
               <CardContent className="flex items-center justify-center h-32">
