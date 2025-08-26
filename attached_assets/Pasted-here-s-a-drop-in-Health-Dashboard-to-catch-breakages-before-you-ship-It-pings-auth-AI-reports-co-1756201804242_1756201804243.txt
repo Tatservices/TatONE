@@ -1,0 +1,193 @@
+here’s a drop-in Health Dashboard to catch breakages before you ship.
+It pings auth, AI, reports, core lists, and verifies permissions/cache. Green = good, Amber = degraded, Red = fail.
+
+A) Backend: /api/health/full
+
+Create routes/health.ts:
+
+import express from "express";
+const router = express.Router();
+
+router.get("/full", async (req, res) => {
+  const ok = (b: boolean) => (b ? "ok" : "fail");
+  const started = Date.now();
+  const out: any = { startedAt: new Date().toISOString(), checks: [] };
+
+  async function check(name: string, fn: () => Promise<Response | any>) {
+    const t0 = Date.now();
+    try {
+      const r = await fn();
+      const status = (r?.status && r.status >= 200 && r.status < 300) || r === true;
+      out.checks.push({ name, status: status ? "ok" : "fail", ms: Date.now() - t0 });
+    } catch (e: any) {
+      out.checks.push({ name, status: "fail", ms: Date.now() - t0, error: String(e?.message || e) });
+    }
+  }
+
+  // NOTE: call your internal services directly (DB/ORM calls) for more signal.
+  // Auth
+  await check("auth:me", async () => fetch("http://localhost:3000/api/auth/me", { credentials: "include" }));
+  await check("auth:refresh", async () => fetch("http://localhost:3000/api/auth/refresh", { credentials: "include" }));
+
+  // Core data
+  await check("bookings:list", async () => fetch("http://localhost:3000/api/bookings?limit=1"));
+  await check("drivers:list",   async () => fetch("http://localhost:3000/api/drivers?limit=1"));
+  await check("vehicles:list",  async () => fetch("http://localhost:3000/api/vehicles?limit=1"));
+  await check("vendors:list",   async () => fetch("http://localhost:3000/api/vendors?limit=1"));
+
+  // Critical actions (dry-run endpoints recommended)
+  await check("report:sixsigma", async () => fetch("http://localhost:3000/api/reports/six-sigma", { method: "POST" }));
+  await check("ai:interpret",    async () => fetch("http://localhost:3000/api/ai/interpret", { method: "POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ query: "show open tickets" }) }));
+
+  // DB ping (replace with your ORM)
+  await check("db:ping", async () => true);
+
+  out.elapsedMs = Date.now() - started;
+  const fails = out.checks.filter((c: any) => c.status !== "ok").length;
+  out.overall = fails === 0 ? "ok" : fails <= 2 ? "degraded" : "fail";
+  res.json(out);
+});
+
+export default router;
+
+
+Mount it:
+
+// server.ts
+import health from "./routes/health";
+app.use("/api/health", health);
+
+B) Frontend: Health Dashboard (React)
+
+Create src/features/health/HealthDashboard.tsx:
+
+import { useEffect, useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+
+type Check = { name:string; status:"ok"|"fail"; ms:number; error?:string };
+type Report = { overall:"ok"|"degraded"|"fail"; elapsedMs:number; checks:Check[]; startedAt:string };
+
+const color = (s:"ok"|"degraded"|"fail") =>
+  s==="ok" ? "bg-emerald-100 text-emerald-800"
+: s==="degraded" ? "bg-amber-100 text-amber-800"
+: "bg-rose-100 text-rose-800";
+
+export default function HealthDashboard() {
+  const [data, setData] = useState<Report|null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const run = async () => {
+    setLoading(true);
+    try {
+      const r = await fetch("/api/health/full", { credentials: "include" });
+      setData(await r.json());
+    } finally { setLoading(false); }
+  };
+
+  useEffect(() => { run(); }, []);
+
+  const groups = useMemo(() => {
+    if (!data) return {};
+    const g: Record<string, Check[]> = {};
+    for (const c of data.checks) {
+      const key =
+        c.name.startsWith("auth:") ? "Authentication" :
+        c.name.startsWith("bookings:") || c.name.endsWith(":list") ? "Core Data" :
+        c.name.startsWith("report:") ? "Reports" :
+        c.name.startsWith("ai:") ? "AI" :
+        c.name.startsWith("db:") ? "Database" : "Other";
+      (g[key] ||= []).push(c);
+    }
+    return g;
+  }, [data]);
+
+  return (
+    <div className="p-6 space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold">System Health</h1>
+          <p className="text-sm opacity-60">Quick pre-deployment smoke of critical paths</p>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className={`px-3 py-1 rounded ${color(data?.overall || "fail")}`}>
+            {data?.overall?.toUpperCase() || "…"}
+          </span>
+          <Button variant="outline" onClick={run} disabled={loading}>
+            {loading ? "Running…" : "Run checks"}
+          </Button>
+        </div>
+      </div>
+
+      {data && (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {Object.entries(groups).map(([title, checks]) => (
+            <Card key={title} className="border-0 shadow-sm">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="font-medium">{title}</div>
+                  <div className="text-xs opacity-60">{new Date(data.startedAt).toLocaleString()}</div>
+                </div>
+                <div className="space-y-2">
+                  {checks.map(c => (
+                    <div key={c.name} className="flex items-center justify-between text-sm">
+                      <div className="flex items-center gap-2">
+                        <span className={`inline-block w-2 h-2 rounded-full ${c.status==="ok"?"bg-emerald-500":"bg-rose-500"}`}/>
+                        <span>{c.name}</span>
+                      </div>
+                      <div className="text-xs opacity-70">{c.ms}ms</div>
+                    </div>
+                  ))}
+                </div>
+                {checks.some(c=>c.error) && (
+                  <details className="mt-3">
+                    <summary className="text-xs cursor-pointer">Errors</summary>
+                    <ul className="text-xs mt-2 space-y-1">
+                      {checks.filter(c=>c.error).map(c => (
+                        <li key={c.name}><span className="font-mono">{c.name}</span>: {c.error}</li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {!data && <div className="text-sm opacity-70">No data yet.</div>}
+    </div>
+  );
+}
+
+
+Route & link in your app:
+
+// router
+<Route path="/health" element={<PrivateRoute><HealthDashboard/></PrivateRoute>} />
+
+// somewhere in Admin/Analytics menu
+<NavLink to="/health">System Health</NavLink>
+
+C) What this catches immediately
+
+401 / token refresh loops (auth checks fail → red)
+
+DB/ORM outage (db ping → red)
+
+AI/Report regressions (endpoints red)
+
+Slow endpoints (ms indicator turns into quick perf budget)
+
+Gives you a single page to open before deploy; if overall ≠ OK, don’t ship.
+
+D) Extend in 2 minutes
+
+Add your own checks:
+
+await check("billing:invoice:dryrun", async () =>
+  fetch("http://localhost:3000/api/billing/dryrun", { method:"POST", headers:{'Content-Type':'application/json'}, body: JSON.stringify({ bookingId: "SAMPLE" }) })
+);
+
+
+This dashboard + the CI/E2E you already have will stop the “fix one thing, another breaks” cycle and give you a fast go/no-go before each release.

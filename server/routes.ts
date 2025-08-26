@@ -7,10 +7,14 @@ import { registerAIRoutes } from "./ai-routes";
 import { ScreenshotGenerator, getUserManualScreenshots } from "./screenshot-generator";
 import * as XLSX from "xlsx";
 import multer from "multer";
+import healthRoutes from "./routes/health";
 
 export function registerRoutes(app: express.Application) {
   // Configure multer for file uploads
   const upload = multer({ storage: multer.memoryStorage() });
+
+  // Register health monitoring routes
+  app.use("/api/health", healthRoutes);
 
   // Register AI routes
   registerAIRoutes(app);

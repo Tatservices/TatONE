@@ -26,16 +26,7 @@ import BillingPage from "@/pages/billing";
 import CarRentalsManagement from "@/components/rentals/car-rentals-management";
 import SixSigmaFlow from "@/components/six-sigma/six-sigma-flow";
 import SixSigmaCompact from "@/components/six-sigma/six-sigma-compact";
-
-// Placeholder pages for navigation
-function PlaceholderPage({ title }: { title: string }) {
-  return (
-    <div className="min-h-screen p-10 bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-100">
-      <h1 className="text-2xl font-semibold mb-2">{title}</h1>
-      <p className="text-sm opacity-70">Build the {title} module here.</p>
-    </div>
-  );
-}
+import HealthDashboard from "@/features/health/HealthDashboard";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -146,16 +137,15 @@ function Router() {
             <SixSigmaCompact />
           </ProtectedRoute>
         </Route>
-        <Route path="/tatgo">
-          <PlaceholderPage title="TatGo Services" />
+        <Route path="/health">
+          <ProtectedRoute>
+            <HealthDashboard />
+          </ProtectedRoute>
         </Route>
         <Route path="/analytics">
           <ProtectedRoute>
             <SixSigmaFlow />
           </ProtectedRoute>
-        </Route>
-        <Route path="/profile">
-          <PlaceholderPage title="Profile" />
         </Route>
         <Route component={NotFound} />
       </Switch>

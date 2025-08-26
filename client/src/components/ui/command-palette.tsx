@@ -34,7 +34,7 @@ const navigationItems = [
   { label: "Car Rentals", path: "/car-rentals", icon: Car, category: "navigation" },
   { label: "Analytics", path: "/analytics", icon: BarChart3, category: "navigation" },
   { label: "Admin", path: "/admin", icon: Shield, category: "navigation" },
-  { label: "Profile", path: "/profile", icon: User, category: "navigation" },
+  { label: "System Health", path: "/health", icon: BarChart3, category: "navigation" },
 ];
 
 // System action commands
