@@ -320,14 +320,16 @@ function VendorManagementTab() {
     },
   });
 
-  // Fetch vendors from API
-  const { data: vendors = [], isLoading } = useQuery({
+  // Fetch vendors from API - Force fresh data
+  const { data: vendors = [], isLoading, refetch } = useQuery({
     queryKey: ["/api/service-partners"],
     queryFn: async () => {
       const response = await fetch("/api/service-partners");
       if (!response.ok) throw new Error("Failed to fetch vendors");
       return response.json();
     },
+    staleTime: 0, // Always fetch fresh data
+    gcTime: 0, // Don't cache at all for debugging
   });
 
   const onSubmit = (data: any) => {
@@ -355,13 +357,28 @@ function VendorManagementTab() {
           <h3 className="text-lg font-semibold text-gray-900">Vendor Management</h3>
           <p className="text-gray-500 text-sm">Manage service providers and vehicle owners</p>
         </div>
+        <div className="flex gap-2">
+          <Button 
+            onClick={() => setIsDialogOpen(true)} 
+            className="bg-blue-600 hover:bg-blue-700"
+            data-testid="button-add-vendor"
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            Add Vendor
+          </Button>
+          <Button 
+            onClick={() => {
+              console.log('Manual refresh clicked - Vendor Management Tab');
+              refetch();
+            }} 
+            variant="outline"
+            data-testid="button-refresh-vendors-tab"
+          >
+            🔄 Refresh
+          </Button>
+        </div>
+
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogTrigger asChild>
-            <Button className="bg-blue-600 hover:bg-blue-700">
-              <Plus className="h-4 w-4 mr-2" />
-              Add Vendor
-            </Button>
-          </DialogTrigger>
           <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle>Add New Vendor</DialogTitle>
@@ -493,7 +510,23 @@ function VendorManagementTab() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {vendors.map((vendor) => (
+              {isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center py-8">
+                    <div className="flex items-center justify-center">
+                      <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
+                      <span className="ml-2">Loading vendors...</span>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : vendors.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center py-8 text-gray-500">
+                    No vendors found. Click "Add Vendor" to get started.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                vendors.map((vendor) => (
                 <TableRow key={vendor.id}>
                   <TableCell>
                     <div>
@@ -533,16 +566,38 @@ function VendorManagementTab() {
                   </TableCell>
                   <TableCell>
                     <div className="flex space-x-2">
-                      <Button size="sm" variant="outline">
+                      <Button 
+                        size="sm" 
+                        variant="outline"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          console.log('Edit clicked for vendor:', vendor.name);
+                        }}
+                        data-testid={`button-edit-vendor-${vendor.id}`}
+                      >
                         <Edit className="h-3 w-3" />
                       </Button>
-                      <Button size="sm" variant="outline">
+                      <Button 
+                        size="sm" 
+                        variant="outline"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          console.log('Delete clicked for vendor:', vendor.name);
+                          if (window.confirm('Are you sure you want to delete this vendor?')) {
+                            // Delete functionality would go here
+                          }
+                        }}
+                        data-testid={`button-delete-vendor-${vendor.id}`}
+                      >
                         <Trash2 className="h-3 w-3" />
                       </Button>
                     </div>
                   </TableCell>
                 </TableRow>
-              ))}
+                ))
+              )}
             </TableBody>
           </Table>
         </CardContent>

@@ -1,0 +1,210 @@
+if both action buttons don’t respond and the same demo row (“Jane Smith”) still shows after you wiped data, you’re almost certainly hitting a combo of:
+
+An invisible overlay trapping clicks (common with Dialog/Sheet/Tooltip backdrops).
+
+A hard-coded fallback row rendered when the API doesn’t hydrate fast enough (or when a query returns empty).
+
+Here’s how to fix this cleanly and prove it.
+
+1) Find who is stealing the click (overlay trap)
+
+Open DevTools → Console and paste this one-liner. Then click right on top of the Add Vendor button.
+
+document.addEventListener('click', (e) => {
+  console.log('Clicked element:', e.target, ' | top element under cursor:', document.elementFromPoint(e.clientX, e.clientY));
+}, {capture:true});
+
+
+If the top element is not the Button but a full-width <div class="fixed ..."> (dialog/tooltip/blur layer), that’s your trap.
+
+Fix the trap (drop-in CSS/props)
+
+Ensure hidden overlays don’t capture events:
+
+/* when hidden */
+[data-overlay-hidden="true"] { pointer-events: none !important; opacity: 0 !important; }
+
+
+And for Radix/Shadcn Dialog:
+
+<Dialog open={open} onOpenChange={setOpen}>
+  {/* Key line prevents "Missing Description" warning & random traps */}
+  <DialogContent aria-describedby={undefined} />
+</Dialog>
+
+
+If you’ve got your own overlay:
+
+<div className={open ? "fixed inset-0 bg-black/40" : "fixed inset-0 bg-transparent pointer-events-none"} />
+
+2) Make sure the Button actually fires (and isn’t inside a form)
+
+Buttons inside a <form> default to type="submit" and may be prevented by validation or reload the page. Add type="button" explicitly and log:
+
+<Button type="button" onClick={() => { 
+  console.log('Add Vendor clicked'); 
+  setOpen(true);
+}}>
+  Add Vendor
+</Button>
+
+
+If you don’t see the log → it’s still an overlay/z-index issue.
+
+3) Remove any hard-coded fallback row
+
+Search the codebase for the vendor that keeps reappearing:
+
+# in your project root
+rg -n "Jane Smith|partner@test.com|vehicles bookings" client server
+
+
+You’ll likely find a placeholder like:
+
+{(data?.length ? data : [{ name: 'Jane Smith', ... }]).map(...)}
+// or
+{data?.map(...) ?? <StaticRow />}
+
+
+Delete the fallback. If the API is empty, show an “empty state” instead:
+
+{!data?.length ? (
+  <div className="text-sm text-gray-500">No vendors yet</div>
+) : (
+  data.map(/* ... */)
+)}
+
+4) Ensure data really fetches & re-fetches
+
+If you don’t provide a queryFn or a default query function, React Query won’t call the network and you’ll keep seeing cached or static rows.
+
+Either provide a default queryFn:
+
+// client/src/lib/queryClient.ts
+import { QueryClient } from '@tanstack/react-query';
+
+const API = import.meta.env.VITE_API_BASE ?? '';
+async function apiGet(path: string) {
+  const res = await fetch(`${API}${path}`, {
+    credentials: 'include',
+    headers: {
+      Accept: 'application/json',
+      Authorization: `Bearer ${localStorage.getItem('tat_access_token')||''}`
+    }
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status} ${path}`);
+  return res.json();
+}
+
+export const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      queryFn: ({ queryKey }) => apiGet(String(queryKey[0])),
+      staleTime: 30_000,
+      refetchOnWindowFocus: true,
+    }
+  }
+});
+
+
+Or add queryFn everywhere you call useQuery.
+
+Also, after a mutation, invalidate to refresh UI:
+
+await mutateAsync(payload);
+queryClient.invalidateQueries({ queryKey: ['/api/service-partners'] });
+
+5) Make sure the API isn’t cached at the edge
+
+Add no-store on all API routes (server):
+
+app.use('/api', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Vary', 'Authorization, Cookie');
+  next();
+});
+
+
+Then hard refresh the browser and clear app storage once (Application tab → Storage → Clear site data). If you ever enabled a service worker/MSW, unregister it.
+
+6) Drop-in, working Vendor block (paste to compare)
+import { useQuery, useMutation } from '@tanstack/react-query';
+import { queryClient } from '@/lib/queryClient';
+import { Button } from '@/components/ui/button';
+
+const api = (p:string, init?:RequestInit) =>
+  fetch((import.meta.env.VITE_API_BASE ?? '') + p, {
+    credentials: 'include',
+    headers: { 'Content-Type':'application/json', Authorization: `Bearer ${localStorage.getItem('tat_access_token')||''}` },
+    ...init
+  }).then(r => r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status} ${p}`)));
+
+export default function VendorManagement() {
+  const { data = [], isLoading, isError } = useQuery({
+    queryKey: ['/api/service-partners'],
+    // include this if you didn’t configure a default queryFn:
+    queryFn: () => api('/api/service-partners'),
+  });
+
+  const addVendor = useMutation({
+    mutationFn: (payload:any) => api('/api/service-partners', { method:'POST', body: JSON.stringify(payload) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['/api/service-partners'] })
+  });
+
+  if (isLoading) return <div>Loading…</div>;
+  if (isError)   return <div className="text-red-600">Failed to load vendors.</div>;
+
+  return (
+    <div>
+      <div className="flex justify-between items-center mb-3">
+        <h2 className="font-semibold">Vendor Management</h2>
+        <Button type="button" onClick={() => addVendor.mutate({ name:'Test Vendor', phone:'9999999999' })}>
+          Add Vendor
+        </Button>
+      </div>
+
+      {!data.length ? (
+        <div className="text-sm text-gray-500">No vendors yet.</div>
+      ) : (
+        <ul className="divide-y">
+          {data.map((v:any) => (
+            <li key={v.id} className="py-2 flex justify-between">
+              <span>{v.name} · {v.phone}</span>
+              <div className="flex gap-2">
+                <Button type="button" variant="outline" onClick={() => {/* open edit dialog */}}>Edit</Button>
+                <Button type="button" variant="destructive" onClick={async () => {
+                  await api(`/api/service-partners/${v.id}`, { method:'DELETE' });
+                  queryClient.invalidateQueries({ queryKey: ['/api/service-partners'] });
+                }}>Delete</Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+7) Quick sanity on the API itself
+
+From your machine:
+
+curl -i "$VITE_API_BASE/api/service-partners"
+# Expect: [] (empty) — if not empty, you didn’t delete the right DB/data
+
+
+If API returns [] but the UI still shows “Jane Smith”, it’s 100% a client fallback/cache as described above.
+
+Summary of the minimum you should do now
+
+Add a default queryFn (or explicit queryFn in each query).
+
+Remove hard-coded fallbacks (search for “Jane Smith”).
+
+Ensure hidden overlays use pointer-events: none.
+
+Add type="button" and a simple console.log to each action button to prove the handler fires.
+
+Set Cache-Control: no-store on the API and clear browser storage once.
+
+Do these 5 and your buttons will respond, and the phantom row will disappear for good. If you can share the VendorManagement component and the overlay/Dialog code, I’ll mark the exact lines to change.
