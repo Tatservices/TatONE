@@ -819,46 +819,103 @@ function DriverManagementTab() {
               variant: "destructive",
             });
 
-            // Create error popup
+            // Create error popup with proper event handling
             const errorPopup = document.createElement('div');
             errorPopup.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 9999; display: flex; align-items: center; justify-content: center;';
             errorPopup.innerHTML = `
-              <div style="background: white; padding: 24px; border-radius: 8px; max-width: 600px; max-height: 80vh; overflow-y: auto;">
+              <div style="background: white; padding: 24px; border-radius: 8px; max-width: 600px; max-height: 80vh; overflow-y: auto; position: relative;">
                 <h3 style="margin: 0 0 16px 0; color: #dc2626;">Driver Import Validation Errors</h3>
                 <div style="margin-bottom: 16px; padding: 12px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 4px;">
                   <strong>Found ${errorMessages.length} validation errors in ${validationErrors.length} rows</strong>
                 </div>
                 <div style="background: #f9fafb; padding: 12px; border-radius: 4px; max-height: 300px; overflow-y: auto; font-family: monospace; font-size: 12px; white-space: pre-wrap;">${errorMessages.slice(0, 15).join('\n')}${errorMessages.length > 15 ? `\n\n...and ${errorMessages.length - 15} more errors` : ''}</div>
-                <div style="display: flex; justify-content: flex-end; margin-top: 16px;">
-                  <button onclick="this.closest('div').remove()" style="padding: 8px 16px; background: #dc2626; color: white; border: none; border-radius: 4px; cursor: pointer;">Close</button>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px;">
+                  <small style="color: #6b7280;">Press ESC to close</small>
+                  <div style="display: flex; gap: 8px;">
+                    <button id="closeErrorPopup" style="padding: 8px 16px; background: #6b7280; color: white; border: none; border-radius: 4px; cursor: pointer;">Cancel</button>
+                    <button id="closeErrorPopupMain" style="padding: 8px 16px; background: #dc2626; color: white; border: none; border-radius: 4px; cursor: pointer;">Close</button>
+                  </div>
                 </div>
               </div>
             `;
+
+            // Add event listeners for proper closing
+            const closeErrorPopup = () => {
+              document.body.removeChild(errorPopup);
+              document.removeEventListener('keydown', handleEscKey);
+            };
+
+            const handleEscKey = (e: KeyboardEvent) => {
+              if (e.key === 'Escape') {
+                closeErrorPopup();
+              }
+            };
+
+            // Backdrop click to close
+            errorPopup.addEventListener('click', (e) => {
+              if (e.target === errorPopup) {
+                closeErrorPopup();
+              }
+            });
+
+            // Button click handlers
+            errorPopup.querySelector('#closeErrorPopup')?.addEventListener('click', closeErrorPopup);
+            errorPopup.querySelector('#closeErrorPopupMain')?.addEventListener('click', closeErrorPopup);
+
+            // ESC key handler
+            document.addEventListener('keydown', handleEscKey);
+
             document.body.appendChild(errorPopup);
             return;
           }
 
-          // Show confirmation dialog
+          // Show confirmation dialog with proper event handling
           const confirmPopup = document.createElement('div');
           confirmPopup.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 9999; display: flex; align-items: center; justify-content: center;';
           confirmPopup.innerHTML = `
-            <div style="background: white; padding: 24px; border-radius: 8px; max-width: 500px;">
+            <div style="background: white; padding: 24px; border-radius: 8px; max-width: 500px; position: relative;">
               <h3 style="margin: 0 0 16px 0; color: #059669;">Driver Import Confirmation</h3>
               <div style="margin-bottom: 16px; padding: 12px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 4px;">
                 <strong>✓ Validation Complete!</strong><br>
                 Ready to import <strong>${importedDrivers.length}</strong> valid driver records.
               </div>
               <p style="margin-bottom: 16px; color: #374151;">All data has been validated successfully. Click "Import" to proceed.</p>
-              <div style="display: flex; justify-content: flex-end; gap: 8px;">
-                <button onclick="this.closest('div').remove()" style="padding: 8px 16px; background: #6b7280; color: white; border: none; border-radius: 4px; cursor: pointer;">Cancel</button>
-                <button id="confirmDriverImport" style="padding: 8px 16px; background: #059669; color: white; border: none; border-radius: 4px; cursor: pointer;">Import ${importedDrivers.length} Drivers</button>
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <small style="color: #6b7280;">Press ESC to cancel</small>
+                <div style="display: flex; gap: 8px;">
+                  <button id="cancelConfirm" style="padding: 8px 16px; background: #6b7280; color: white; border: none; border-radius: 4px; cursor: pointer;">Cancel</button>
+                  <button id="confirmDriverImport" style="padding: 8px 16px; background: #059669; color: white; border: none; border-radius: 4px; cursor: pointer;">Import ${importedDrivers.length} Drivers</button>
+                </div>
               </div>
             </div>
           `;
-          
+
+          // Add event listeners for proper closing
+          const closeConfirmPopup = () => {
+            document.body.removeChild(confirmPopup);
+            document.removeEventListener('keydown', handleConfirmEscKey);
+          };
+
+          const handleConfirmEscKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') {
+              closeConfirmPopup();
+            }
+          };
+
+          // Backdrop click to close
+          confirmPopup.addEventListener('click', (e) => {
+            if (e.target === confirmPopup) {
+              closeConfirmPopup();
+            }
+          });
+
+          // Cancel button
+          confirmPopup.querySelector('#cancelConfirm')?.addEventListener('click', closeConfirmPopup);
+
+          // Confirm button
           const confirmButton = confirmPopup.querySelector('#confirmDriverImport') as HTMLButtonElement;
           confirmButton.onclick = async () => {
-            confirmPopup.remove();
+            closeConfirmPopup();
             
             try {
               // Import drivers one by one to the backend
@@ -887,6 +944,9 @@ function DriverManagementTab() {
               });
             }
           };
+
+          // ESC key handler
+          document.addEventListener('keydown', handleConfirmEscKey);
           
           document.body.appendChild(confirmPopup);
 
