@@ -552,9 +552,9 @@ export default function Dashboard() {
                   ]}
                   searchPlaceholder="Search enquiries by company, contact person, or phone..."
                   actions={[
-                    { label: "View", variant: "default", onClick: (row: any) => window.location.href = `/enquiries/view/${row.id}` },
-                    { label: "Edit", variant: "secondary", onClick: (row: any) => window.location.href = `/enquiries?edit=${row.id}` },
-                    { label: "Follow Up", variant: "outline", onClick: (row: any) => window.location.href = `/enquiries?followup=${row.id}` }
+                    { label: "View", variant: "default", onClick: (row: any) => window.location.href = `/enquiries` },
+                    { label: "Edit", variant: "secondary", onClick: (row: any) => window.location.href = `/enquiries` },
+                    { label: "Follow Up", variant: "outline", onClick: (row: any) => window.location.href = `/enquiries` }
                   ]}
                 />
               </div>

@@ -245,17 +245,21 @@ export default function EnquiryList() {
                     >
                       Convert
                     </Button>
-                    {user?.role === 'admin' && (
-                      <Button
-                        size="sm"
-                        variant="destructive"
-                        onClick={() => deleteEnquiryMutation.mutate(enquiry.id)}
-                        disabled={deleteEnquiryMutation.isPending}
-                        className="text-xs px-3 py-1"
-                      >
-                        Delete
-                      </Button>
-                    )}
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      className="text-xs px-3 py-1"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (window.confirm('Are you sure you want to delete this enquiry? This action cannot be undone.')) {
+                          deleteEnquiryMutation.mutate(enquiry.id);
+                        }
+                      }}
+                      disabled={deleteEnquiryMutation.isPending}
+                    >
+                      Delete
+                    </Button>
                   </td>
                 </tr>
               ))
