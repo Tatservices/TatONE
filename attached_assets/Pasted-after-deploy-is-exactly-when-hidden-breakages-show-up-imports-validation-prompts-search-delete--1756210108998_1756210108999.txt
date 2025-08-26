@@ -1,0 +1,330 @@
+after deploy is exactly when hidden breakages show up—imports, validation, prompts, search, delete, etc. The fastest way to catch all of them at once is to add a small, focused E2E test suite that clicks every critical control and verifies the expected result (including import/validation flows), plus server-side validation so bad files never slip through.
+
+Below is a drop-in plan with ready code:
+
+1) Add stable test hooks (data-testid)
+
+Sprinkle these on your UI so tests are reliable:
+
+Vehicles:
+data-testid="vehicles-import-btn", "vehicles-import-input", "vehicles-export-btn", "vehicles-search", "vehicles-row", "vehicles-delete", "vehicles-delete-confirm", "toast-error", "toast-success", "modal-import-results"
+
+Drivers: same pattern (drivers-*)
+
+Generic: "confirm-dialog", "confirm-yes", "confirm-no"
+
+Example (import toolbar):
+
+<Button data-testid="vehicles-import-btn" onClick={() => fileRef.current?.click()}>Import CSV</Button>
+<input
+  data-testid="vehicles-import-input"
+  ref={fileRef}
+  type="file"
+  accept=".csv"
+  className="hidden"
+  onChange={e => e.target.files?.[0] && onImport(e.target.files[0])}
+/>
+<Button data-testid="vehicles-export-btn" variant="outline">Export CSV</Button>
+<Input data-testid="vehicles-search" placeholder="Search vehicles…" />
+
+2) Server-side import validation (detailed errors)
+
+Make your /api/vehicles/import reject invalid rows with per-row errors. (Mirrors drivers import 1:1.)
+
+// routes/vehicles.ts (validation version)
+import express from "express";
+import { z } from "zod";
+import dayjs from "dayjs";
+const router = express.Router();
+
+const Row = z.object({
+  vendorId: z.string().optional().nullable(),
+  regNo: z.string().min(5, "regNo required"),
+  make: z.string().min(2, "make required"),
+  model: z.string().min(1, "model required"),
+  variant: z.string().optional().nullable(),
+  year: z.string().optional().nullable(),
+  roadTaxExpiry: z.string().optional().nullable(),
+  insuranceExpiry: z.string().optional().nullable(),
+  fitnessExpiry: z.string().optional().nullable(),
+  permitExpiry: z.string().optional().nullable(),
+  notes: z.string().optional().nullable(),
+});
+
+function iso(d?: string | null) {
+  if (!d) return null;
+  const v = dayjs(d.trim());
+  return v.isValid() ? v.format("YYYY-MM-DD") : null;
+}
+
+router.post("/import", async (req, res) => {
+  const rows: any[] = Array.isArray(req.body?.rows) ? req.body.rows : [];
+  const ok: any[] = [];
+  const errors: { index: number; field: string; message: string }[] = [];
+
+  rows.forEach((raw, i) => {
+    const parsed = Row.safeParse(raw);
+    if (!parsed.success) {
+      for (const issue of parsed.error.issues) {
+        errors.push({ index: i + 1, field: String(issue.path[0]), message: issue.message });
+      }
+      return;
+    }
+    // date normalization
+    const r = parsed.data;
+    const mapped = {
+      vendorId: r.vendorId || null,
+      regNo: String(r.regNo).toUpperCase(),
+      make: r.make.trim(),
+      model: r.model.trim(),
+      variant: r.variant?.trim() || null,
+      year: r.year ? Number(r.year) : null,
+      roadTaxExpiry: iso(r.roadTaxExpiry),
+      insuranceExpiry: iso(r.insuranceExpiry),
+      fitnessExpiry: iso(r.fitnessExpiry),
+      permitExpiry: iso(r.permitExpiry),
+      notes: r.notes || null,
+    };
+    if (!mapped.roadTaxExpiry) {
+      errors.push({ index: i + 1, field: "roadTaxExpiry", message: "Invalid or missing date (YYYY-MM-DD)" });
+      return;
+    }
+    ok.push(mapped);
+  });
+
+  if (errors.length) {
+    return res.status(400).json({ ok: false, imported: ok.length, errors });
+  }
+
+  // Upsert valid rows
+  for (const v of ok) {
+    await db.vehicles.upsert({ where: { regNo: v.regNo }, update: v, create: v });
+  }
+  res.json({ ok: true, imported: ok.length, errors: [] });
+});
+
+export default router;
+
+
+On the client, show a results modal listing failed lines and reasons, and do not silently proceed.
+
+3) Frontend import handler with user prompts
+// features/driver-mgmt/VehicleToolbar.tsx
+import Papa from "papaparse";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+
+export function VehicleToolbar() {
+  const [busy, setBusy] = useState(false);
+
+  const onExport = async () => {
+    const res = await fetch("/api/vehicles/export");
+    const blob = await res.blob();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "vehicles.csv";
+    a.click();
+  };
+
+  const onImport = (file: File) => {
+    setBusy(true);
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: true,
+      complete: async ({ data }) => {
+        try {
+          const res = await fetch("/api/vehicles/import", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ rows: data })
+          });
+          const json = await res.json();
+          if (!res.ok) {
+            // Show modal with failed rows
+            showImportResults(json); // implement: open dialog listing json.errors
+            toast.error("Some rows failed. Please fix and re-import.", { "data-testid": "toast-error" });
+          } else {
+            showImportResults(json);
+            toast.success(`Imported ${json.imported} vehicles`, { "data-testid": "toast-success" });
+            queryClient.invalidateQueries({ queryKey: ["vehicles"] });
+          }
+        } finally {
+          setBusy(false);
+        }
+      }
+    });
+  };
+
+  return (
+    <div className="flex items-center gap-2">
+      <Button data-testid="vehicles-export-btn" variant="outline" onClick={onExport}>Export CSV</Button>
+
+      <label>
+        <input
+          data-testid="vehicles-import-input"
+          type="file"
+          accept=".csv"
+          className="hidden"
+          onChange={e => e.target.files?.[0] && onImport(e.target.files[0])}
+        />
+        <Button data-testid="vehicles-import-btn" disabled={busy} variant="default">Import CSV</Button>
+      </label>
+
+      <a href="/templates/vehicles-template.csv" className="text-xs underline">Template</a>
+    </div>
+  );
+}
+
+4) One suite to test everything (Playwright)
+
+Create tests/e2e/management.spec.ts covering import, validation, prompts, search, delete:
+
+// tests/e2e/management.spec.ts
+import { test, expect } from '@playwright/test';
+
+const USER = process.env.ADMIN_USER || 'admin';
+const PASS = process.env.ADMIN_PASS || 'TATAdmin@2025!';
+
+test.beforeEach(async ({ page }) => {
+  await page.goto(process.env.E2E_BASE_URL || 'http://localhost:5173');
+  await page.fill('input[name="username"]', USER);
+  await page.fill('input[name="password"]', PASS);
+  await page.click('button:has-text("Login")');
+});
+
+test('Vehicles: import valid -> success, search, delete with confirm', async ({ page, tmpDir }) => {
+  await page.getByRole('link', { name: /driver management|vehicles/i }).click();
+
+  // Prepare a valid CSV in-memory
+  const csv = `regNo,make,model,roadTaxExpiry
+KA01AB1234,Toyota,Crysta,2026-03-31
+KA02CD5678,Hyundai,Verna,2025-12-01`;
+  const filePath = `${tmpDir}/vehicles-valid.csv`;
+  await page.context().storageState(); // ensure tmpDir exists
+  await page.evaluate(([p, c]) => window.require('fs').writeFileSync(p, c), [filePath, csv]).catch(()=>{});
+
+  // Import
+  const input = page.getByTestId('vehicles-import-input');
+  await input.setInputFiles({ name: 'vehicles-valid.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  await expect(page.getByTestId('toast-success')).toBeVisible();
+
+  // Search
+  await page.getByTestId('vehicles-search').fill('KA01AB1234');
+  await expect(page.getByText('KA01AB1234')).toBeVisible();
+
+  // Delete flow (assumes a delete button exists per row)
+  await page.getByRole('row', { name: /KA01AB1234/ }).getByTestId('vehicles-delete').click();
+  await page.getByTestId('confirm-yes').click();
+  await expect(page.getByText('KA01AB1234')).toHaveCount(0);
+});
+
+test('Vehicles: import invalid -> shows modal with row errors', async ({ page }) => {
+  await page.getByRole('link', { name: /vehicles/i }).click();
+  const badCsv = `regNo,make,model,roadTaxExpiry
+KA99XX0001,Toyota,Crysta,invalid-date
+,Hyundai,Verna,2025-12-01`;
+  const input = page.getByTestId('vehicles-import-input');
+  await input.setInputFiles({ name: 'vehicles-invalid.csv', mimeType: 'text/csv', buffer: Buffer.from(badCsv) });
+
+  // Expect error toast + results modal
+  await expect(page.getByTestId('toast-error')).toBeVisible();
+  await expect(page.getByTestId('modal-import-results')).toBeVisible();
+  await expect(page.getByTestId('modal-import-results')).toContainText('Invalid or missing date');
+  await expect(page.getByTestId('modal-import-results')).toContainText('regNo required');
+});
+
+test('Drivers: import + validation mirrors vehicles', async ({ page }) => {
+  await page.getByRole('link', { name: /drivers/i }).click();
+  // Repeat same pattern with driver CSV (licenseNo, licenseExpiry…)
+});
+
+test('Buttons audit: critical actions present and enabled', async ({ page }) => {
+  // Navigate key modules and assert buttons exist/are clickable
+  const modules = [/car rentals/i, /drivers/i, /vehicles/i, /vendors/i, /enquiries/i];
+  for (const m of modules) {
+    await page.getByRole('link', { name: m }).click();
+    // presence of action buttons
+    const buttons = page.locator('button,[role="button"]');
+    await expect(buttons.first()).toBeVisible();
+  }
+});
+
+
+Tip: if your environment can’t write temp files, use setInputFiles with buffer as shown (works cross-platform).
+
+5) Unit tests for CSV mapping (Vitest)
+// tests/unit/vehicle-import.spec.ts
+import { describe, it, expect } from 'vitest';
+
+function normalize(row: any) {
+  const d = (s?: string) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null);
+  const errors: string[] = [];
+  if (!row.regNo) errors.push("regNo required");
+  if (!d(row.roadTaxExpiry)) errors.push("Invalid or missing date (YYYY-MM-DD)");
+  return { ok: errors.length === 0, errors };
+}
+
+describe('vehicle import normalize', () => {
+  it('valid row passes', () => {
+    const r = normalize({ regNo: 'KA01AB1234', roadTaxExpiry: '2026-03-31' });
+    expect(r.ok).toBe(true);
+  });
+  it('invalid shows both errors', () => {
+    const r = normalize({ regNo: '', roadTaxExpiry: 'bad' });
+    expect(r.ok).toBe(false);
+    expect(r.errors).toContain("regNo required");
+    expect(r.errors).toContain("Invalid or missing date (YYYY-MM-DD)");
+  });
+});
+
+6) A11y + prompt presence (quick checks)
+
+Add simple tests that ensure inline errors and prompts appear when expected:
+
+// tests/e2e/forms-validation.spec.ts
+import { test, expect } from '@playwright/test';
+
+test('Enquiry wizard: inline validation prompts', async ({ page }) => {
+  await page.goto(process.env.E2E_BASE_URL!);
+  // …navigate to enquiry
+  await page.fill('[name="email"]', 'foo');
+  await page.fill('[name="mobile"]', '12345');
+  await page.click('button:has-text("Next")');
+  await expect(page.getByText(/invalid email/i)).toBeVisible();
+  await expect(page.getByText(/mobile must be 10 digits/i)).toBeVisible();
+});
+
+7) Run them all locally & in CI
+# once
+npx playwright install --with-deps
+
+# run
+npx vitest run
+npx playwright test
+
+
+In GitHub Actions, add (or extend) your workflow:
+
+- name: Unit tests
+  run: npx vitest run
+
+- name: E2E tests
+  env:
+    E2E_BASE_URL: ${{ secrets.E2E_BASE_URL }}
+    ADMIN_USER: ${{ secrets.ADMIN_USER }}
+    ADMIN_PASS: ${{ secrets.ADMIN_PASS }}
+  run: |
+    npx playwright install --with-deps
+    npx playwright test
+
+TL;DR
+
+Add data-testid hooks so tests can find buttons reliably.
+
+Make import endpoint validate & return per-row errors.
+
+Implement user prompts (success/error toasts + results modal).
+
+Add an E2E spec that covers import (valid/invalid), search, delete with confirm, and a buttons audit across modules.
+
+Add unit tests for mapper/normalizer logic.

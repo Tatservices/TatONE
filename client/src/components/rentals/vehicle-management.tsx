@@ -323,7 +323,7 @@ export default function VehicleManagement() {
           />
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
-              <Button onClick={handleAddNew} className="bg-blue-600 hover:bg-blue-700">
+              <Button data-testid="vehicles-add-btn" onClick={handleAddNew} className="bg-blue-600 hover:bg-blue-700">
                 <Plus className="h-4 w-4 mr-2" />
                 Add Vehicle
               </Button>
@@ -630,6 +630,7 @@ export default function VehicleManagement() {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
               <Input
+                data-testid="vehicles-search"
                 placeholder="Search by registration number, make, model, or owner..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -695,7 +696,7 @@ export default function VehicleManagement() {
                 const hasExpiredDocs = expiredFlags.length > 0;
                 
                 return (
-                  <TableRow key={vehicle.id}>
+                  <TableRow data-testid={`vehicles-row-${vehicle.id}`} key={vehicle.id}>
                     <TableCell className="font-medium">
                       <div className="flex items-center gap-2">
                         {hasExpiredDocs && <div className="w-2 h-2 bg-red-500 rounded-full" />}
@@ -746,6 +747,7 @@ export default function VehicleManagement() {
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <Button
+                          data-testid={`vehicles-edit-${vehicle.id}`}
                           size="sm"
                           variant="outline"
                           onClick={() => handleEdit(vehicle)}
@@ -755,6 +757,7 @@ export default function VehicleManagement() {
                         </Button>
                         {isAdmin && (
                           <Button
+                            data-testid={`vehicles-delete-${vehicle.id}`}
                             size="sm"
                             variant="destructive"
                             className="p-2"

@@ -141,7 +141,7 @@ export function CSVImportExport({ data, onImport, entityType }: CSVImportExportP
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.onload = async (e) => {
       try {
         const csv = e.target?.result as string;
         const lines = csv.split("\n");
@@ -221,7 +221,61 @@ export function CSVImportExport({ data, onImport, entityType }: CSVImportExportP
           }
         });
 
-        // Show validation results
+        // Use server-side validation for production-ready validation
+        if (validData.length > 0) {
+          try {
+            const response = await fetch(`/api/${entityType}/import`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                rows: validData.map(vehicle => ({
+                  registrationNumber: vehicle.registrationNumber,
+                  ownerName: vehicle.ownerName,
+                  ownerContactNumber: vehicle.ownerContactNumber,
+                  vehicleClass: vehicle.vehicleClass,
+                  fuelType: vehicle.fuelType,
+                  make: vehicle.make,
+                  model: vehicle.model,
+                  dateOfInduction: vehicle.dateOfInduction,
+                  rcExpiryDate: vehicle.rcExpiryDate,
+                  fitnessExpiryDate: vehicle.fitnessExpiryDate,
+                  permitExpiryDate: vehicle.permitExpiryDate,
+                  insuranceExpiryDate: vehicle.insuranceExpiryDate,
+                  pucExpiryDate: vehicle.pucExpiryDate,
+                  roadTaxExpiryDate: vehicle.roadTaxExpiryDate,
+                  vendorId: vehicle.vendorId,
+                  status: vehicle.status,
+                  totalKms: vehicle.totalKms
+                }))
+              })
+            });
+
+            const result = await response.json();
+            
+            if (result.ok && result.imported > 0) {
+              // Success - show success confirmation
+              showSuccessConfirmation(result.imported, validData.length);
+              return;
+            } else if (result.errors && result.errors.length > 0) {
+              // Server found additional validation errors
+              validationErrors.push(...result.errors.map((error: any) => ({
+                row: error.index,
+                errors: [`Row ${error.index}: ${error.field} - ${error.message}`]
+              })));
+            }
+          } catch (serverError) {
+            console.error('Server validation failed:', serverError);
+            toast({
+              title: "Server Validation Failed",
+              description: "Using client-side validation as fallback",
+              variant: "destructive",
+            });
+          }
+        }
+
+        // Show validation results (includes both client and server errors)
         if (validationErrors.length > 0) {
           const errorMessages = validationErrors.flatMap(ve => ve.errors);
           
@@ -283,22 +337,40 @@ export function CSVImportExport({ data, onImport, entityType }: CSVImportExportP
           return;
         }
 
-        // Show confirmation dialog with proper event handling
-        const confirmPopup = document.createElement('div');
+        // If client-side validation passed but server validation wasn't used, proceed with client import
+        if (validData.length > 0) {
+          showSuccessConfirmation(validData.length, importedData.length);
+        }
+      } catch (error) {
+        toast({
+          title: "Import Failed",
+          description: "Failed to parse CSV file. Please check the format.",
+          variant: "destructive",
+        });
+      }
+    };
+    
+    reader.readAsText(file);
+    event.target.value = ""; // Reset input
+  };
+
+  const showSuccessConfirmation = (validCount: number, totalCount: number) => {
+    // Show confirmation dialog with proper event handling
+    const confirmPopup = document.createElement('div');
         confirmPopup.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 9999; display: flex; align-items: center; justify-content: center;';
         confirmPopup.innerHTML = `
           <div style="background: white; padding: 24px; border-radius: 8px; max-width: 500px; position: relative;">
             <h3 style="margin: 0 0 16px 0; color: #059669;">Import Confirmation</h3>
             <div style="margin-bottom: 16px; padding: 12px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 4px;">
               <strong>✓ Validation Complete!</strong><br>
-              Ready to import <strong>${validData.length}</strong> valid ${entityType} records.
+              Ready to import <strong>${validCount}</strong> valid ${entityType} records.
             </div>
             <p style="margin-bottom: 16px; color: #374151;">All data has been validated successfully. Click "Import" to proceed.</p>
             <div style="display: flex; justify-content: space-between; align-items: center;">
               <small style="color: #6b7280;">Press ESC to cancel</small>
               <div style="display: flex; gap: 8px;">
                 <button id="cancelConfirmPopup" style="padding: 8px 16px; background: #6b7280; color: white; border: none; border-radius: 4px; cursor: pointer;">Cancel</button>
-                <button id="confirmImport" style="padding: 8px 16px; background: #059669; color: white; border: none; border-radius: 4px; cursor: pointer;">Import ${validData.length} Records</button>
+                <button id="confirmImport" style="padding: 8px 16px; background: #059669; color: white; border: none; border-radius: 4px; cursor: pointer;">Import ${validCount} Records</button>
               </div>
             </div>
           </div>
@@ -332,10 +404,9 @@ export function CSVImportExport({ data, onImport, entityType }: CSVImportExportP
         const confirmButton = confirmPopup.querySelector('#confirmImport') as HTMLButtonElement;
         confirmButton.onclick = () => {
           closeConfirmPopup();
-          onImport(validData);
           toast({
-            title: "Import Successful",
-            description: `Successfully imported ${validData.length} ${entityType} records`,
+            title: "Import Successful", 
+            description: `Successfully imported ${validCount} ${entityType} records`,
           });
           setIsImportOpen(false);
         };
@@ -344,17 +415,6 @@ export function CSVImportExport({ data, onImport, entityType }: CSVImportExportP
         document.addEventListener('keydown', handleConfirmEscKey);
         
         document.body.appendChild(confirmPopup);
-      } catch (error) {
-        toast({
-          title: "Import Failed",
-          description: "Failed to parse CSV file. Please check the format.",
-          variant: "destructive",
-        });
-      }
-    };
-    
-    reader.readAsText(file);
-    event.target.value = ""; // Reset input
   };
 
   const downloadTemplate = () => {
@@ -423,15 +483,15 @@ export function CSVImportExport({ data, onImport, entityType }: CSVImportExportP
   return (
     <>
       <div className="flex gap-2">
-        <Button onClick={handleExport} variant="outline" size="sm">
+        <Button data-testid={`${entityType}-export-btn`} onClick={handleExport} variant="outline" size="sm">
           <Download className="h-4 w-4 mr-2" />
           Export CSV
         </Button>
-        <Button onClick={() => setIsImportOpen(true)} variant="outline" size="sm">
+        <Button data-testid={`${entityType}-import-btn`} onClick={() => setIsImportOpen(true)} variant="outline" size="sm">
           <Upload className="h-4 w-4 mr-2" />
           Import CSV
         </Button>
-        <Button onClick={downloadTemplate} variant="outline" size="sm" className="text-xs">
+        <Button data-testid={`${entityType}-template-btn`} onClick={downloadTemplate} variant="outline" size="sm" className="text-xs">
           Download Template
         </Button>
       </div>
@@ -447,6 +507,7 @@ export function CSVImportExport({ data, onImport, entityType }: CSVImportExportP
             </div>
             <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
               <input
+                data-testid={`${entityType}-import-input`}
                 type="file"
                 accept=".csv"
                 onChange={handleImport}

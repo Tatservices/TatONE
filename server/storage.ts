@@ -979,6 +979,11 @@ export class DatabaseStorage implements IStorage {
     return driver;
   }
 
+  async getDriverByLicense(licenseNumber: string): Promise<Driver | undefined> {
+    const [driver] = await db.select().from(drivers).where(eq(drivers.licenseNumber, licenseNumber));
+    return driver;
+  }
+
   async createDriver(driver: InsertDriver): Promise<Driver> {
     const [created] = await db.insert(drivers).values(driver).returning();
     return created;
@@ -1018,6 +1023,11 @@ export class DatabaseStorage implements IStorage {
 
   async getVehicle(id: string): Promise<Vehicle | undefined> {
     const [vehicle] = await db.select().from(vehicles).where(eq(vehicles.id, id));
+    return vehicle;
+  }
+
+  async getVehicleByRegistration(registrationNumber: string): Promise<Vehicle | undefined> {
+    const [vehicle] = await db.select().from(vehicles).where(eq(vehicles.registrationNumber, registrationNumber));
     return vehicle;
   }
 

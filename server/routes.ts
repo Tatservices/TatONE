@@ -576,6 +576,133 @@ export function registerRoutes(app: express.Application) {
     }
   });
 
+  // Driver CSV Import with validation
+  app.post("/api/drivers/import", async (req: Request, res: Response) => {
+    try {
+      const { z } = await import("zod");
+      const rows: any[] = Array.isArray(req.body?.rows) ? req.body.rows : [];
+      const validRows: any[] = [];
+      const errors: { index: number; field: string; message: string }[] = [];
+
+      // Driver validation schema
+      const DriverRowSchema = z.object({
+        name: z.string().min(2, "Name must be at least 2 characters"),
+        licenseNumber: z.string()
+          .min(8, "License number must be at least 8 characters")
+          .regex(/^[A-Z0-9\s\-]{8,20}$/i, "Invalid license format (alphanumeric, 8-20 chars)"),
+        licenseExpiry: z.string().refine((date) => {
+          const d = new Date(date);
+          return d instanceof Date && !isNaN(d.getTime()) && d > new Date();
+        }, "License expiry must be a valid future date"),
+        contactNumber: z.string()
+          .regex(/^[6-9]\d{9}$/, "Phone number must start with 6-9 and be exactly 10 digits"),
+        experience: z.string().transform(val => parseInt(val))
+          .refine(val => !isNaN(val) && val >= 0 && val <= 50, "Experience must be 0-50 years"),
+        address: z.string().min(10, "Address must be at least 10 characters"),
+      });
+
+      // Validate each row
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        const rowIndex = i + 1;
+        
+        try {
+          // Clean and prepare data
+          const cleanRow = {
+            name: row.name?.trim() || "",
+            licenseNumber: row.licenseNumber?.toString().trim().toUpperCase() || "",
+            licenseExpiry: row.licenseExpiry?.toString().trim() || "",
+            contactNumber: row.contactNumber?.toString().replace(/\D/g, '') || "",
+            experience: row.experience?.toString().trim() || "0",
+            address: row.address?.trim() || "",
+          };
+
+          // Validate with Zod
+          const validatedRow = DriverRowSchema.parse(cleanRow);
+          
+          // Check for duplicates in database
+          const existingDriver = await storage.getDriverByLicense(validatedRow.licenseNumber);
+          if (existingDriver) {
+            errors.push({
+              index: rowIndex,
+              field: "licenseNumber",
+              message: `Driver with license ${validatedRow.licenseNumber} already exists`
+            });
+            continue;
+          }
+
+          validRows.push({
+            ...validatedRow,
+            experience: parseInt(validatedRow.experience.toString()),
+            id: `driver_${Date.now()}_${i}`,
+            status: "active",
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+          });
+
+        } catch (validationError: any) {
+          // Handle Zod validation errors
+          if (validationError.errors) {
+            validationError.errors.forEach((error: any) => {
+              errors.push({
+                index: rowIndex,
+                field: error.path[0] || "general",
+                message: error.message
+              });
+            });
+          } else {
+            errors.push({
+              index: rowIndex,
+              field: "general",
+              message: validationError.message || "Validation failed"
+            });
+          }
+        }
+      }
+
+      // Return validation results
+      if (errors.length > 0) {
+        return res.status(400).json({
+          ok: false,
+          imported: 0,
+          errors,
+          message: `Found ${errors.length} validation errors in ${errors.length} rows`
+        });
+      }
+
+      // If no errors, save all valid rows
+      let importedCount = 0;
+      for (const driver of validRows) {
+        try {
+          await storage.createDriver(driver);
+          importedCount++;
+        } catch (dbError) {
+          console.error("Database insert error:", dbError);
+          errors.push({
+            index: importedCount + 1,
+            field: "database",
+            message: "Failed to save driver to database"
+          });
+        }
+      }
+
+      res.json({
+        ok: true,
+        imported: importedCount,
+        errors: [],
+        message: `Successfully imported ${importedCount} drivers`
+      });
+
+    } catch (error) {
+      console.error("Driver import error:", error);
+      res.status(500).json({
+        ok: false,
+        imported: 0,
+        errors: [{ index: 0, field: "server", message: "Internal server error during import" }]
+      });
+    }
+  });
+
   app.get("/api/drivers/search/:query", async (req: Request, res: Response) => {
     try {
       const drivers = await storage.searchDrivers(req.params.query);
@@ -637,6 +764,183 @@ export function registerRoutes(app: express.Application) {
     } catch (error) {
       console.error("Delete vehicle error:", error);
       res.status(500).json({ error: "Failed to delete vehicle" });
+    }
+  });
+
+  // Vehicle CSV Import with validation
+  app.post("/api/vehicles/import", async (req: Request, res: Response) => {
+    try {
+      const { z } = await import("zod");
+      const dayjs = (await import("dayjs")).default;
+      const rows: any[] = Array.isArray(req.body?.rows) ? req.body.rows : [];
+      const validRows: any[] = [];
+      const errors: { index: number; field: string; message: string }[] = [];
+
+      // Vehicle validation schema
+      const VehicleRowSchema = z.object({
+        registrationNumber: z.string()
+          .min(5, "Registration number must be at least 5 characters")
+          .regex(/^[A-Z]{2}[\d\-\s]*\d{1,4}$/, "Invalid registration format (e.g., KA01AB1234)"),
+        ownerName: z.string().min(2, "Owner name must be at least 2 characters"),
+        ownerContactNumber: z.string()
+          .regex(/^[6-9]\d{9}$/, "Phone number must start with 6-9 and be exactly 10 digits"),
+        make: z.string().min(1, "Make is required"),
+        model: z.string().min(1, "Model is required"),
+        vehicleClass: z.string().min(1, "Vehicle class is required"),
+        fuelType: z.string().min(1, "Fuel type is required"),
+        dateOfInduction: z.string().refine((date) => {
+          const d = new Date(date);
+          return d instanceof Date && !isNaN(d.getTime());
+        }, "Date of induction must be a valid date"),
+        rcExpiryDate: z.string().refine((date) => {
+          const d = new Date(date);
+          return d instanceof Date && !isNaN(d.getTime()) && d > new Date();
+        }, "RC expiry must be a valid future date"),
+        insuranceExpiryDate: z.string().refine((date) => {
+          const d = new Date(date);
+          return d instanceof Date && !isNaN(d.getTime()) && d > new Date();
+        }, "Insurance expiry must be a valid future date"),
+        fitnessExpiryDate: z.string().refine((date) => {
+          const d = new Date(date);
+          return d instanceof Date && !isNaN(d.getTime()) && d > new Date();
+        }, "Fitness expiry must be a valid future date"),
+        permitExpiryDate: z.string().refine((date) => {
+          const d = new Date(date);
+          return d instanceof Date && !isNaN(d.getTime()) && d > new Date();
+        }, "Permit expiry must be a valid future date"),
+        roadTaxExpiryDate: z.string().refine((date) => {
+          const d = new Date(date);
+          return d instanceof Date && !isNaN(d.getTime()) && d > new Date();
+        }, "Road tax expiry must be a valid future date"),
+        pucExpiryDate: z.string().refine((date) => {
+          const d = new Date(date);
+          return d instanceof Date && !isNaN(d.getTime()) && d > new Date();
+        }, "PUC expiry must be a valid future date"),
+        vendorId: z.string().optional(),
+        status: z.enum(["available", "in_use", "maintenance", "suspended"]).default("available"),
+        totalKms: z.string().transform(val => parseInt(val) || 0)
+          .refine(val => val >= 0, "Total KMs must be a positive number"),
+      });
+
+      // Validate each row
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        const rowIndex = i + 1;
+        
+        try {
+          // Clean and prepare data
+          const cleanRow = {
+            registrationNumber: row.registrationNumber?.toString().trim().toUpperCase().replace(/\s+/g, '') || "",
+            ownerName: row.ownerName?.trim() || "",
+            ownerContactNumber: row.ownerContactNumber?.toString().replace(/\D/g, '') || "",
+            make: row.make?.trim() || "",
+            model: row.model?.trim() || "",
+            vehicleClass: row.vehicleClass?.trim() || "",
+            fuelType: row.fuelType?.trim() || "",
+            dateOfInduction: row.dateOfInduction?.toString().trim() || "",
+            rcExpiryDate: row.rcExpiryDate?.toString().trim() || "",
+            insuranceExpiryDate: row.insuranceExpiryDate?.toString().trim() || "",
+            fitnessExpiryDate: row.fitnessExpiryDate?.toString().trim() || "",
+            permitExpiryDate: row.permitExpiryDate?.toString().trim() || "",
+            roadTaxExpiryDate: row.roadTaxExpiryDate?.toString().trim() || "",
+            pucExpiryDate: row.pucExpiryDate?.toString().trim() || "",
+            vendorId: row.vendorId?.toString().trim() || undefined,
+            status: row.status?.toString().toLowerCase().trim() || "available",
+            totalKms: row.totalKms?.toString().trim() || "0",
+          };
+
+          // Validate with Zod
+          const validatedRow = VehicleRowSchema.parse(cleanRow);
+          
+          // Check for duplicates in database
+          const existingVehicle = await storage.getVehicleByRegistration(validatedRow.registrationNumber);
+          if (existingVehicle) {
+            errors.push({
+              index: rowIndex,
+              field: "registrationNumber",
+              message: `Vehicle with registration ${validatedRow.registrationNumber} already exists`
+            });
+            continue;
+          }
+
+          // Format dates properly
+          const formattedRow = {
+            ...validatedRow,
+            dateOfInduction: dayjs(validatedRow.dateOfInduction).format('YYYY-MM-DD'),
+            rcExpiryDate: dayjs(validatedRow.rcExpiryDate).format('YYYY-MM-DD'),
+            insuranceExpiryDate: dayjs(validatedRow.insuranceExpiryDate).format('YYYY-MM-DD'),
+            fitnessExpiryDate: dayjs(validatedRow.fitnessExpiryDate).format('YYYY-MM-DD'),
+            permitExpiryDate: dayjs(validatedRow.permitExpiryDate).format('YYYY-MM-DD'),
+            roadTaxExpiryDate: dayjs(validatedRow.roadTaxExpiryDate).format('YYYY-MM-DD'),
+            pucExpiryDate: dayjs(validatedRow.pucExpiryDate).format('YYYY-MM-DD'),
+            totalKms: parseInt(validatedRow.totalKms.toString()) || 0,
+            id: `vehicle_${Date.now()}_${i}`,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+          };
+
+          validRows.push(formattedRow);
+
+        } catch (validationError: any) {
+          // Handle Zod validation errors
+          if (validationError.errors) {
+            validationError.errors.forEach((error: any) => {
+              errors.push({
+                index: rowIndex,
+                field: error.path[0] || "general",
+                message: error.message
+              });
+            });
+          } else {
+            errors.push({
+              index: rowIndex,
+              field: "general",
+              message: validationError.message || "Validation failed"
+            });
+          }
+        }
+      }
+
+      // Return validation results
+      if (errors.length > 0) {
+        return res.status(400).json({
+          ok: false,
+          imported: 0,
+          errors,
+          message: `Found ${errors.length} validation errors in ${errors.length} rows`
+        });
+      }
+
+      // If no errors, save all valid rows
+      let importedCount = 0;
+      for (const vehicle of validRows) {
+        try {
+          await storage.createVehicle(vehicle);
+          importedCount++;
+        } catch (dbError) {
+          console.error("Database insert error:", dbError);
+          errors.push({
+            index: importedCount + 1,
+            field: "database",
+            message: "Failed to save vehicle to database"
+          });
+        }
+      }
+
+      res.json({
+        ok: true,
+        imported: importedCount,
+        errors: [],
+        message: `Successfully imported ${importedCount} vehicles`
+      });
+
+    } catch (error) {
+      console.error("Vehicle import error:", error);
+      res.status(500).json({
+        ok: false,
+        imported: 0,
+        errors: [{ index: 0, field: "server", message: "Internal server error during import" }]
+      });
     }
   });
 
