@@ -174,11 +174,25 @@ export default function DriverManagement() {
 
   const handleAddNew = () => {
     setEditingDriver(null);
-    form.reset();
+    form.reset({
+      name: "",
+      phone: "",
+      licenseNumber: "",
+      licenseExpiry: "",
+      experience: 0,
+      vehicleAssigned: "",
+      vendorId: "",
+      status: "available",
+      rating: 5,
+      address: "",
+    });
     setIsDialogOpen(true);
   };
 
   const onSubmit = (data: DriverFormData) => {
+    console.log("Form submitted with data:", data);
+    console.log("Form errors:", form.formState.errors);
+    
     if (editingDriver) {
       // Update existing driver
       setDrivers(drivers.map(d => d.id === editingDriver.id ? { ...editingDriver, ...data } : d));
@@ -191,6 +205,7 @@ export default function DriverManagement() {
         monthlyEarnings: 0,
         joinDate: new Date().toISOString().split('T')[0]
       };
+      console.log("Adding new driver:", newDriver);
       setDrivers([...drivers, newDriver]);
     }
     
@@ -199,6 +214,18 @@ export default function DriverManagement() {
       description: `Driver ${editingDriver ? 'updated' : 'added'} successfully`,
     });
     setIsDialogOpen(false);
+    form.reset({
+      name: "",
+      phone: "",
+      licenseNumber: "",
+      licenseExpiry: "",
+      experience: 0,
+      vehicleAssigned: "",
+      vendorId: "",
+      status: "available",
+      rating: 5,
+      address: "",
+    });
   };
 
   const getStatusBadgeColor = (status: string) => {
@@ -456,7 +483,7 @@ export default function DriverManagement() {
                               type="number" 
                               placeholder="0" 
                               {...field} 
-                              onChange={e => field.onChange(parseFloat(e.target.value))} 
+                              onChange={e => field.onChange(parseFloat(e.target.value) || 0)} 
                             />
                           </FormControl>
                           <FormMessage />
@@ -512,19 +539,49 @@ export default function DriverManagement() {
                     />
                   </div>
 
-                  <FormField
-                    control={form.control}
-                    name="vehicleAssigned"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Vehicle Assigned (Optional)</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g., KA-01-AB-1234 (Swift)" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="vehicleAssigned"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Vehicle Assigned (Optional)</FormLabel>
+                          <FormControl>
+                            <Input placeholder="e.g., KA-01-AB-1234 (Swift)" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="rating"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Rating</FormLabel>
+                          <Select onValueChange={(value) => field.onChange(parseFloat(value))} value={field.value?.toString()}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select rating" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="5">5 Stars</SelectItem>
+                              <SelectItem value="4.5">4.5 Stars</SelectItem>
+                              <SelectItem value="4">4 Stars</SelectItem>
+                              <SelectItem value="3.5">3.5 Stars</SelectItem>
+                              <SelectItem value="3">3 Stars</SelectItem>
+                              <SelectItem value="2.5">2.5 Stars</SelectItem>
+                              <SelectItem value="2">2 Stars</SelectItem>
+                              <SelectItem value="1.5">1.5 Stars</SelectItem>
+                              <SelectItem value="1">1 Star</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
 
                   <div className="flex justify-end space-x-2 pt-4">
                     <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
