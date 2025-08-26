@@ -308,16 +308,27 @@ export default function VehicleManagement() {
           <CSVImportExport 
             data={vehicles}
             onImport={(importedData) => {
-              // Add imported vehicles to the list with proper typing
-              const newVehicles = importedData.map(v => ({
-                ...v,
-                id: Date.now().toString() + Math.random().toString(36),
-                status: (v.status === "available" || v.status === "in_use" || 
-                        v.status === "maintenance" || v.status === "suspended") 
-                        ? v.status as "available" | "in_use" | "maintenance" | "suspended"
-                        : "available" as const
-              }));
-              setVehicles([...vehicles, ...newVehicles]);
+              // Import vehicles via mutations and refresh query data
+              importedData.forEach(vehicleData => {
+                const vehicleToCreate = {
+                  ...vehicleData,
+                  status: (vehicleData.status === "available" || vehicleData.status === "in_use" || 
+                          vehicleData.status === "maintenance" || vehicleData.status === "suspended") 
+                          ? vehicleData.status as "available" | "in_use" | "maintenance" | "suspended"
+                          : "available" as const
+                };
+                
+                // Use the existing create mutation pattern
+                createVehicleMutation.mutate(vehicleToCreate);
+              });
+              
+              // Refresh the vehicles query after import
+              queryClient.invalidateQueries({ queryKey: ["/api/vehicles"] });
+              
+              toast({
+                title: "Vehicles Imported",
+                description: `Successfully imported ${importedData.length} vehicles`,
+              });
             }}
             entityType="vehicles"
           />

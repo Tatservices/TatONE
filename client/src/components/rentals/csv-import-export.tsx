@@ -290,14 +290,22 @@ export function CSVImportExport({ data, onImport, entityType }: CSVImportExportP
           // Create partial import confirmation dialog using reusable component
           const { showSmartImportDialog } = await import('@/components/common/smart-import-dialog');
           showSmartImportDialog(entityType, validCount, errorCount, totalCount, validData, errorMessages, (data: any[]) => {
-            onImport(data);
+            // Call the onImport callback with valid data
+            if (onImport) {
+              onImport(data);
+            }
           });
           return;
         }
 
         // If client-side validation passed but server validation wasn't used, proceed with client import
         if (validData.length > 0) {
-          showSuccessConfirmation(validData.length, importedData.length, validData);
+          // Call the onImport callback with valid data
+          if (onImport) {
+            onImport(validData);
+          } else {
+            showSuccessConfirmation(validData.length, importedData.length, validData);
+          }
         }
       } catch (error) {
         toast({

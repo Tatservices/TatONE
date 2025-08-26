@@ -1,0 +1,377 @@
+1) Backend: make CSV import two-step (validate ➜ confirm)
+A) Validation endpoint (no DB writes)
+
+routes/vehicles.import.ts
+
+import express from "express";
+import { z } from "zod";
+import dayjs from "dayjs";
+
+const router = express.Router();
+
+const Row = z.object({
+  vendorId: z.string().optional().nullable(),
+  regNo: z.string().min(5, "regNo required"),
+  make: z.string().min(2, "make required"),
+  model: z.string().min(1, "model required"),
+  roadTaxExpiry: z.string().optional().nullable(),
+  insuranceExpiry: z.string().optional().nullable(),
+  fitnessExpiry: z.string().optional().nullable(),
+  permitExpiry: z.string().optional().nullable(),
+});
+
+const isISO = (s?: string|null) => !!s && dayjs(s, ["YYYY-MM-DD","DD/MM/YYYY","D-M-YYYY"], true).isValid();
+const toISO = (s?: string|null) => s ? dayjs(s).format("YYYY-MM-DD") : null;
+
+function validateRow(raw: any, idx: number) {
+  const errs: {index:number;field:string;message:string}[] = [];
+  const p = Row.safeParse(raw);
+  if (!p.success) {
+    for (const i of p.error.issues) errs.push({ index: idx, field: String(i.path[0]||"row"), message: i.message });
+    return { ok:false, errors:errs as any[], mapped:null as any };
+  }
+  const r = p.data;
+  // Extra domain rules
+  const reg = String(r.regNo).toUpperCase();
+  if (!/^[A-Z0-9-]{5,}$/.test(reg)) errs.push({ index: idx, field: "regNo", message: "regNo must be alphanumeric (A–Z,0–9,-)" });
+  if (!isISO(r.roadTaxExpiry)) errs.push({ index: idx, field: "roadTaxExpiry", message: "Invalid date (use YYYY-MM-DD)" });
+
+  const mapped = {
+    vendorId: r.vendorId || null,
+    regNo: reg,
+    make: r.make.trim(),
+    model: r.model.trim(),
+    roadTaxExpiry: toISO(r.roadTaxExpiry),
+    insuranceExpiry: toISO(r.insuranceExpiry),
+    fitnessExpiry: toISO(r.fitnessExpiry),
+    permitExpiry: toISO(r.permitExpiry),
+  };
+  return { ok: errs.length===0, errors: errs, mapped };
+}
+
+// 1) VALIDATE ONLY
+router.post("/vehicles/import/validate", async (req, res) => {
+  const rows: any[] = Array.isArray(req.body?.rows) ? req.body.rows : [];
+  const results = rows.map((raw, i) => validateRow(raw, i+1));
+  const errors = results.flatMap(r => r.errors);
+  const valid = results.filter(r => r.ok).map(r => r.mapped);
+  return res.json({
+    ok: errors.length === 0,
+    validCount: valid.length,
+    errorCount: errors.length,
+    errors,
+    // send back normalized valid rows so the client can present exactly what will be imported
+    normalized: valid
+  });
+});
+
+// 2) CONFIRM & IMPORT
+router.post("/vehicles/import/confirm", async (req, res) => {
+  const rows: any[] = Array.isArray(req.body?.normalized) ? req.body.normalized : [];
+  if (!rows.length) return res.status(400).json({ ok:false, error:"nothing_to_import" });
+
+  for (const v of rows) {
+    await db.vehicles.upsert({ where:{ regNo: v.regNo }, update:v, create:v });
+  }
+  return res.json({ ok:true, imported: rows.length });
+});
+
+export default router;
+
+
+Do the same for drivers (licenseNo/licenseExpiry) by duplicating the file.
+
+2) Frontend: user flow = upload ➜ error list ➜ confirm to import
+A) Import toolbar (with prompts & results modal)
+import Papa from "papaparse";
+import { useState, useRef } from "react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+
+export function VehicleImportToolbar() {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [result, setResult] = useState<any|null>(null);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const startImport = () => fileRef.current?.click();
+
+  const handleFile = (f: File) => {
+    setBusy(true);
+    Papa.parse(f, {
+      header: true,
+      skipEmptyLines: true,
+      complete: async ({ data }) => {
+        const res = await fetch("/api/vehicles/import/validate", {
+          method:"POST", headers:{ "Content-Type":"application/json" },
+          body: JSON.stringify({ rows: data })
+        });
+        const json = await res.json();
+        setResult(json);
+        setOpen(true);
+        setBusy(false);
+      }
+    });
+  };
+
+  const confirm = async () => {
+    if (!result?.normalized?.length) return;
+    const res = await fetch("/api/vehicles/import/confirm", {
+      method:"POST", headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ normalized: result.normalized })
+    });
+    const j = await res.json();
+    if (j.ok) {
+      toast.success(`Imported ${j.imported} vehicles`, { "data-testid":"toast-success" });
+      setOpen(false);
+      queryClient.invalidateQueries({ queryKey:["vehicles"] });
+    } else {
+      toast.error("Import failed");
+    }
+  };
+
+  return (
+    <>
+      <div className="flex gap-2">
+        <Button data-testid="vehicles-import-btn" disabled={busy} onClick={startImport}>Import CSV</Button>
+        <input
+          ref={fileRef} className="hidden" type="file" accept=".csv"
+          data-testid="vehicles-import-input"
+          onChange={e => e.target.files?.[0] && handleFile(e.target.files[0])}
+        />
+      </div>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent aria-describedby={undefined} data-testid="modal-import-results">
+          <DialogHeader>
+            <DialogTitle>Import Preview</DialogTitle>
+          </DialogHeader>
+
+          {!result && <p>Parsing…</p>}
+
+          {result && (
+            <div className="space-y-3">
+              <div className="text-sm">
+                <b>Valid rows:</b> {result.validCount} &nbsp;•&nbsp; <b>Errors:</b> {result.errorCount}
+              </div>
+
+              {result.errorCount > 0 && (
+                <div className="max-h-56 overflow-auto rounded bg-rose-50 p-2 text-sm">
+                  {result.errors.map((e:any, idx:number) => (
+                    <div key={idx}>Row {e.index} – <b>{e.field}</b>: {e.message}</div>
+                  ))}
+                  <div className="text-xs mt-2">Fix the CSV and re-import. Invalid rows will NOT be imported.</div>
+                </div>
+              )}
+
+              <div className="text-right pt-2">
+                <Button variant="outline" onClick={()=>setOpen(false)}>Cancel</Button>
+                <Button className="ml-2" data-testid="import-confirm" onClick={confirm} disabled={!result.validCount}>
+                  Accept {result.validCount} rows
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+
+This gives you clear prompts: detailed per-row errors + explicit Accept gate.
+
+Valid rows only move to confirm; invalid rows are blocked with messages.
+
+3) Feature Diagnostics page (pass/fail dashboard)
+
+Add a small diagnostics runner that checks search, action buttons, delete, prompts, import flow in one place and returns a JSON report + UI cards.
+
+A) Diagnostics API
+
+routes/diagnostics.ts
+
+import express from "express";
+const router = express.Router();
+
+// Quick probes that do not mutate state (or use dedicated dry-run endpoints)
+router.get("/feature-checks", async (_req, res) => {
+  const checks: any[] = [];
+  const add = (name:string, ok:boolean, info?:string) => checks.push({ name, ok, info });
+
+  try {
+    const v = await db.vehicles.findFirst();
+    add("vehicles:list", !!v);
+  } catch (e:any) { add("vehicles:list", false, e.message); }
+
+  try {
+    const r = await fetch(process.env.API_BASE + "/api/vehicles/export");
+    add("vehicles:export", r.ok, `HTTP ${r.status}`);
+  } catch (e:any) { add("vehicles:export", false, e.message); }
+
+  // add more: drivers:list, vendors:list, bookings:list, enquiries:list
+  // add report + ai interpret (200 expected)
+  try {
+    const rep = await fetch(process.env.API_BASE + "/api/reports/six-sigma", { method:"POST" });
+    add("reports:sixsigma", rep.ok, `HTTP ${rep.status}`);
+  } catch (e:any) { add("reports:sixsigma", false, e.message); }
+
+  try {
+    const ai = await fetch(process.env.API_BASE + "/api/ai/interpret", {
+      method:"POST", headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ query: "show open tickets" })
+    });
+    add("ai:interpret", ai.ok, `HTTP ${ai.status}`);
+  } catch (e:any) { add("ai:interpret", false, e.message); }
+
+  const ok = checks.every(c => c.ok);
+  res.json({ overall: ok ? "ok" : "degraded", checks });
+});
+
+export default router;
+
+B) Diagnostics UI
+
+client/src/features/diagnostics/FeatureDiagnostics.tsx
+
+import { useEffect, useState } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+
+export default function FeatureDiagnostics() {
+  const [data, setData] = useState<any>(null);
+  const [running, setRunning] = useState(false);
+
+  const run = async () => {
+    setRunning(true);
+    try {
+      const r = await fetch("/api/diagnostics/feature-checks");
+      setData(await r.json());
+    } finally { setRunning(false); }
+  };
+  useEffect(() => { run(); }, []);
+
+  return (
+    <div className="p-6 space-y-4">
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-semibold">Feature Diagnostics</h1>
+        <Button onClick={run} disabled={running}>{running ? "Running…" : "Run Again"}</Button>
+      </div>
+      <Card><CardContent className="p-4">
+        <div>Status: <b className={data?.overall==="ok"?"text-emerald-600":"text-amber-600"}>{data?.overall || "…"}</b></div>
+      </CardContent></Card>
+
+      <div className="grid md:grid-cols-2 gap-3">
+        {data?.checks?.map((c:any, i:number) => (
+          <Card key={i}><CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>{c.name}</div>
+              <span className={`text-xs px-2 py-0.5 rounded ${c.ok?"bg-emerald-100 text-emerald-700":"bg-rose-100 text-rose-700"}`}>
+                {c.ok ? "PASS" : "FAIL"}
+              </span>
+            </div>
+            {c.info && <div className="text-xs opacity-60 mt-1">{c.info}</div>}
+          </CardContent></Card>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+
+Add route & menu link:
+
+<Route path="/diagnostics" element={<PrivateRoute><FeatureDiagnostics/></PrivateRoute>} />
+<NavLink to="/diagnostics">Diagnostics</NavLink>
+
+4) One E2E test that checks everything (import, validation prompts, search, delete)
+
+tests/e2e/import-and-actions.spec.ts
+
+import { test, expect } from '@playwright/test';
+
+const USER = process.env.ADMIN_USER || 'admin';
+const PASS = process.env.ADMIN_PASS || 'TATAdmin@2025!';
+
+test('Vehicles: import validate -> confirm -> search -> delete', async ({ page }) => {
+  await page.goto(process.env.E2E_BASE_URL!);
+  await page.fill('input[name="username"]', USER);
+  await page.fill('input[name="password"]', PASS);
+  await page.click('button:has-text("Login")');
+
+  // Go to Vehicles
+  await page.getByRole('link', { name: /vehicles/i }).click();
+
+  // Compose CSV: one good, one bad
+  const csv = `regNo,make,model,roadTaxExpiry
+KA01AB1234,Toyota,Crysta,2026-03-31
+BAD!,Hyundai,Verna,not-a-date`;
+
+  // Upload
+  const input = page.getByTestId('vehicles-import-input');
+  await input.setInputFiles({ name: 'vehicles.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+
+  // Modal should show 1 valid / 1 error
+  const modal = page.getByTestId('modal-import-results');
+  await expect(modal).toBeVisible();
+  await expect(modal).toContainText('Valid rows: 1');
+  await expect(modal).toContainText('Errors: 1');
+  await expect(modal).toContainText('Invalid date');
+  await expect(modal).toContainText(/regNo must be alphanumeric/i);
+
+  // Confirm – should import only the valid row
+  await page.getByTestId('import-confirm').click();
+  await expect(page.getByTestId('toast-success')).toBeVisible();
+
+  // Search should find the imported regNo
+  await page.getByTestId('vehicles-search').fill('KA01AB1234');
+  await expect(page.getByText('KA01AB1234')).toBeVisible();
+
+  // Delete flow (if you have confirm dialog)
+  const row = page.getByRole('row', { name: /KA01AB1234/ });
+  await row.getByTestId('vehicles-delete').click();
+  await page.getByTestId('confirm-yes').click();
+  await expect(page.getByText('KA01AB1234')).toHaveCount(0);
+});
+
+
+(Replicate for drivers and vendors with their own CSV headers.)
+
+5) A tiny feature map so you always know coverage
+
+feature-map.yml (track what should exist + where)
+
+vehicles:
+  import:
+    validate: /api/vehicles/import/validate
+    confirm: /api/vehicles/import/confirm
+    ui:
+      buttons:
+        - vehicles-import-btn
+        - vehicles-export-btn
+      prompts:
+        - modal-import-results
+        - toast-success
+        - toast-error
+  actions:
+    search: vehicles-search
+    delete: vehicles-delete
+drivers:
+  import:
+    validate: /api/drivers/import/validate
+    confirm: /api/drivers/import/confirm
+
+
+Keep this in the repo; when you add features, add entries and extend the diagnostics/test.
+
+What you get
+
+Clear user prompts for bad CSV rows (per-field, per-row), with Accept gate.
+
+A Diagnostics page that tells you in seconds which features are OK vs failing.
+
+A single Playwright spec that simulates the full flow: import → validation UI → confirm → search → delete.
+
+Clean server validation (Zod) and no silent failures.
+
+If you want, I can bundle these files into a zip (like earlier) so you can drop them straight in and run npx playwright test to see a green or red line for the whole flow.
