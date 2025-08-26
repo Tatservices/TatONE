@@ -367,13 +367,74 @@ function VendorManagementTab() {
     gcTime: 0, // Don't cache at all for debugging
   });
 
-  const onSubmit = (data: any) => {
-    console.log("Vendor data:", data);
-    toast({
-      title: "Success",
-      description: `Vendor ${editingVendor ? 'updated' : 'added'} successfully`,
-    });
-    setIsDialogOpen(false);
+  // Delete vendor function
+  const deleteVendor = async (vendorId: string, vendorName: string) => {
+    try {
+      const response = await fetch(`/api/service-partners/${vendorId}`, {
+        method: 'DELETE'
+      });
+      if (!response.ok) throw new Error('Failed to delete vendor');
+      
+      toast({
+        title: "Vendor deleted",
+        description: `${vendorName} has been removed successfully`,
+      });
+      
+      // Force refresh the data
+      await refetch();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  };
+
+  const onSubmit = async (data: any) => {
+    try {
+      const response = await fetch('/api/service-partners', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          name: data.name,
+          contactPerson: data.contactPerson,
+          phone: data.phone,
+          email: data.email,
+          address: data.address,
+          gstNumber: data.gstNumber,
+          panNumber: data.panNumber,
+          status: data.status,
+          serviceCategory: 'Car Rental Vendor',
+          companyName: data.name
+        })
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to add vendor');
+      }
+      
+      toast({
+        title: "Success",
+        description: "Vendor added successfully",
+      });
+      
+      setIsDialogOpen(false);
+      form.reset();
+      
+      // Force refresh the data
+      await refetch();
+    } catch (error: any) {
+      console.error('Add vendor error:', error);
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
   };
 
   const getStatusColor = (status: string) => {
@@ -616,12 +677,12 @@ function VendorManagementTab() {
                       <Button 
                         size="sm" 
                         variant="outline"
-                        onClick={(e) => {
+                        onClick={async (e) => {
                           e.preventDefault();
                           e.stopPropagation();
                           console.log('Delete clicked for vendor:', vendor.name);
                           if (window.confirm('Are you sure you want to delete this vendor?')) {
-                            // Delete functionality would go here
+                            await deleteVendor(vendor.id, vendor.name);
                           }
                         }}
                         data-testid={`button-delete-vendor-${vendor.id}`}
