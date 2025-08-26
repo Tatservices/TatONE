@@ -192,10 +192,13 @@ export default function DriverManagement() {
   const onSubmit = (data: DriverFormData) => {
     console.log("Form submitted with data:", data);
     console.log("Form errors:", form.formState.errors);
+    console.log("Current drivers state:", drivers);
     
     if (editingDriver) {
       // Update existing driver
-      setDrivers(drivers.map(d => d.id === editingDriver.id ? { ...editingDriver, ...data } : d));
+      const updatedDrivers = drivers.map(d => d.id === editingDriver.id ? { ...editingDriver, ...data } : d);
+      console.log("Updated drivers:", updatedDrivers);
+      setDrivers(updatedDrivers);
     } else {
       // Add new driver
       const newDriver: Driver = {
@@ -206,7 +209,9 @@ export default function DriverManagement() {
         joinDate: new Date().toISOString().split('T')[0]
       };
       console.log("Adding new driver:", newDriver);
-      setDrivers([...drivers, newDriver]);
+      const updatedDrivers = [...drivers, newDriver];
+      console.log("New drivers array:", updatedDrivers);
+      setDrivers(updatedDrivers);
     }
     
     toast({
@@ -587,7 +592,15 @@ export default function DriverManagement() {
                     <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
                       Cancel
                     </Button>
-                    <Button type="submit" className="bg-blue-600 hover:bg-blue-700">
+                    <Button 
+                      type="submit" 
+                      className="bg-blue-600 hover:bg-blue-700"
+                      onClick={() => {
+                        console.log("Submit button clicked");
+                        console.log("Form valid:", form.formState.isValid);
+                        console.log("Form errors:", form.formState.errors);
+                      }}
+                    >
                       {editingDriver ? 'Update Driver' : 'Add Driver'}
                     </Button>
                   </div>
