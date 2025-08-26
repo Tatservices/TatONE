@@ -346,7 +346,7 @@ export default function SixSigmaFlow() {
 
         {/* DMAIC Flow */}
         <div className="grid lg:grid-cols-[1fr_360px] gap-6">
-          <div>
+          <div className="relative">
             <div className="mb-4">
               <h2 className="text-xl font-semibold mb-2">Six Sigma DMAIC Process Flow</h2>
               <p className="text-sm text-muted-foreground">
@@ -354,23 +354,63 @@ export default function SixSigmaFlow() {
               </p>
             </div>
             
-            <div className="grid lg:grid-cols-5 gap-4 mb-6">
-              {stages.map((stage, i) => (
-                <div key={stage.key} className="relative">
-                  <StageCard 
-                    stage={stage} 
-                    metrics={metrics} 
-                    onClick={() => handleStageClick(stage.key)}
-                  />
-                  {i < stages.length - 1 && (
-                    <div className="hidden lg:flex justify-center items-center absolute -right-2 top-1/2 transform -translate-y-1/2 z-10">
-                      <div className="bg-white dark:bg-gray-800 rounded-full p-1 border shadow-sm">
-                        <ArrowRight size={16} className="text-gray-400" />
+            {/* DMAIC Process Timeline */}
+            <div className="mb-8">
+              <div className="flex justify-between items-start mb-4">
+                {stages.map((stage, i) => (
+                  <div key={stage.key} className="flex-1 cursor-pointer group" onClick={() => handleStageClick(stage.key)}>
+                    <div className="text-center">
+                      {/* Stage Phase Label */}
+                      <div className="text-xs font-medium text-gray-500 mb-2">{stage.phase}</div>
+                      
+                      {/* Stage Circle Icon */}
+                      <div className={`mx-auto w-12 h-12 rounded-full ${stage.color} flex items-center justify-center mb-3 group-hover:scale-105 transition-transform`}>
+                        <stage.icon className="w-6 h-6 text-white" />
+                      </div>
+                      
+                      {/* Stage Title */}
+                      <div className="font-semibold text-gray-900 dark:text-gray-100 mb-1">{stage.title}</div>
+                      
+                      {/* Key Metric */}
+                      <div className="text-lg font-bold text-gray-700 dark:text-gray-300 mb-1">
+                        {stage.key === "define" && `${metrics.pending.assignTimeMin}min`}
+                        {stage.key === "measure" && `${metrics.active.atRisk}`}
+                        {stage.key === "analyze" && `${metrics.completed.csat}★`}
+                        {stage.key === "improve" && `${metrics.billing.invoiceAccuracyPct}%`}
+                        {stage.key === "control" && `${metrics.closed.slaCompliancePct}%`}
+                      </div>
+                      
+                      {/* Metric Label */}
+                      <div className="text-xs text-gray-500">
+                        {stage.key === "define" && "avg"}
+                        {stage.key === "measure" && "at risk"}
+                        {stage.key === "analyze" && "CSAT"}
+                        {stage.key === "improve" && "accuracy"}
+                        {stage.key === "control" && "compliance"}
+                      </div>
+                      
+                      {/* Progress Bar */}
+                      <div className="mt-3 mx-auto w-16 h-2 bg-gray-200 rounded-full overflow-hidden">
+                        <div 
+                          className={`h-full ${stage.color} transition-all duration-500`}
+                          style={{
+                            width: stage.key === "control" ? `${metrics.closed.slaCompliancePct}%` : 
+                                   stage.key === "improve" ? `${metrics.billing.invoiceAccuracyPct}%` :
+                                   stage.key === "analyze" ? `${(metrics.completed.csat / 5) * 100}%` :
+                                   stage.key === "measure" ? `${Math.max(0, 100 - metrics.active.atRisk * 10)}%` :
+                                   `${Math.max(0, 100 - metrics.pending.slaBreachesPct * 10)}%`
+                          }}
+                        />
                       </div>
                     </div>
-                  )}
-                </div>
-              ))}
+                    
+                    {/* Connecting Line */}
+                    {i < stages.length - 1 && (
+                      <div className="hidden lg:block absolute top-8 left-full w-8 h-0.5 bg-gray-300 transform translate-x-4"></div>
+                    )}
+                  </div>
+                ))}
+              </div>
             </div>
 
             {/* Process Details */}
