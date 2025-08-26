@@ -15,6 +15,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { CarRental } from "@shared/schema";
 import AutomatedBilling from "./automated-billing";
 import EnhancedBillingForm from "./enhanced-billing-form";
+import BillingDisplay from "./billing-display";
 import PermissionManager from "./permission-manager";
 import { User, Car, Receipt, Star, FileText } from "lucide-react";
 
@@ -71,31 +72,7 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("booking");
 
-  // Get current user for admin check
-  const { data: currentUser } = useQuery<{ role: string; user?: { role: string } }>({
-    queryKey: ["/api/auth/me"],
-  });
-
-  const userRole = currentUser?.role || currentUser?.user?.role;
-  const isAdmin = userRole === "admin" || userRole === "super_admin";
-  const isWorkflowCompleted = ["closed", "billing_pending"].includes(booking.status);
-
-  // If workflow is completed and user is not admin, show access denied
-  if (isWorkflowCompleted && !isAdmin) {
-    return (
-      <div className="p-6 text-center">
-        <div className="mb-4">
-          <User className="h-12 w-12 mx-auto text-gray-400" />
-        </div>
-        <h3 className="text-lg font-semibold text-gray-900 mb-2">Admin Access Required</h3>
-        <p className="text-gray-600 mb-4">
-          Only administrators can edit completed bookings. Please contact your admin for changes.
-        </p>
-        <Button onClick={onCancel} variant="outline">Close</Button>
-      </div>
-    );
-  }
-
+  // Always call hooks before any conditional returns
   const form = useForm({
     resolver: zodResolver(editSchema),
     defaultValues: {
@@ -130,6 +107,15 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
     },
   });
 
+  // Get current user for admin check  
+  const { data: currentUser } = useQuery<{ role: string; user?: { role: string } }>({
+    queryKey: ["/api/auth/me"],
+  });
+
+  const userRole = currentUser?.role || currentUser?.user?.role;
+  const isAdmin = userRole === "admin" || userRole === "super_admin";
+  const isWorkflowCompleted = ["closed", "billing_pending"].includes(booking.status);
+
   const updateMutation = useMutation({
     mutationFn: async (data: any) => {
       // Convert string numbers back to numbers
@@ -160,13 +146,29 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
     updateMutation.mutate(data);
   };
 
+  // If workflow is completed and user is not admin, show access denied
+  if (isWorkflowCompleted && !isAdmin) {
+    return (
+      <div className="p-6 text-center">
+        <div className="mb-4">
+          <User className="h-12 w-12 mx-auto text-gray-400" />
+        </div>
+        <h3 className="text-lg font-semibold text-gray-900 mb-2">Admin Access Required</h3>
+        <p className="text-gray-600 mb-4">
+          Only administrators can edit completed bookings. Please contact your admin for changes.
+        </p>
+        <Button onClick={onCancel} variant="outline">Close</Button>
+      </div>
+    );
+  }
+
   return (
     <PermissionManager booking={booking} action="edit">
       <div className="max-w-4xl mx-auto">
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full grid-cols-5">
+            <TabsList className="grid w-full grid-cols-6">
               <TabsTrigger value="booking">
                 <FileText className="w-4 h-4 mr-2" />
                 Booking
@@ -181,8 +183,14 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
               </TabsTrigger>
               <TabsTrigger value="billing">
                 <Receipt className="w-4 h-4 mr-2" />
-                Billing
+                {booking.billingStatus === "generated" ? "Bill View" : "Billing"}
               </TabsTrigger>
+              {booking.billingStatus === "generated" && isAdmin && (
+                <TabsTrigger value="billing-edit">
+                  <Receipt className="w-4 h-4 mr-2" />
+                  Edit Bill
+                </TabsTrigger>
+              )}
               <TabsTrigger value="feedback">
                 <Star className="w-4 h-4 mr-2" />
                 Feedback
@@ -550,23 +558,47 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
             </TabsContent>
 
             <TabsContent value="billing" className="space-y-4">
-              {/* Automated Billing Component */}
-              <AutomatedBilling 
-                booking={booking} 
-                onCalculate={(billingData: any) => {
-                  // Update form with calculated values
-                  Object.keys(billingData).forEach(key => {
-                    if (form.setValue && billingData[key] !== undefined) {
-                      try {
-                        form.setValue(key as any, billingData[key].toString());
-                      } catch (e) {
-                        console.log('Could not set form value for:', key);
-                      }
-                    }
-                  });
-                }}
-              />
-              
+              {/* Show billing display if bill is generated, otherwise show billing form */}
+              {booking.billingStatus === "generated" ? (
+                <BillingDisplay 
+                  booking={booking} 
+                  onEdit={() => setActiveTab("billing-edit")}
+                  readonly={!isAdmin}
+                />
+              ) : (
+                <>
+                  {/* Automated Billing Component */}
+                  <AutomatedBilling 
+                    booking={booking} 
+                    onCalculate={(billingData: any) => {
+                      // Update form with calculated values
+                      Object.keys(billingData).forEach(key => {
+                        if (form.setValue && billingData[key] !== undefined) {
+                          try {
+                            form.setValue(key as any, billingData[key].toString());
+                          } catch (e) {
+                            console.log('Could not set form value for:', key);
+                          }
+                        }
+                      });
+                    }}
+                  />
+                  
+                  <EnhancedBillingForm form={form} booking={booking} />
+                </>
+              )}
+            </TabsContent>
+
+            <TabsContent value="billing-edit" className="space-y-4">
+              <div className="mb-4">
+                <Button 
+                  variant="outline" 
+                  onClick={() => setActiveTab("billing")}
+                  className="mb-4"
+                >
+                  ← Back to Bill View
+                </Button>
+              </div>
               <EnhancedBillingForm form={form} booking={booking} />
             </TabsContent>
 

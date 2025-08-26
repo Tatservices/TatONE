@@ -143,7 +143,7 @@ function BookingTableRow({ booking, onUpdate }: { booking: CarRental; onUpdate: 
   const getActionButtons = () => {
     const buttons = [];
     
-    // Always available buttons (icon-only)
+    // Always available view button  
     buttons.push(
       <TooltipProvider key="view-tooltip">
         <Tooltip>
@@ -177,37 +177,63 @@ function BookingTableRow({ booking, onUpdate }: { booking: CarRental; onUpdate: 
           </TooltipTrigger>
           <TooltipContent><p>View Details</p></TooltipContent>
         </Tooltip>
-      </TooltipProvider>,
-      <TooltipProvider key="edit-tooltip">
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Dialog open={showEditForm} onOpenChange={setShowEditForm}>
-              <DialogTrigger asChild>
-                <Button size="sm" variant="outline">
-                  <Edit className="w-4 h-4" />
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
-                <DialogHeader>
-                  <DialogTitle>Edit Booking - {booking.bookingId}</DialogTitle>
-                  <DialogDescription>
-                    Comprehensive editing for all booking details, driver info, billing, and feedback
-                  </DialogDescription>
-                </DialogHeader>
-                <ComprehensiveEditForm 
-                  booking={booking} 
-                  onSuccess={() => {
-                    setShowEditForm(false);
-                    onUpdate();
-                  }}
-                  onCancel={() => setShowEditForm(false)}
-                />
-              </DialogContent>
-            </Dialog>
-          </TooltipTrigger>
-          <TooltipContent><p>Edit Booking</p></TooltipContent>
-        </Tooltip>
-      </TooltipProvider>,
+      </TooltipProvider>
+    );
+
+    // Get current user for admin check
+    const { data: currentUser } = useQuery<{ role: string; user?: { role: string } }>({
+      queryKey: ["/api/auth/me"],
+    });
+    
+    const userRole = currentUser?.role || currentUser?.user?.role;
+    const isAdmin = userRole === "admin" || userRole === "super_admin";
+    const isWorkflowCompleted = ["closed", "billing_pending"].includes(booking.status);
+    
+    // Only show edit button if user is admin OR workflow is not completed
+    if (isAdmin || !isWorkflowCompleted) {
+      buttons.push(
+        <TooltipProvider key="edit-tooltip">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Dialog open={showEditForm} onOpenChange={setShowEditForm}>
+                <DialogTrigger asChild>
+                  <Button size="sm" variant="outline">
+                    <Edit className="w-4 h-4" />
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
+                  <DialogHeader>
+                    <DialogTitle>
+                      {isWorkflowCompleted && isAdmin ? "Admin Edit" : "Edit"} Booking - {booking.bookingId}
+                    </DialogTitle>
+                    <DialogDescription>
+                      {isWorkflowCompleted && isAdmin 
+                        ? "Administrator access - Full workflow editing enabled"
+                        : "Comprehensive editing for all booking details, driver info, billing, and feedback"
+                      }
+                    </DialogDescription>
+                  </DialogHeader>
+                  <ComprehensiveEditForm 
+                    booking={booking} 
+                    onSuccess={() => {
+                      setShowEditForm(false);
+                      onUpdate();
+                    }}
+                    onCancel={() => setShowEditForm(false)}
+                  />
+                </DialogContent>
+              </Dialog>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>{isWorkflowCompleted && isAdmin ? "Admin Edit Booking" : "Edit Booking"}</p>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      );
+    }
+
+    // Message buttons - always available
+    buttons.push(
       <TooltipProvider key="customer-msg-tooltip">
         <Tooltip>
           <TooltipTrigger asChild>
