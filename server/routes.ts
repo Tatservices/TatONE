@@ -1111,22 +1111,49 @@ export function registerRoutes(app: express.Application) {
 
   app.post("/api/client-rates", async (req: Request, res: Response) => {
     try {
-      const rate = await storage.createClientRate(req.body);
+      // Import schema for validation
+      const { insertClientRateSchema } = await import("../shared/schema");
+      
+      console.log("Received client rate data:", req.body);
+      
+      // Validate and transform the data
+      const validatedData = insertClientRateSchema.parse(req.body);
+      
+      console.log("Validated client rate data:", validatedData);
+      
+      const rate = await storage.createClientRate(validatedData);
       res.json(rate);
     } catch (error) {
       console.error("Create client rate error:", error);
-      res.status(500).json({ message: "Internal server error" });
+      if (error instanceof Error && error.name === 'ZodError') {
+        res.status(400).json({ message: "Validation error", details: error.message });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
     }
   });
 
   app.put("/api/client-rates/:id", async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
-      const rate = await storage.updateClientRate(id, req.body);
+      
+      // Import schema for validation
+      const { insertClientRateSchema } = await import("../shared/schema");
+      
+      console.log("Updating client rate with data:", req.body);
+      
+      // Validate and transform the data
+      const validatedData = insertClientRateSchema.parse(req.body);
+      
+      const rate = await storage.updateClientRate(id, validatedData);
       res.json(rate);
     } catch (error) {
       console.error("Update client rate error:", error);
-      res.status(500).json({ message: "Internal server error" });
+      if (error instanceof Error && error.name === 'ZodError') {
+        res.status(400).json({ message: "Validation error", details: error.message });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
     }
   });
 
