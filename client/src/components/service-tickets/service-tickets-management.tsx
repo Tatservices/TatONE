@@ -17,8 +17,10 @@ import AssignmentDialog from './assignment-dialog';
 import { 
   Clock, AlertTriangle, CheckCircle, XCircle, Filter, Plus, Eye, Edit, UserPlus, Check, 
   Calendar, User, ChevronDown, ChevronUp, Search, TrendingUp, TrendingDown, Minus,
-  MoreVertical, Archive, AlertCircle, FileText, Users, Building2, X, RefreshCw, Trash2
+  MoreVertical, Archive, AlertCircle, FileText, Users, Building2, X, RefreshCw, Trash2,
+  MapPin, Building, Tag, Download, Upload
 } from 'lucide-react';
+import { DateRangeFilter, filterByDateRange } from "@/components/common/date-range-filter";
 import { useIsAdmin } from '@/lib/admin-utils';
 import { formatDistanceToNow, subDays, isAfter, isBefore } from 'date-fns';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -78,12 +80,14 @@ export default function ServiceTicketsManagement() {
     }
   });
   
-  // Individual filter states for backward compatibility
+  // Enhanced filter states
   const [filterStatus, setFilterStatus] = useState<string>(quickFilters.status || 'all');
   const [filterPriority, setFilterPriority] = useState<string>(quickFilters.priority || 'all');
   const [filterSLAStatus, setFilterSLAStatus] = useState<string>(quickFilters.slaStatus || 'all');
   const [filterAssignee, setFilterAssignee] = useState<string>(quickFilters.assignee || 'all');
   const [filterDateRange, setFilterDateRange] = useState<string>(quickFilters.dateRange || 'all');
+  const [filterServiceType, setFilterServiceType] = useState<string>('all');
+  const [filterClient, setFilterClient] = useState<string>('all');
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   
   // Bulk operations states
@@ -196,6 +200,8 @@ export default function ServiceTicketsManagement() {
 
   // Enhanced filtering logic with memoization
   const filteredAndSearchedTickets = useMemo(() => {
+    if (!tickets) return [];
+    
     let filtered = (tickets as ServiceTicket[]).filter((ticket: ServiceTicket) => {
       // Text search using debounced query
       const searchLower = query.toLowerCase();
@@ -203,13 +209,20 @@ export default function ServiceTicketsManagement() {
         (ticket.ticketId || ticket.id).toLowerCase().includes(searchLower) ||
         getClientName(ticket.clientId).toLowerCase().includes(searchLower) ||
         (ticket.description || '').toLowerCase().includes(searchLower) ||
-        (ticket.serviceType || '').toLowerCase().includes(searchLower);
+        (ticket.serviceType || '').toLowerCase().includes(searchLower) ||
+        (ticket.partnerSpocName || '').toLowerCase().includes(searchLower);
 
       // Status filter
       const statusMatch = filterStatus === 'all' || ticket.status === filterStatus;
       
       // Priority filter
       const priorityMatch = filterPriority === 'all' || ticket.priority === filterPriority;
+      
+      // Service type filter
+      const serviceTypeMatch = filterServiceType === 'all' || ticket.serviceType === filterServiceType;
+      
+      // Client filter
+      const clientMatch = filterClient === 'all' || ticket.clientId === filterClient;
       
       // SLA Status filter
       const slaStatus = getSLAStatus(ticket);
@@ -222,24 +235,42 @@ export default function ServiceTicketsManagement() {
       // Assignee filter
       const assigneeMatch = filterAssignee === 'all' || 
         (filterAssignee === 'unassigned' && !ticket.partnerSpocName) ||
+        (filterAssignee === 'assigned' && ticket.partnerSpocName) ||
         ticket.partnerSpocName === filterAssignee;
 
-      // Date range filter
-      const createdDate = new Date(ticket.createdAt);
-      let dateMatch = true;
-      if (filterDateRange === 'today') {
-        dateMatch = isAfter(createdDate, subDays(new Date(), 1));
-      } else if (filterDateRange === 'week') {
-        dateMatch = isAfter(createdDate, subDays(new Date(), 7));
-      } else if (filterDateRange === 'month') {
-        dateMatch = isAfter(createdDate, subDays(new Date(), 30));
-      }
-
-      return matchesSearch && statusMatch && priorityMatch && slaMatch && assigneeMatch && dateMatch;
+      return matchesSearch && statusMatch && priorityMatch && serviceTypeMatch && clientMatch && slaMatch && assigneeMatch;
     });
 
+    // Date range filter using utility function
+    filtered = filterByDateRange(filtered, filterDateRange, 'createdAt');
+
     return filtered;
-  }, [tickets, query, filterStatus, filterPriority, filterSLAStatus, filterAssignee, filterDateRange, getSLAStatus, getClientName]);
+  }, [tickets, query, filterStatus, filterPriority, filterServiceType, filterClient, filterSLAStatus, filterAssignee, filterDateRange, getSLAStatus, getClientName]);
+  
+  // Get unique values for filter options
+  const uniqueServiceTypes = useMemo(() => {
+    const types = new Set((tickets as ServiceTicket[])?.map(t => t.serviceType).filter(Boolean) || []);
+    return Array.from(types).sort();
+  }, [tickets]);
+  
+  // Calculate enhanced filter summary stats
+  const filterStats = useMemo(() => {
+    if (!tickets) return { total: 0, filtered: 0, open: 0, slaBreached: 0, unassigned: 0, todayTickets: 0 };
+    
+    const open = (tickets as ServiceTicket[]).filter(t => t.status === 'open').length;
+    const slaBreached = (tickets as ServiceTicket[]).filter(t => getSLAStatus(t).severity === 3).length;
+    const unassigned = (tickets as ServiceTicket[]).filter(t => !t.partnerSpocName).length;
+    const todayTickets = filterByDateRange(tickets as ServiceTicket[], 'today', 'createdAt').length;
+    
+    return {
+      total: (tickets as ServiceTicket[]).length,
+      filtered: filteredAndSearchedTickets.length,
+      open,
+      slaBreached,
+      unassigned,
+      todayTickets
+    };
+  }, [tickets, filteredAndSearchedTickets, getSLAStatus]);
 
   // Calculate enhanced SLA statistics with trends
   const slaStats = useMemo(() => {

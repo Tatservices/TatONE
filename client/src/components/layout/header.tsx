@@ -3,6 +3,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Download, Upload, Wifi, User, LogOut, Settings, Shield } from "lucide-react";
 import { useSimpleAuth } from "@/components/auth/SimpleAuthProvider";
+import GlobalSearch from "@/components/common/global-search";
 import logoImage from "@assets/jpg-01_1754366846628.jpg";
 
 export default function Header() {
@@ -70,6 +71,10 @@ export default function Header() {
             </div>
           </div>
           <div className="flex items-center space-x-4">
+            <GlobalSearch 
+              placeholder="Search across all modules..." 
+              className="w-80 max-w-md"
+            />
             <Button 
               onClick={handleExport}
               className="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-semibold flex items-center text-sm px-6 py-3 rounded-xl shadow-xl transform transition hover:scale-105 backdrop-blur-sm border border-orange-400/20"
