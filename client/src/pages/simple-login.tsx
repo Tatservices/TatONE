@@ -31,9 +31,13 @@ export default function SimpleLoginPage() {
   });
 
   useEffect(() => {
-    // Clear any existing data
+    // Clear any existing data and clean up URL
     localStorage.removeItem('auth-token');
     localStorage.removeItem('user');
+    // Clean up any malformed URLs in browser history
+    if (window.location.href.includes('%3F')) {
+      window.history.replaceState(null, '', '/login');
+    }
     console.log('Simple login page loaded');
   }, []);
 
@@ -69,8 +73,9 @@ export default function SimpleLoginPage() {
         
         console.log('Auth data stored, redirecting to dashboard...');
         
-        // Force immediate redirect to dashboard
-        window.location.href = "/";
+        // Clear any existing history and force clean redirect
+        window.history.replaceState(null, '', '/');
+        window.location.replace('/');
       } else {
         throw new Error("Invalid response format");
       }
