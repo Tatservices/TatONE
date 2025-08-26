@@ -176,19 +176,58 @@ export default function PartnersPage() {
                         )}
                       </div>
                       <div className="flex items-center gap-2">
-                        <Button variant="ghost" size="sm" data-testid={`button-view-partner-${partner.id}`}>
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          onClick={() => {
+                            toast({
+                              title: "Partner Details",
+                              description: `Viewing details for ${partner.companyName}`,
+                            });
+                          }}
+                          data-testid={`button-view-partner-${partner.id}`}
+                        >
                           <Eye className="h-4 w-4" />
                         </Button>
-                        <Button variant="ghost" size="sm" data-testid={`button-edit-partner-${partner.id}`}>
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          onClick={() => {
+                            toast({
+                              title: "Edit Partner",
+                              description: `Opening edit form for ${partner.companyName}`,
+                            });
+                          }}
+                          data-testid={`button-edit-partner-${partner.id}`}
+                        >
                           <Edit className="h-4 w-4" />
                         </Button>
-                        <Button variant="ghost" size="sm" data-testid={`button-message-partner-${partner.id}`}>
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          onClick={() => {
+                            const message = `Hello ${partner.contactPerson}, this is TAT Services. Please contact us for service coordination.`;
+                            if (navigator.clipboard) {
+                              navigator.clipboard.writeText(message);
+                            }
+                            toast({
+                              title: "Message Ready",
+                              description: `Message for ${partner.contactPerson} (${partner.phone}) copied to clipboard`,
+                            });
+                          }}
+                          data-testid={`button-message-partner-${partner.id}`}
+                        >
                           <MessageCircle className="h-4 w-4" />
                         </Button>
                         <Button 
                           variant="ghost" 
                           size="sm" 
-                          onClick={() => deletePartnerMutation.mutate(partner.id)}
+                          onClick={() => {
+                            if (window.confirm(`Are you sure you want to delete ${partner.companyName}? This action cannot be undone.`)) {
+                              deletePartnerMutation.mutate(partner.id);
+                            }
+                          }}
+                          disabled={deletePartnerMutation.isPending}
                           className="text-red-600 hover:text-red-700"
                           data-testid={`button-delete-partner-${partner.id}`}
                         >

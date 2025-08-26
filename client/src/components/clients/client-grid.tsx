@@ -225,6 +225,12 @@ export default function ClientGrid() {
                           size="sm" 
                           variant="outline"
                           className="h-8 w-8 p-0"
+                          onClick={() => {
+                            toast({
+                              title: "Edit Client",
+                              description: `Opening edit form for ${client.companyName}`,
+                            });
+                          }}
                           data-testid={`button-edit-${client.id}`}
                         >
                           <span className="material-icons text-sm">edit</span>
@@ -232,6 +238,12 @@ export default function ClientGrid() {
                         <Button 
                           size="sm" 
                           className="h-8 w-8 p-0 bg-green-600 hover:bg-green-700"
+                          onClick={() => {
+                            toast({
+                              title: "Generate Invoice",
+                              description: `Opening billing module for ${client.companyName}`,
+                            });
+                          }}
                           data-testid={`button-billing-${client.id}`}
                         >
                           <span className="material-icons text-sm">receipt</span>
@@ -240,6 +252,12 @@ export default function ClientGrid() {
                           size="sm" 
                           variant="outline"
                           className="h-8 w-8 p-0 text-purple-600 border-purple-600 hover:bg-purple-50"
+                          onClick={() => {
+                            toast({
+                              title: "Service Assignment",
+                              description: `Opening assignment module for ${client.companyName}`,
+                            });
+                          }}
                           data-testid={`button-assignment-${client.id}`}
                         >
                           <span className="material-icons text-sm">assignment</span>

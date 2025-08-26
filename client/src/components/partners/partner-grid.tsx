@@ -194,9 +194,13 @@ export default function PartnerGrid() {
                           size="sm" 
                           className="h-8 w-8 p-0 bg-green-600 hover:bg-green-700"
                           onClick={() => {
+                            const message = `Hello ${partner.contactPerson}, this is TAT Services. Please contact us for service coordination.`;
+                            if (navigator.clipboard) {
+                              navigator.clipboard.writeText(message);
+                            }
                             toast({
-                              title: "Message Sent",
-                              description: `Message sent to ${partner.contactPerson} at ${partner.phone}`,
+                              title: "Message Ready",
+                              description: `Message for ${partner.contactPerson} (${partner.phone}) copied to clipboard`,
                             });
                           }}
                           data-testid={`button-message-${partner.id}`}
@@ -209,7 +213,7 @@ export default function PartnerGrid() {
                             variant="destructive"
                             className="h-8 w-8 p-0"
                             onClick={() => {
-                              if (window.confirm('Are you sure you want to delete this partner? This action cannot be undone.')) {
+                              if (window.confirm(`Are you sure you want to delete ${partner.companyName}? This action cannot be undone.`)) {
                                 deletePartnerMutation.mutate(partner.id);
                               }
                             }}

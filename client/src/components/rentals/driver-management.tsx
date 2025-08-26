@@ -119,7 +119,11 @@ export default function DriverManagement() {
       const response = await apiFetch(`/api/drivers/${id}`, {
         method: "DELETE",
       });
-      return response.json();
+      // DELETE returns 204 with no body - don't call .json()
+      if (response.status === 204 || response.ok) {
+        return { success: true };
+      }
+      throw new Error(`Delete failed: ${response.status}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/drivers"] });
@@ -129,9 +133,10 @@ export default function DriverManagement() {
       });
     },
     onError: (error) => {
+      console.error("❌ Driver delete error:", error);
       toast({
         title: "Error",
-        description: "Failed to delete driver",
+        description: error.message || "Failed to delete driver",
         variant: "destructive",
       });
     },
