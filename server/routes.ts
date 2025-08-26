@@ -1583,34 +1583,34 @@ Format as bullet points, each 1-2 lines. Focus on actionable improvements.`;
 
       if (chartsAvailable && slaChartBuffer && csatChartBuffer && assignmentChartBuffer) {
         // Display charts if available
-        doc.fontSize(12).text('SLA Compliance Trend');
+        doc.fontSize(12).text('SLA Compliance Trend', { align: 'center' });
         doc.image(slaChartBuffer, { fit: [500, 200], align: 'center' });
         doc.moveDown(1);
 
-        doc.fontSize(12).text('Customer Satisfaction Trend');
+        doc.fontSize(12).text('Customer Satisfaction Trend', { align: 'center' });
         doc.image(csatChartBuffer, { fit: [500, 200], align: 'center' });
         doc.moveDown(1);
 
-        doc.fontSize(12).text('Assignment Time Performance');
+        doc.fontSize(12).text('Assignment Time Performance', { align: 'center' });
         doc.image(assignmentChartBuffer, { fit: [500, 200], align: 'center' });
         doc.moveDown(2);
       } else {
         // Display text-based data tables if charts not available
-        doc.fontSize(14).text('SLA Compliance Trend');
+        doc.fontSize(14).text('SLA Compliance Trend', { align: 'center' });
         doc.fontSize(10);
         weeks.forEach((week, i) => {
           doc.text(`${week}: ${slaComplianceTrend[i]}% (Target: 98%)`, { indent: 20 });
         });
         doc.moveDown(1);
 
-        doc.fontSize(14).text('Customer Satisfaction Trend');
+        doc.fontSize(14).text('Customer Satisfaction Trend', { align: 'center' });
         doc.fontSize(10);
         weeks.forEach((week, i) => {
           doc.text(`${week}: ${csatTrend[i]} (Target: 4.0)`, { indent: 20 });
         });
         doc.moveDown(1);
 
-        doc.fontSize(14).text('Assignment Time Performance');
+        doc.fontSize(14).text('Assignment Time Performance', { align: 'center' });
         doc.fontSize(10);
         weeks.forEach((week, i) => {
           const status = assignmentTimeTrend[i] > 15 ? '⚠ Above Target' : '✓ On Target';
