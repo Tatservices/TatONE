@@ -99,7 +99,7 @@ export default function VehicleManagement() {
   // Create vehicle mutation
   const createVehicleMutation = useMutation({
     mutationFn: async (data: VehicleFormData) => {
-      return await apiRequest("/api/vehicles", "POST", data);
+      return await apiRequest("POST", "/api/vehicles", data);
     },
     onSuccess: () => {
       toast({
@@ -141,7 +141,7 @@ export default function VehicleManagement() {
   // Update vehicle mutation
   const updateVehicleMutation = useMutation({
     mutationFn: async ({ id, vehicle }: { id: string; vehicle: VehicleFormData }) => {
-      return await apiRequest(`/api/vehicles/${id}`, "PUT", vehicle);
+      return await apiRequest("PUT", `/api/vehicles/${id}`, vehicle);
     },
     onSuccess: () => {
       toast({
@@ -183,7 +183,7 @@ export default function VehicleManagement() {
   // Delete vehicle mutation
   const deleteVehicleMutation = useMutation({
     mutationFn: async (id: string) => {
-      return await apiRequest(`/api/vehicles/${id}`, "DELETE");
+      return await apiRequest("DELETE", `/api/vehicles/${id}`);
     },
     onSuccess: () => {
       toast({
