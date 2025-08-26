@@ -15,7 +15,7 @@ import AdminManagement from "@/pages/admin-management";
 import LoginPage from "@/pages/login";
 import DirectAuth from "@/pages/direct-auth";
 import DashboardDirect from "@/pages/dashboard-direct";
-import TestAuth from "@/pages/test-auth";
+// import TestAuth from "@/pages/test-auth"; // Removed for production
 import NotFound from "@/pages/not-found";
 import ServiceTicketsManagement from "@/components/service-tickets/service-tickets-management";
 import EnhancedTicketsInterface from "@/components/tickets/enhanced-tickets-interface";

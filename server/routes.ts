@@ -213,6 +213,9 @@ export function registerRoutes(app: express.Application) {
   app.put("/api/enquiries/:id", async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
+      if (!id) {
+        return res.status(400).json({ message: "ID parameter is required" });
+      }
       
       // Import schema for validation
       const { insertEnquirySchema } = await import("../shared/schema");
@@ -235,6 +238,9 @@ export function registerRoutes(app: express.Application) {
   app.delete("/api/enquiries/:id", async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
+      if (!id) {
+        return res.status(400).json({ message: "ID parameter is required" });
+      }
       await storage.deleteEnquiry(id);
       res.json({ success: true });
     } catch (error) {

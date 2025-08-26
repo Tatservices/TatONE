@@ -1,5 +1,6 @@
 import { performance } from 'perf_hooks';
 import { db } from './db';
+import { sql } from 'drizzle-orm';
 import { Request, Response } from 'express';
 
 interface HealthMetrics {
@@ -52,7 +53,7 @@ class HealthMonitor {
     
     try {
       // Simple connectivity test
-      await db.query('SELECT 1');
+      await db.execute(sql`SELECT 1`);
       const latency = performance.now() - start;
       
       if (latency > 1000) {
@@ -175,7 +176,7 @@ class HealthMonitor {
       if (name === 'database') {
         databaseHealth = result as any;
       } else {
-        services[name] = result;
+        services[name as string] = result;
       }
     });
 

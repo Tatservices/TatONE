@@ -136,9 +136,14 @@ export default function NotificationTracker() {
   // Retry failed notification mutation
   const retryMutation = useMutation({
     mutationFn: async (notificationId: string) => {
-      return apiRequest(`/api/notifications/${notificationId}/retry`, {
+      const response = await fetch(`/api/notifications/${notificationId}/retry`, {
         method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
       });
+      if (!response.ok) throw new Error('Failed to retry notification');
+      return response.json();
     },
     onSuccess: () => {
       toast({
