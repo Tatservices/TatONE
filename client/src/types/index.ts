@@ -110,17 +110,14 @@ export const BILLING_TYPES = [
 
 export const VEHICLE_TYPES = [
   "Hatchback",
-  "Sedan",
+  "Sedan", 
   "SUV",
-  "Crysta", 
+  "Crysta",
+  "Innova",
   "Premium Cars",
   "Tempo Traveller",
-  "Bus 20",
-  "Bus 24",
-  "Bus 28", 
-  "Bus 32",
-  "Bus 36",
-  "Bus 42"
+  "Bus (20-28 Seater)",
+  "Bus (32+ Seater)"
 ] as const;
 
 export const AC_OPTIONS = [
@@ -129,14 +126,12 @@ export const AC_OPTIONS = [
 ] as const;
 
 export const BOOKING_TYPES = [
-  "Hourly 4hrs-40kms",
-  "Hourly 8hrs-80kms", 
-  "Hourly 12hrs-120kms",
-  "Airport Pickup",
-  "Airport Transfer",
+  "Local",
+  "Outstation", 
+  "Airport",
+  "Hourly",
+  "Local (As per package)",
   "Round Trip",
-  "Package",
-  "Outstation",
   "Custom"
 ] as const;
 

@@ -1,0 +1,75 @@
+🔹 Layout Simplification
+
+Merge the top KPI bar + Six Sigma cards
+
+Right now, you have Assignment SLA / At Risk Trips / CSAT / Invoice Accuracy / SLA Compliance and then another set of “Pending Action / Active Trip / Completed / Ready to Bill / Billed & Closed”.
+
+Combine these: show KPIs directly inside each DMAIC card (so each stage has its headline metric + color badge).
+
+Two-column layout instead of three layers
+
+Left column: DMAIC workflow cards (scrollable, horizontal or vertical timeline style).
+
+Right column: AI Assistant panel (stickied, collapsible).
+
+Collapse “Quick Insights”
+
+Turn into a dropdown (“Suggested Queries”) instead of a long static list.
+
+AI panel can auto-suggest top 3 queries based on current data anomalies (ex: “3 trips at risk today → Click to analyze”).
+
+🔹 UI / Visual Improvements
+
+Cards as tiles with icons
+Replace rectangular stacked cards with square, colored tiles for each DMAIC stage → more visual, less text-heavy.
+
+Progress timeline
+Use a left-to-right progress bar showing workflow from Pending → Closed with dots that glow if that stage has active bookings.
+
+KPI badges
+Instead of small text (12 min avg, 4.2★ CSAT), show large badges:
+
+🟠 SLA Breach: 12m
+
+🟡 At Risk Trips: 3
+
+⭐ CSAT: 4.2
+
+✅ Invoice Accuracy: 99.2%
+
+🔹 UX Improvements
+
+Drilldown on click
+Clicking a card (ex: “Active Trip”) should immediately open the filtered bookings table below (instead of just text).
+
+Highlight anomalies
+Use warning ribbons or alerts (“⚠ 3 trips at SLA risk today”) above the workflow.
+
+AI context pre-fill
+When user clicks a card, the AI assistant should auto-populate a relevant query (ex: “Show details of at-risk trips”).
+
+Simplify AI panel
+
+Replace text list with chips/buttons (“📊 SLA Risks”, “⭐ Feedback Analysis”, “🧾 Billing Errors”).
+
+Keeps it more action-oriented than long text.
+
+🔹 Suggested Improved Layout
+[ Top Nav KPIs ] → Single slim row of metrics (SLA, At Risk, CSAT, Accuracy, Compliance)
+
+[ DMAIC Flow Timeline ] → Horizontal steps with key metric badges, color-coded
+Pending → Active → Completed → Ready to Bill → Closed
+
+[ AI Panel (right side) ]
+- Search bar
+- Suggested queries (chips)
+- Quick reports (buttons: DMAIC Report, SLA Report)
+
+
+✨ End result:
+
+Cleaner, single KPI bar + visual DMAIC timeline.
+
+Click → drilldown + AI query → faster decisions.
+
+Less text, more badges & icons → enterprise “at a glance” feel.

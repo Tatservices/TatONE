@@ -49,7 +49,7 @@ export default function RentalForm({ editingRental, onCancel }: RentalFormProps)
       companyName: editingRental?.companyName || "",
       customerName: editingRental?.customerName || "",
       customerPhone: editingRental?.customerPhone || "",
-      bookingType: (editingRental?.bookingType as any) || "Hourly 4hrs-40kms",
+      bookingType: (editingRental?.bookingType as any) || "Local",
       dateTime: editingRental?.dateTime || "",
       vehicleType: (editingRental?.vehicleType as any) || "Hatchback",
       acOption: (editingRental?.acOption as any) || "AC",

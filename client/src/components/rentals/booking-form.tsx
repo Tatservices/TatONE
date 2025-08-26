@@ -30,7 +30,7 @@ export default function BookingForm({ onSuccess, onCancel }: BookingFormProps) {
       customerName: "",
       customerPhone: "",
       customerEmail: "",
-      bookingType: "Hourly 4hrs-40kms",
+      bookingType: "Local",
       dateTime: "",
       pickupLocation: "",
       dropLocation: "",

@@ -76,7 +76,7 @@ export default function BillPreview({ booking }: BillPreviewProps) {
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
             <div><strong>Route:</strong> {booking.pickupLocation} → {booking.dropLocation}</div>
-            <div><strong>Vehicle:</strong> {booking.vehicleType}</div>
+            <div><strong>Vehicle:</strong> {booking.vehicleModel || booking.vehicleType}</div>
             <div><strong>Date:</strong> {booking.dateTime}</div>
             <div><strong>Driver:</strong> {booking.driverName || 'N/A'}</div>
           </CardContent>

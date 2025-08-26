@@ -160,9 +160,9 @@ export default function RentalList({ onEdit }: RentalListProps) {
         vehicleType: rental.vehicleType,
         pickupLocation: rental.pickupLocation,
         dropLocation: rental.dropLocation,
-        vehicleRegNo: rental.vehicleRegNo,
-        driverName: rental.driverName,
-        driverMobile: rental.driverMobile,
+        vehicleRegNo: rental.vehicleRegNo || "",
+        driverName: rental.driverName || "",
+        driverMobile: rental.driverMobile || "",
         companyName: rental.companyName,
       });
     } else {
@@ -229,7 +229,7 @@ Customer: ${rental.customerName}
 Phone: ${rental.customerPhone}
 Company: ${rental.companyName}
 Date & Time: ${formatDateTime(rental.dateTime)}
-Vehicle: ${rental.vehicleType}
+Vehicle: ${rental.vehicleModel || rental.vehicleType}
 Pickup: ${rental.pickupLocation}
 Drop: ${rental.dropLocation}
 Status: ${rental.status.toUpperCase()}
@@ -544,7 +544,7 @@ Notes: ${(rental as any).notes || 'None'}
                       
                       <TableCell>
                         <div className="font-bold text-green-600">₹{amount.toLocaleString('en-IN')}.00</div>
-                        <div className="text-xs text-gray-500">{rental.vehicleType}</div>
+                        <div className="text-xs text-gray-500">{rental.vehicleModel || rental.vehicleType}</div>
                       </TableCell>
                       
                       <TableCell>
@@ -631,7 +631,7 @@ Notes: ${(rental as any).notes || 'None'}
               </div>
               <div>
                 <h4 className="font-semibold">Trip Details</h4>
-                <p><strong>Vehicle:</strong> {selectedBooking.vehicleType}</p>
+                <p><strong>Vehicle:</strong> {selectedBooking.vehicleModel || selectedBooking.vehicleType}</p>
                 <p><strong>Date & Time:</strong> {formatDateTime(selectedBooking.dateTime)}</p>
                 <p><strong>Route:</strong> {selectedBooking.pickupLocation} → {selectedBooking.dropLocation}</p>
               </div>

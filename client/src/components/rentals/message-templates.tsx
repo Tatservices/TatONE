@@ -37,7 +37,7 @@ Your booking has been CONFIRMED!
 👨‍✈️ Driver Details:
 • Name: ${booking.driverName}` : ''}${booking.driverMobile ? `
 • Phone: +91 ${booking.driverMobile}` : ''}${booking.vehicleRegNo ? `
-• Vehicle: ${booking.vehicleType} (${booking.vehicleRegNo})` : ''}
+• Vehicle: ${booking.vehicleModel || booking.vehicleType} (${booking.vehicleRegNo})` : ''}
 
 📞 Support:
 Call/WhatsApp: +91 9886852952
@@ -57,7 +57,7 @@ Phone: +91 ${booking.customerPhone}
 Booking Id: ${booking.bookingId}
 Booking Type: ${booking.bookingType}
 Date & Time: ${booking.dateTime}
-Cab Type: ${booking.vehicleType}
+Cab Type: ${booking.vehicleModel || booking.vehicleType}
 Pickup: ${booking.pickupLocation}
 Drop: ${booking.dropLocation}${booking.specialRequirements ? `
 
