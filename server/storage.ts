@@ -9,7 +9,8 @@ import {
   type VendorBilling, type InsertVendorBilling,
   type ClientRate, type InsertClientRate,
   type SystemSetting, type InsertSystemSetting,
-  users, enquiries, servicePartners, activeClients, serviceTickets, carRentals, clientBilling, vendorBilling, clientRates, systemSettings
+  type BookingAssignment, type InsertBookingAssignment,
+  users, enquiries, servicePartners, activeClients, serviceTickets, carRentals, clientBilling, vendorBilling, clientRates, systemSettings, bookingAssignments
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, asc, ilike, or, and, sql } from "drizzle-orm";
@@ -97,6 +98,17 @@ export interface IStorage {
   upsertSystemSetting(setting: InsertSystemSetting): Promise<SystemSetting>;
   updateSystemSetting(key: string, value: string, updatedBy?: string): Promise<SystemSetting>;
   deleteSystemSetting(key: string): Promise<void>;
+
+  // Booking Assignments
+  createBookingAssignment(assignment: InsertBookingAssignment): Promise<BookingAssignment>;
+  getBookingAssignments(bookingId?: string): Promise<BookingAssignment[]>;
+  getAssignmentMetrics(from: Date, to: Date, vendorId?: string): Promise<{
+    system: number;
+    direct: number;
+    total: number;
+    systemRate: number;
+    directRate: number;
+  }>;
 
   // Dashboard Stats
   getDashboardStats(): Promise<{
@@ -763,47 +775,6 @@ export class DatabaseStorage implements IStorage {
     return result[0];
   }
 
-  // Dashboard Stats
-  async getDashboardStats() {
-    const [totalEnquiries] = await db.select({ count: sql<number>`count(*)` }).from(enquiries);
-    const [activeClientsCount] = await db.select({ count: sql<number>`count(*)` }).from(activeClients);
-    const [activePartnersCount] = await db.select({ count: sql<number>`count(*)` }).from(servicePartners).where(eq(servicePartners.status, 'active'));
-    const [openTicketsCount] = await db.select({ count: sql<number>`count(*)` }).from(serviceTickets).where(eq(serviceTickets.status, 'open'));
-
-    // Calculate monthly revenue from client billing
-    const currentMonth = new Date();
-    currentMonth.setDate(1);
-    currentMonth.setHours(0, 0, 0, 0);
-
-    const [monthlyRevenue] = await db
-      .select({ total: sql<number>`coalesce(sum(${clientBilling.amount}), 0)` })
-      .from(clientBilling)
-      .where(sql`${clientBilling.createdAt} >= ${currentMonth}`);
-
-    // Calculate total active clients revenue
-    const [activeClientsRevenue] = await db
-      .select({ total: sql<number>`coalesce(sum(${clientBilling.amount}), 0)` })
-      .from(clientBilling);
-
-    // Calculate profit margin (simplified)
-    const [vendorCosts] = await db
-      .select({ total: sql<number>`coalesce(sum(${vendorBilling.amount}), 0)` })
-      .from(vendorBilling);
-
-    const totalRevenue = activeClientsRevenue.total || 0;
-    const totalCosts = vendorCosts.total || 0;
-    const profitMargin = totalRevenue > 0 ? ((totalRevenue - totalCosts) / totalRevenue) * 100 : 0;
-
-    return {
-      totalEnquiries: totalEnquiries.count || 0,
-      activeClients: activeClientsCount.count || 0,
-      activePartners: activePartnersCount.count || 0,
-      openTickets: openTicketsCount.count || 0,
-      monthlyRevenue: monthlyRevenue.total || 0,
-      profitMargin: Math.round(profitMargin * 100) / 100,
-      activeClientsRevenue: totalRevenue,
-    };
-  }
 
   // System Settings Implementation
   async getSystemSettings(): Promise<SystemSetting[]> {
@@ -857,6 +828,118 @@ export class DatabaseStorage implements IStorage {
 
   async deleteSystemSetting(key: string): Promise<void> {
     await db.delete(systemSettings).where(eq(systemSettings.settingKey, key));
+  }
+
+  // Booking Assignments Implementation
+  async createBookingAssignment(assignment: InsertBookingAssignment): Promise<BookingAssignment> {
+    const [created] = await db
+      .insert(bookingAssignments)
+      .values(assignment)
+      .returning();
+    return created;
+  }
+
+  async getBookingAssignments(bookingId?: string): Promise<BookingAssignment[]> {
+    if (bookingId) {
+      return await db.select().from(bookingAssignments)
+        .where(eq(bookingAssignments.bookingId, bookingId))
+        .orderBy(desc(bookingAssignments.assignedAt));
+    }
+    return await db.select().from(bookingAssignments)
+      .orderBy(desc(bookingAssignments.assignedAt));
+  }
+
+  async getAssignmentMetrics(from: Date, to: Date, vendorId?: string): Promise<{
+    system: number;
+    direct: number;
+    total: number;
+    systemRate: number;
+    directRate: number;
+  }> {
+    let whereCondition = and(
+      sql`${bookingAssignments.assignedAt} >= ${from}`,
+      sql`${bookingAssignments.assignedAt} <= ${to}`
+    );
+
+    if (vendorId) {
+      whereCondition = and(
+        whereCondition,
+        eq(bookingAssignments.vendorId, vendorId)
+      );
+    }
+
+    const results = await db.select({
+      mode: bookingAssignments.mode,
+      count: sql<number>`count(*)`
+    })
+    .from(bookingAssignments)
+    .where(whereCondition)
+    .groupBy(bookingAssignments.mode);
+
+    const system = results.find(r => r.mode === 'system')?.count || 0;
+    const direct = results.find(r => r.mode === 'direct')?.count || 0;
+    const total = system + direct || 1;
+
+    return {
+      system,
+      direct,
+      total,
+      systemRate: Math.round((system / total) * 1000) / 10,
+      directRate: Math.round((direct / total) * 1000) / 10,
+    };
+  }
+
+  async getDashboardStats(): Promise<{
+    totalEnquiries: number;
+    activeClients: number;
+    activePartners: number;
+    openTickets: number;
+    monthlyRevenue: number;
+    profitMargin: number;
+    activeClientsRevenue: number;
+  }> {
+    try {
+      // Get counts
+      const [enquiriesCount] = await db.select({ count: sql<number>`count(*)` }).from(enquiries);
+      const [activeClientsCount] = await db.select({ count: sql<number>`count(*)` }).from(activeClients);
+      const [partnersCount] = await db.select({ count: sql<number>`count(*)` }).from(servicePartners).where(eq(servicePartners.status, 'active'));
+      const [openTicketsCount] = await db.select({ count: sql<number>`count(*)` }).from(serviceTickets).where(eq(serviceTickets.status, 'open'));
+
+      // Get revenue data - sum all paid client billing amounts
+      const [revenueResult] = await db.select({ 
+        total: sql<number>`COALESCE(SUM(${clientBilling.amount}), 0)` 
+      }).from(clientBilling).where(eq(clientBilling.status, 'paid'));
+
+      // Get costs - sum all approved vendor billing amounts
+      const [costsResult] = await db.select({ 
+        total: sql<number>`COALESCE(SUM(${vendorBilling.amount}), 0)` 
+      }).from(vendorBilling).where(eq(vendorBilling.status, 'paid'));
+
+      const monthlyRevenue = Number(revenueResult?.total || 0);
+      const monthlyCosts = Number(costsResult?.total || 0);
+      const profitMargin = monthlyRevenue > 0 ? ((monthlyRevenue - monthlyCosts) / monthlyRevenue) * 100 : 0;
+
+      return {
+        totalEnquiries: enquiriesCount?.count || 0,
+        activeClients: activeClientsCount?.count || 0,
+        activePartners: partnersCount?.count || 0,
+        openTickets: openTicketsCount?.count || 0,
+        monthlyRevenue,
+        profitMargin: Math.round(profitMargin * 100) / 100,
+        activeClientsRevenue: monthlyRevenue
+      };
+    } catch (error) {
+      console.error('Error getting dashboard stats:', error);
+      return {
+        totalEnquiries: 0,
+        activeClients: 0,
+        activePartners: 0,
+        openTickets: 0,
+        monthlyRevenue: 0,
+        profitMargin: 0,
+        activeClientsRevenue: 0
+      };
+    }
   }
 }
 

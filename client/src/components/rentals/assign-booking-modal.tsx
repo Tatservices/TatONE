@@ -1,448 +1,378 @@
-import { useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useToast } from "@/hooks/use-toast";
-import { ExpiryBadge, getVehicleExpiredFlags, getDriverExpiredFlags } from "./expiry-badge";
-import { Car, User, AlertTriangle, Phone } from "lucide-react";
+import React, { useState } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { Badge } from '@/components/ui/badge';
+import { AlertTriangle, CheckCircle, User, Wrench } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { CarRental, ServicePartner } from '@shared/schema';
 
-interface AssignmentSelection {
-  type: "vendor" | "roster" | "manual";
+interface SystemAssignmentData {
+  mode: 'system';
+  vendorId?: string;
   driverId?: string;
   vehicleId?: string;
-  vendorId?: string;
-  manual?: {
-    driverName: string;
-    phone: string;
-    vehicleReg: string;
-    make: string;
-    model: string;
-  };
   overrideReason?: string;
 }
 
+interface DirectAssignmentData {
+  mode: 'direct';
+  manualVendor?: string;
+  manualDriver: string;
+  manualPhone: string;
+  manualVehicle: string;
+  overrideReason?: string;
+}
+
+type AssignmentData = SystemAssignmentData | DirectAssignmentData;
+
 interface AssignBookingModalProps {
-  booking: any;
+  booking: CarRental | null;
   isOpen: boolean;
-  onClose: (success?: boolean) => void;
+  onClose: () => void;
 }
 
 export function AssignBookingModal({ booking, isOpen, onClose }: AssignBookingModalProps) {
-  const [selection, setSelection] = useState<AssignmentSelection>({ type: "vendor" });
+  const [activeTab, setActiveTab] = useState<'system' | 'direct'>('system');
+  const [systemData, setSystemData] = useState<SystemAssignmentData>({
+    mode: 'system',
+    vendorId: '',
+    driverId: '',
+    vehicleId: '',
+    overrideReason: ''
+  });
+  const [directData, setDirectData] = useState<DirectAssignmentData>({
+    mode: 'direct',
+    manualVendor: '',
+    manualDriver: '',
+    manualPhone: '',
+    manualVehicle: '',
+    overrideReason: ''
+  });
+  const [complianceIssues, setComplianceIssues] = useState<string[]>([]);
   const [showOverride, setShowOverride] = useState(false);
-  const [overrideReason, setOverrideReason] = useState("");
+
   const { toast } = useToast();
+  const queryClient = useQueryClient();
 
-  // Mock data - replace with actual API calls
-  const vendors = [
-    { id: "1", name: "Ramesh Transport Services" },
-    { id: "2", name: "Suresh Cab Services" },
-    { id: "3", name: "City Taxi Partners" },
-  ];
+  // Get vendors for system allocation
+  const { data: vendors = [] } = useQuery<ServicePartner[]>({
+    queryKey: ['/api/service-partners'],
+    enabled: isOpen
+  });
 
-  const vehicles = [
-    {
-      id: "1",
-      registrationNumber: "KA-01-AB-1234",
-      make: "Maruti",
-      model: "Swift",
-      vendorId: "1",
-      vendorName: "Ramesh Transport Services",
-      rcExpiryDate: "2025-06-15",
-      fitnessExpiryDate: "2024-12-20",
-      permitExpiryDate: "2025-08-10",
-      insuranceExpiryDate: "2025-03-15",
-      pucExpiryDate: "2024-09-10",
-      roadTaxExpiryDate: "2025-01-15",
-    },
-    {
-      id: "2",
-      registrationNumber: "KA-02-CD-5678",
-      make: "Toyota",
-      model: "Innova",
-      vendorId: "2",
-      vendorName: "Suresh Cab Services",
-      rcExpiryDate: "2026-12-20",
-      fitnessExpiryDate: "2025-11-15",
-      permitExpiryDate: "2025-09-20",
-      insuranceExpiryDate: "2025-01-10",
-      pucExpiryDate: "2025-03-05",
-      roadTaxExpiryDate: "2025-02-28",
-    },
-  ];
-
-  const drivers = [
-    {
-      id: "1",
-      name: "Rajesh Kumar",
-      phone: "9876543210",
-      licenseNumber: "KA2020123456",
-      licenseExpiryDate: "2024-11-20",
-      vendorId: "1",
-      vendorName: "Ramesh Transport Services",
-    },
-    {
-      id: "2",
-      name: "Suresh Reddy",
-      phone: "9123456780",
-      licenseNumber: "KA2021789012",
-      licenseExpiryDate: "2026-05-15",
-      vendorId: "2",
-      vendorName: "Suresh Cab Services",
-    },
-  ];
-
-  const checkCompliance = (entity: any, type: "vehicle" | "driver") => {
-    const flags = type === "vehicle" 
-      ? getVehicleExpiredFlags(entity) 
-      : getDriverExpiredFlags(entity);
-    return { ok: flags.length === 0, flags };
-  };
-
-  const getSelectedDriver = () => drivers.find(d => d.id === selection.driverId);
-  const getSelectedVehicle = () => vehicles.find(v => v.id === selection.vehicleId);
-
-  const canAssign = () => {
-    if (selection.type === "manual") return true;
-    
-    const driver = getSelectedDriver();
-    const vehicle = getSelectedVehicle();
-    
-    const driverCompliance = driver ? checkCompliance(driver, "driver") : { ok: true, flags: [] };
-    const vehicleCompliance = vehicle ? checkCompliance(vehicle, "vehicle") : { ok: true, flags: [] };
-    
-    return driverCompliance.ok && vehicleCompliance.ok;
-  };
-
-  const handleAssign = async () => {
-    const driver = getSelectedDriver();
-    const vehicle = getSelectedVehicle();
-    
-    // Check compliance
-    const driverCompliance = driver ? checkCompliance(driver, "driver") : { ok: true, flags: [] };
-    const vehicleCompliance = vehicle ? checkCompliance(vehicle, "vehicle") : { ok: true, flags: [] };
-    
-    const hasExpiredDocs = !driverCompliance.ok || !vehicleCompliance.ok;
-    
-    if (hasExpiredDocs && !overrideReason) {
-      const errors = [];
-      if (!driverCompliance.ok) errors.push(`Driver: ${driverCompliance.flags.join(", ")}`);
-      if (!vehicleCompliance.ok) errors.push(`Vehicle: ${vehicleCompliance.flags.join(", ")}`);
-      
-      toast({
-        title: "Expired Documents Found",
-        description: `Cannot assign: ${errors.join("; ")}. Provide override reason to proceed.`,
-        variant: "destructive",
+  // Assignment mutation
+  const assignMutation = useMutation({
+    mutationFn: async (data: AssignmentData) => {
+      const response = await fetch(`/api/car-rentals/${booking?.id}/assign`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        },
+        body: JSON.stringify(data)
       });
-      setShowOverride(true);
-      return;
+
+      if (!response.ok) {
+        const error = await response.json();
+        
+        // Handle compliance issues
+        if (error.error === 'expired_documents') {
+          setComplianceIssues(error.details);
+          setShowOverride(true);
+          throw new Error('Compliance issues found');
+        }
+        
+        throw new Error(error.error || 'Assignment failed');
+      }
+
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Booking assigned successfully",
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/car-rentals'] });
+      handleClose();
+    },
+    onError: (error) => {
+      if (error.message !== 'Compliance issues found') {
+        toast({
+          title: "Error",
+          description: error.message,
+          variant: "destructive",
+        });
+      }
     }
+  });
 
-    try {
-      // Simulate API call
-      console.log("Assigning booking:", {
-        bookingId: booking.id,
-        selection,
-        overrideReason: hasExpiredDocs ? overrideReason : undefined,
-      });
+  const handleClose = () => {
+    setSystemData({
+      mode: 'system',
+      vendorId: '',
+      driverId: '',
+      vehicleId: '',
+      overrideReason: ''
+    });
+    setDirectData({
+      mode: 'direct',
+      manualVendor: '',
+      manualDriver: '',
+      manualPhone: '',
+      manualVehicle: '',
+      overrideReason: ''
+    });
+    setComplianceIssues([]);
+    setShowOverride(false);
+    setActiveTab('system');
+    onClose();
+  };
 
-      toast({
-        title: "Assignment Successful",
-        description: "Booking has been assigned successfully.",
-      });
+  const handleSubmit = () => {
+    const data = activeTab === 'system' ? systemData : directData;
+    
+    // Validation
+    if (activeTab === 'direct') {
+      if (!directData.manualDriver || !directData.manualPhone || !directData.manualVehicle) {
+        toast({
+          title: "Error",
+          description: "Driver name, phone, and vehicle are required for direct allocation",
+          variant: "destructive",
+        });
+        return;
+      }
       
-      onClose(true);
-    } catch (error) {
-      toast({
-        title: "Assignment Failed",
-        description: "Failed to assign booking. Please try again.",
-        variant: "destructive",
-      });
+      // Validate phone number
+      if (!/^\d{10}$/.test(directData.manualPhone)) {
+        toast({
+          title: "Error", 
+          description: "Phone number must be exactly 10 digits",
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+    
+    assignMutation.mutate(data);
+  };
+
+  const isFormValid = () => {
+    if (activeTab === 'system') {
+      return true; // System mode is always valid (vendor is optional)
+    } else {
+      return directData.manualDriver && 
+             directData.manualPhone && 
+             directData.manualVehicle &&
+             /^\d{10}$/.test(directData.manualPhone);
     }
   };
 
-  const filteredVehicles = selection.vendorId 
-    ? vehicles.filter(v => v.vendorId === selection.vendorId)
-    : vehicles;
-    
-  const filteredDrivers = selection.vendorId 
-    ? drivers.filter(d => d.vendorId === selection.vendorId)
-    : drivers;
+  if (!booking) return null;
 
   return (
-    <Dialog open={isOpen} onOpenChange={() => onClose(false)}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+    <Dialog open={isOpen} onOpenChange={handleClose}>
+      <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>
-            Assign Booking #{booking?.id?.slice(-6)} - {booking?.clientName}
-          </DialogTitle>
+          <DialogTitle>Assign Booking: {booking.bookingId}</DialogTitle>
+          <div className="text-sm text-muted-foreground">
+            {booking.customerName} • {booking.pickupLocation} → {booking.dropLocation}
+          </div>
         </DialogHeader>
 
-        <Tabs value={selection.type} onValueChange={(value: any) => setSelection({ type: value })}>
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="vendor">By Vendor</TabsTrigger>
-            <TabsTrigger value="roster">By Roster</TabsTrigger>
-            <TabsTrigger value="manual">Manual Entry</TabsTrigger>
+        <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as 'system' | 'direct')}>
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="system" className="flex items-center gap-2">
+              <User className="h-4 w-4" />
+              System Allocation
+            </TabsTrigger>
+            <TabsTrigger value="direct" className="flex items-center gap-2">
+              <Wrench className="h-4 w-4" />
+              Direct Allocation
+            </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="vendor" className="space-y-4">
-            <div>
-              <Label>Select Vendor</Label>
-              <Select value={selection.vendorId} onValueChange={(value) => 
-                setSelection(prev => ({ ...prev, vendorId: value, driverId: undefined, vehicleId: undefined }))
-              }>
-                <SelectTrigger>
-                  <SelectValue placeholder="Choose a vendor" />
-                </SelectTrigger>
-                <SelectContent>
-                  {vendors.map(vendor => (
-                    <SelectItem key={vendor.id} value={vendor.id}>
-                      {vendor.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {selection.vendorId && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <Label>Select Driver</Label>
-                  <div className="space-y-2 max-h-40 overflow-y-auto">
-                    {filteredDrivers.map(driver => {
-                      const compliance = checkCompliance(driver, "driver");
-                      return (
-                        <Card key={driver.id} 
-                              className={`cursor-pointer border-2 ${selection.driverId === driver.id ? 'border-blue-500' : 'border-gray-200'}`}
-                              onClick={() => setSelection(prev => ({ ...prev, driverId: driver.id }))}>
-                          <CardContent className="p-3">
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-2">
-                                <User className="h-4 w-4" />
-                                <div>
-                                  <div className="font-medium">{driver.name}</div>
-                                  <div className="text-sm text-gray-500">{driver.phone}</div>
-                                </div>
-                              </div>
-                              <div className="space-y-1">
-                                <ExpiryBadge date={driver.licenseExpiryDate} label="License" />
-                                {!compliance.ok && (
-                                  <Badge variant="destructive" className="text-xs">
-                                    <AlertTriangle className="h-3 w-3 mr-1" />
-                                    Expired
-                                  </Badge>
-                                )}
-                              </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div>
-                  <Label>Select Vehicle</Label>
-                  <div className="space-y-2 max-h-40 overflow-y-auto">
-                    {filteredVehicles.map(vehicle => {
-                      const compliance = checkCompliance(vehicle, "vehicle");
-                      return (
-                        <Card key={vehicle.id}
-                              className={`cursor-pointer border-2 ${selection.vehicleId === vehicle.id ? 'border-blue-500' : 'border-gray-200'}`}
-                              onClick={() => setSelection(prev => ({ ...prev, vehicleId: vehicle.id }))}>
-                          <CardContent className="p-3">
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-2">
-                                <Car className="h-4 w-4" />
-                                <div>
-                                  <div className="font-medium">{vehicle.registrationNumber}</div>
-                                  <div className="text-sm text-gray-500">{vehicle.make} {vehicle.model}</div>
-                                </div>
-                              </div>
-                              <div className="space-y-1">
-                                <ExpiryBadge date={vehicle.roadTaxExpiryDate} label="Road Tax" />
-                                <ExpiryBadge date={vehicle.insuranceExpiryDate} label="Insurance" />
-                                {!compliance.ok && (
-                                  <Badge variant="destructive" className="text-xs">
-                                    <AlertTriangle className="h-3 w-3 mr-1" />
-                                    {compliance.flags.length} Expired
-                                  </Badge>
-                                )}
-                              </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            )}
-          </TabsContent>
-
-          <TabsContent value="roster" className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <TabsContent value="system" className="space-y-4">
+            <div className="space-y-4">
               <div>
-                <Label>All Drivers</Label>
-                <div className="space-y-2 max-h-60 overflow-y-auto">
-                  {drivers.map(driver => {
-                    const compliance = checkCompliance(driver, "driver");
-                    return (
-                      <Card key={driver.id}
-                            className={`cursor-pointer border-2 ${selection.driverId === driver.id ? 'border-blue-500' : 'border-gray-200'}`}
-                            onClick={() => setSelection(prev => ({ ...prev, driverId: driver.id }))}>
-                        <CardContent className="p-3">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                              <User className="h-4 w-4" />
-                              <div>
-                                <div className="font-medium">{driver.name}</div>
-                                <div className="text-sm text-gray-500">{driver.vendorName}</div>
-                              </div>
-                            </div>
-                            <div className="space-y-1">
-                              <ExpiryBadge date={driver.licenseExpiryDate} label="License" />
-                              {!compliance.ok && (
-                                <Badge variant="destructive" className="text-xs">
-                                  <AlertTriangle className="h-3 w-3 mr-1" />
-                                  Expired
-                                </Badge>
-                              )}
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    );
-                  })}
+                <Label htmlFor="vendor">Vendor (Optional)</Label>
+                <Select 
+                  value={systemData.vendorId} 
+                  onValueChange={(value) => setSystemData({...systemData, vendorId: value})}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select vendor from master data" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {vendors.map((vendor) => (
+                      <SelectItem key={vendor.id} value={vendor.id}>
+                        <div className="flex items-center justify-between w-full">
+                          <span>{vendor.companyName}</span>
+                          <Badge variant="outline" className="ml-2">
+                            {vendor.rating ? `${vendor.rating}★` : 'New'}
+                          </Badge>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Select from registered vendors in your system
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="driver">Driver (Optional)</Label>
+                  <Select 
+                    value={systemData.driverId} 
+                    onValueChange={(value) => setSystemData({...systemData, driverId: value})}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select driver" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="driver1">Rajesh Kumar</SelectItem>
+                      <SelectItem value="driver2">Suresh Babu</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div>
+                  <Label htmlFor="vehicle">Vehicle (Optional)</Label>
+                  <Select 
+                    value={systemData.vehicleId} 
+                    onValueChange={(value) => setSystemData({...systemData, vehicleId: value})}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select vehicle" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="vehicle1">KA-01-AB-1234 (Swift)</SelectItem>
+                      <SelectItem value="vehicle2">KA-02-CD-5678 (Innova)</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 
-              <div>
-                <Label>All Vehicles</Label>
-                <div className="space-y-2 max-h-60 overflow-y-auto">
-                  {vehicles.map(vehicle => {
-                    const compliance = checkCompliance(vehicle, "vehicle");
-                    return (
-                      <Card key={vehicle.id}
-                            className={`cursor-pointer border-2 ${selection.vehicleId === vehicle.id ? 'border-blue-500' : 'border-gray-200'}`}
-                            onClick={() => setSelection(prev => ({ ...prev, vehicleId: vehicle.id }))}>
-                        <CardContent className="p-3">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                              <Car className="h-4 w-4" />
-                              <div>
-                                <div className="font-medium">{vehicle.registrationNumber}</div>
-                                <div className="text-sm text-gray-500">{vehicle.make} {vehicle.model}</div>
-                              </div>
-                            </div>
-                            <div className="space-y-1">
-                              <ExpiryBadge date={vehicle.roadTaxExpiryDate} label="Road Tax" />
-                              <ExpiryBadge date={vehicle.insuranceExpiryDate} label="Insurance" />
-                              {!compliance.ok && (
-                                <Badge variant="destructive" className="text-xs">
-                                  <AlertTriangle className="h-3 w-3 mr-1" />
-                                  {compliance.flags.length} Expired
-                                </Badge>
-                              )}
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    );
-                  })}
+              <div className="p-3 bg-blue-50 rounded-lg border border-blue-200">
+                <div className="flex items-center gap-2 text-blue-800">
+                  <CheckCircle className="h-4 w-4" />
+                  <span className="text-sm font-medium">System Allocation Benefits</span>
                 </div>
+                <ul className="text-xs text-blue-700 mt-1 space-y-1">
+                  <li>• Automatic compliance checking</li>
+                  <li>• Performance history tracking</li>
+                  <li>• Integrated with master data</li>
+                </ul>
               </div>
             </div>
           </TabsContent>
 
-          <TabsContent value="manual" className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <TabsContent value="direct" className="space-y-4">
+            <div className="space-y-4">
               <div>
-                <Label>Driver Name</Label>
-                <Input 
-                  placeholder="Enter driver name"
-                  value={selection.manual?.driverName || ""}
-                  onChange={(e) => setSelection(prev => ({ 
-                    ...prev, 
-                    manual: { ...prev.manual, driverName: e.target.value } as any 
-                  }))}
+                <Label htmlFor="manualVendor">Vendor Name (Optional)</Label>
+                <Input
+                  placeholder="e.g., Elite Car Rentals"
+                  value={directData.manualVendor}
+                  onChange={(e) => setDirectData({...directData, manualVendor: e.target.value})}
                 />
               </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="manualDriver">Driver Name *</Label>
+                  <Input
+                    placeholder="e.g., Rajesh Kumar"
+                    value={directData.manualDriver}
+                    onChange={(e) => setDirectData({...directData, manualDriver: e.target.value})}
+                    className={!directData.manualDriver ? "border-red-300" : ""}
+                  />
+                </div>
+                
+                <div>
+                  <Label htmlFor="manualPhone">Driver Phone *</Label>
+                  <Input
+                    placeholder="10-digit phone number"
+                    value={directData.manualPhone}
+                    onChange={(e) => setDirectData({...directData, manualPhone: e.target.value.replace(/\D/g, '').slice(0, 10)})}
+                    className={!/^\d{10}$/.test(directData.manualPhone) && directData.manualPhone ? "border-red-300" : ""}
+                  />
+                </div>
+              </div>
+
               <div>
-                <Label>Phone Number</Label>
-                <Input 
-                  placeholder="Enter phone number"
-                  value={selection.manual?.phone || ""}
-                  onChange={(e) => setSelection(prev => ({ 
-                    ...prev, 
-                    manual: { ...prev.manual, phone: e.target.value } as any 
-                  }))}
+                <Label htmlFor="manualVehicle">Vehicle Details *</Label>
+                <Input
+                  placeholder="e.g., KA-01-AB-1234 (Swift Dzire)"
+                  value={directData.manualVehicle}
+                  onChange={(e) => setDirectData({...directData, manualVehicle: e.target.value})}
+                  className={!directData.manualVehicle ? "border-red-300" : ""}
                 />
               </div>
-              <div>
-                <Label>Vehicle Registration</Label>
-                <Input 
-                  placeholder="e.g., KA-01-AB-1234"
-                  value={selection.manual?.vehicleReg || ""}
-                  onChange={(e) => setSelection(prev => ({ 
-                    ...prev, 
-                    manual: { ...prev.manual, vehicleReg: e.target.value.toUpperCase() } as any 
-                  }))}
-                />
-              </div>
-              <div>
-                <Label>Make</Label>
-                <Input 
-                  placeholder="e.g., Toyota"
-                  value={selection.manual?.make || ""}
-                  onChange={(e) => setSelection(prev => ({ 
-                    ...prev, 
-                    manual: { ...prev.manual, make: e.target.value } as any 
-                  }))}
-                />
-              </div>
-              <div>
-                <Label>Model</Label>
-                <Input 
-                  placeholder="e.g., Innova"
-                  value={selection.manual?.model || ""}
-                  onChange={(e) => setSelection(prev => ({ 
-                    ...prev, 
-                    manual: { ...prev.manual, model: e.target.value } as any 
-                  }))}
-                />
+
+              <div className="p-3 bg-orange-50 rounded-lg border border-orange-200">
+                <div className="flex items-center gap-2 text-orange-800">
+                  <AlertTriangle className="h-4 w-4" />
+                  <span className="text-sm font-medium">Direct Allocation Notice</span>
+                </div>
+                <p className="text-xs text-orange-700 mt-1">
+                  Direct allocation won't update master data. Consider adding to roster for future system allocation.
+                </p>
               </div>
             </div>
           </TabsContent>
         </Tabs>
 
+        {/* Compliance Issues */}
+        {complianceIssues.length > 0 && (
+          <div className="p-3 bg-red-50 rounded-lg border border-red-200">
+            <div className="flex items-center gap-2 text-red-800 mb-2">
+              <AlertTriangle className="h-4 w-4" />
+              <span className="text-sm font-medium">Compliance Issues Found</span>
+            </div>
+            <ul className="text-xs text-red-700 space-y-1">
+              {complianceIssues.map((issue, index) => (
+                <li key={index}>• {issue}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {/* Override Reason */}
         {showOverride && (
-          <div className="p-4 bg-red-50 border border-red-200 rounded">
-            <Label className="text-red-700">Admin Override Reason (Required)</Label>
-            <Input 
-              className="mt-2"
-              placeholder="Provide reason for assigning expired documents"
-              value={overrideReason}
-              onChange={(e) => setOverrideReason(e.target.value)}
+          <div>
+            <Label htmlFor="overrideReason">Override Reason (Required)</Label>
+            <Textarea
+              placeholder="Explain why you're overriding compliance issues..."
+              value={activeTab === 'system' ? systemData.overrideReason : directData.overrideReason}
+              onChange={(e) => {
+                if (activeTab === 'system') {
+                  setSystemData({...systemData, overrideReason: e.target.value});
+                } else {
+                  setDirectData({...directData, overrideReason: e.target.value});
+                }
+              }}
             />
           </div>
         )}
 
-        <div className="flex justify-end gap-2 pt-4 border-t">
-          <Button variant="outline" onClick={() => onClose(false)}>
+        <div className="flex justify-end space-x-2 pt-4">
+          <Button variant="outline" onClick={handleClose}>
             Cancel
           </Button>
           <Button 
-            onClick={handleAssign}
-            disabled={(selection.type !== "manual" && (!canAssign() && !overrideReason))}
+            onClick={handleSubmit}
+            disabled={assignMutation.isPending || !isFormValid()}
             className="bg-blue-600 hover:bg-blue-700"
           >
-            Assign Booking
+            {assignMutation.isPending ? 'Assigning...' : 'Assign Booking'}
           </Button>
         </div>
       </DialogContent>

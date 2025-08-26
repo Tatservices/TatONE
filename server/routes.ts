@@ -18,6 +18,26 @@ export function registerRoutes(app: express.Application) {
   // Register screenshot routes
   registerScreenshotRoutes(app);
 
+  // Analytics Routes
+  app.get("/api/analytics/allocations", async (req: Request, res: Response) => {
+    try {
+      const { from, to, vendorId } = req.query as any;
+      
+      if (!from || !to) {
+        return res.status(400).json({ error: "from and to dates are required" });
+      }
+
+      const fromDate = new Date(from);
+      const toDate = new Date(to);
+      
+      const metrics = await storage.getAssignmentMetrics(fromDate, toDate, vendorId);
+      res.json(metrics);
+    } catch (error) {
+      console.error("Get allocation metrics error:", error);
+      res.status(500).json({ error: "Failed to get allocation metrics" });
+    }
+  });
+
   // AI Feedback endpoint for learning loop
   app.post("/api/ai/feedback", async (req: Request, res: Response) => {
     try {
@@ -943,6 +963,115 @@ export function registerRoutes(app: express.Application) {
       } else {
         res.status(500).json({ message: "Internal server error" });
       }
+    }
+  });
+
+  // New comprehensive assignment endpoint with System/Direct allocation
+  app.post("/api/car-rentals/:id/assign", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const assignmentData = req.body;
+      
+      // Get user from auth token
+      const authHeader = req.headers.authorization;
+      const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : null;
+      if (!token) {
+        return res.status(401).json({ error: "No token provided" });
+      }
+      
+      const user = validateAuthToken(token);
+      if (!user) {
+        return res.status(401).json({ error: "Invalid token" });
+      }
+
+      // Validate assignment data using Zod
+      const { assignmentRequestSchema } = await import("../shared/schema");
+      const parsed = assignmentRequestSchema.safeParse(assignmentData);
+      if (!parsed.success) {
+        return res.status(400).json({ 
+          error: "invalid", 
+          details: parsed.error.flatten() 
+        });
+      }
+
+      const payload = parsed.data;
+      
+      // Check compliance for system mode
+      let complianceFlags: string[] = [];
+      if (payload.mode === "system") {
+        // In the future, we'll check driver/vehicle expiry here
+        // For now, just placeholder compliance logic
+        if (payload.vendorId) {
+          const vendor = await storage.getServicePartner(payload.vendorId);
+          if (!vendor) {
+            return res.status(404).json({ error: "Vendor not found" });
+          }
+        }
+        
+        // If there are compliance issues and no override reason
+        if (complianceFlags.length > 0 && !payload.overrideReason) {
+          return res.status(409).json({ 
+            error: "expired_documents", 
+            details: complianceFlags 
+          });
+        }
+      }
+
+      // Create assignment audit record
+      const assignmentRecord = {
+        bookingId: id,
+        mode: payload.mode,
+        vendorId: payload.mode === "system" ? payload.vendorId : null,
+        driverId: payload.mode === "system" ? payload.driverId : null,
+        vehicleId: payload.mode === "system" ? payload.vehicleId : null,
+        manualVendor: payload.mode === "direct" ? payload.manualVendor : null,
+        manualDriver: payload.mode === "direct" ? payload.manualDriver : null,
+        manualPhone: payload.mode === "direct" ? payload.manualPhone : null,
+        manualVehicle: payload.mode === "direct" ? payload.manualVehicle : null,
+        complianceFlags: JSON.stringify(complianceFlags),
+        overrideReason: payload.overrideReason || null,
+        assignedBy: user.id
+      };
+
+      await storage.createBookingAssignment(assignmentRecord);
+
+      // Update booking cache fields
+      const assignmentTime = new Date().toISOString();
+      const bookingUpdate: any = {
+        assignmentMode: payload.mode,
+        assignmentAt: assignmentTime,
+        status: "vendor_assigned"
+      };
+
+      // Update booking details based on assignment mode
+      if (payload.mode === "system") {
+        if (payload.vendorId) {
+          bookingUpdate.assignedVendorId = payload.vendorId;
+          bookingUpdate.vendorAssignedAt = assignmentTime;
+          bookingUpdate.vendorAssignedBy = user.username;
+        }
+      } else if (payload.mode === "direct") {
+        // Store direct assignment details in existing fields
+        bookingUpdate.driverName = payload.manualDriver;
+        bookingUpdate.driverMobile = payload.manualPhone;
+        bookingUpdate.vehicleRegNo = payload.manualVehicle;
+        bookingUpdate.driverAssignedAt = assignmentTime;
+        bookingUpdate.status = "driver_assigned";
+      }
+
+      const updatedBooking = await storage.updateCarRental(id, bookingUpdate);
+
+      res.json({ 
+        success: true, 
+        booking: updatedBooking,
+        assignment: {
+          mode: payload.mode,
+          assignedAt: assignmentTime
+        }
+      });
+    } catch (error) {
+      console.error("Assignment error:", error);
+      res.status(500).json({ error: "Failed to assign booking" });
     }
   });
 

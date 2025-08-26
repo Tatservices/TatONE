@@ -210,6 +210,10 @@ export const carRentals = pgTable("car_rentals", {
   billingStatus: text("billing_status").default("pending"), // pending, generated, paid
   invoiceNumber: text("invoice_number"),
   
+  // Assignment Tracking
+  assignmentMode: text("assignment_mode"), // system, direct
+  assignmentAt: timestamp("assignment_at"),
+  
   // Audit Trail
   createdAt: timestamp("created_at").notNull().default(sql`now()`),
   updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
@@ -238,6 +242,32 @@ export const clientRates = pgTable("client_rates", {
   isActive: boolean("is_active").default(true),
   notes: text("notes"),
   createdAt: timestamp("created_at").notNull().default(sql`now()`),
+});
+
+// Booking Assignments - Track how each booking was assigned
+export const bookingAssignments = pgTable("booking_assignments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  bookingId: varchar("booking_id").notNull().references(() => carRentals.id),
+  mode: text("mode").notNull(), // system, direct
+  
+  // System allocation fields
+  vendorId: varchar("vendor_id").references(() => servicePartners.id),
+  driverId: varchar("driver_id"), // Reference to driver master (when implemented)
+  vehicleId: varchar("vehicle_id"), // Reference to vehicle master (when implemented)
+  
+  // Direct allocation fields
+  manualVendor: text("manual_vendor"),
+  manualDriver: text("manual_driver"),
+  manualPhone: text("manual_phone"),
+  manualVehicle: text("manual_vehicle"),
+  
+  // Compliance tracking
+  complianceFlags: jsonb("compliance_flags"), // Array of compliance issues
+  overrideReason: text("override_reason"), // Why compliance was overridden
+  
+  // Audit
+  assignedBy: varchar("assigned_by").notNull().references(() => users.id),
+  assignedAt: timestamp("assigned_at").notNull().default(sql`now()`),
 });
 
 // Relations
@@ -332,6 +362,34 @@ export const insertCarRentalSchema = createInsertSchema(carRentals).omit({
   tripEndTime: true,
   feedbackDate: true,
 });
+
+export const insertBookingAssignmentSchema = createInsertSchema(bookingAssignments).omit({
+  id: true,
+  assignedAt: true,
+});
+
+// Assignment validation schemas
+export const systemAssignmentSchema = z.object({
+  mode: z.literal("system"),
+  vendorId: z.string().uuid().optional(),
+  driverId: z.string().uuid().optional(),
+  vehicleId: z.string().uuid().optional(),
+  overrideReason: z.string().optional(),
+});
+
+export const directAssignmentSchema = z.object({
+  mode: z.literal("direct"),
+  manualVendor: z.string().min(2).optional(),
+  manualDriver: z.string().min(2),
+  manualPhone: z.string().regex(/^\d{10}$/, "Phone must be 10 digits"),
+  manualVehicle: z.string().min(3),
+  overrideReason: z.string().optional(),
+});
+
+export const assignmentRequestSchema = z.discriminatedUnion("mode", [
+  systemAssignmentSchema,
+  directAssignmentSchema
+]);
 
 // Schema for initial booking (only customer and trip details)
 export const bookingOnlySchema = z.object({
@@ -527,6 +585,10 @@ export type InsertVendorBilling = z.infer<typeof insertVendorBillingSchema>;
 export type InsertClientRate = z.infer<typeof insertClientRateSchema>;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type InsertSystemSetting = z.infer<typeof insertSystemSettingSchema>;
+export type InsertBookingAssignment = z.infer<typeof insertBookingAssignmentSchema>;
+export type AssignmentRequest = z.infer<typeof assignmentRequestSchema>;
+export type SystemAssignment = z.infer<typeof systemAssignmentSchema>;
+export type DirectAssignment = z.infer<typeof directAssignmentSchema>;
 
 export type User = typeof users.$inferSelect;
 export type SystemSetting = typeof systemSettings.$inferSelect;
@@ -539,3 +601,4 @@ export type { BookingFormData, VendorAssignmentData, DriverAssignmentData, TripC
 export type ClientBilling = typeof clientBilling.$inferSelect;
 export type VendorBilling = typeof vendorBilling.$inferSelect;
 export type ClientRate = typeof clientRates.$inferSelect;
+export type BookingAssignment = typeof bookingAssignments.$inferSelect;
