@@ -70,16 +70,22 @@ export default function AdminManagement() {
   const { data: users = [], isLoading } = useQuery<User[]>({
     queryKey: ["/api/admin/users"],
     queryFn: async () => {
-      const response = await apiRequest("/api/admin/users", "GET");
-      return response as User[];
+      const response = await fetch("/api/admin/users");
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      return response.json() as Promise<User[]>;
     },
   });
 
   const { data: systemSettings = {}, isLoading: isSettingsLoading } = useQuery({
     queryKey: ["/api/admin/settings"],
     queryFn: async () => {
-      const response = await apiRequest("/api/admin/system-settings", "GET");
-      return response;
+      const response = await fetch("/api/admin/system-settings");
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      return response.json();
     },
   });
 
