@@ -1,0 +1,367 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
+import { Car, Clock, CheckCircle, AlertCircle, User, MapPin, Phone, Star } from "lucide-react";
+import { CarRental } from "@shared/schema";
+import VendorAssignmentForm from "./vendor-assignment-form";
+import DriverAssignmentForm from "./driver-assignment-form";
+import TripCompletionForm from "./trip-completion-form";
+import FeedbackForm from "./feedback-form";
+
+interface WorkflowDashboardProps {
+  onCreateBooking?: () => void;
+}
+
+const getStatusConfig = (status: string) => {
+  const configs = {
+    pending: { 
+      color: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300",
+      icon: Clock,
+      label: "Pending Vendor Assignment"
+    },
+    vendor_assigned: { 
+      color: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300",
+      icon: User,
+      label: "Vendor Assigned"
+    },
+    driver_assigned: { 
+      color: "bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300",
+      icon: Car,
+      label: "Driver Assigned"
+    },
+    in_progress: { 
+      color: "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-300",
+      icon: MapPin,
+      label: "Trip In Progress"
+    },
+    completed: { 
+      color: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300",
+      icon: CheckCircle,
+      label: "Trip Completed"
+    },
+    feedback_pending: { 
+      color: "bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-300",
+      icon: Star,
+      label: "Feedback Pending"
+    },
+    billing_pending: { 
+      color: "bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-300",
+      icon: CheckCircle,
+      label: "Billing Pending"
+    },
+    closed: { 
+      color: "bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-300",
+      icon: CheckCircle,
+      label: "Closed"
+    }
+  };
+  return configs[status as keyof typeof configs] || configs.pending;
+};
+
+const getPriorityBadge = (priority: string) => {
+  const configs = {
+    low: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300",
+    medium: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300",
+    high: "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-300",
+    urgent: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300"
+  };
+  return configs[priority as keyof typeof configs] || configs.medium;
+};
+
+function BookingCard({ booking, onUpdate }: { booking: CarRental; onUpdate: () => void }) {
+  const statusConfig = getStatusConfig(booking.status);
+  const StatusIcon = statusConfig.icon;
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const startTripMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", `/api/car-rentals/${booking.id}/start-trip`, {});
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Success", description: "Trip started successfully" });
+      queryClient.invalidateQueries({ queryKey: ["/api/car-rentals"] });
+      onUpdate();
+    }
+  });
+
+  const getSLAStatus = () => {
+    if (!booking.createdAt || !booking.slaHours) return null;
+    
+    const createdTime = new Date(booking.createdAt).getTime();
+    const slaTime = createdTime + (booking.slaHours * 60 * 60 * 1000);
+    const currentTime = new Date().getTime();
+    
+    if (booking.status === "pending" && currentTime > slaTime) {
+      return { status: "breached", color: "text-red-600" };
+    } else if (booking.status === "pending") {
+      const timeLeft = slaTime - currentTime;
+      const hoursLeft = Math.floor(timeLeft / (60 * 60 * 1000));
+      return { status: `${hoursLeft}h left`, color: hoursLeft < 1 ? "text-orange-600" : "text-blue-600" };
+    }
+    return null;
+  };
+
+  const slaStatus = getSLAStatus();
+
+  return (
+    <Card className="w-full">
+      <CardHeader className="pb-3">
+        <div className="flex items-start justify-between">
+          <div>
+            <CardTitle className="text-lg font-semibold">
+              {booking.bookingId}
+            </CardTitle>
+            <CardDescription className="mt-1">
+              {booking.companyName} • {booking.customerName}
+            </CardDescription>
+          </div>
+          <div className="flex flex-col items-end gap-2">
+            <Badge className={statusConfig.color}>
+              <StatusIcon className="w-3 h-3 mr-1" />
+              {statusConfig.label}
+            </Badge>
+            <Badge className={getPriorityBadge(booking.priority || "medium")}>
+              {booking.priority?.toUpperCase() || "MEDIUM"}
+            </Badge>
+            {slaStatus && (
+              <Badge variant="outline" className={slaStatus.color}>
+                {slaStatus.status}
+              </Badge>
+            )}
+          </div>
+        </div>
+      </CardHeader>
+
+      <CardContent className="space-y-4">
+        <div className="grid grid-cols-2 gap-4 text-sm">
+          <div>
+            <span className="font-medium">Trip:</span> {booking.dateTime}
+          </div>
+          <div>
+            <span className="font-medium">Vehicle:</span> {booking.vehicleType}
+          </div>
+          <div className="col-span-2">
+            <span className="font-medium">Route:</span> {booking.pickupLocation} → {booking.dropLocation}
+          </div>
+          {booking.driverName && (
+            <div className="col-span-2">
+              <span className="font-medium">Driver:</span> {booking.driverName} 
+              <span className="text-gray-500 ml-2">({booking.driverMobile})</span>
+            </div>
+          )}
+          {booking.vehicleRegNo && (
+            <div>
+              <span className="font-medium">Vehicle:</span> {booking.vehicleRegNo}
+            </div>
+          )}
+        </div>
+
+        <div className="flex gap-2 flex-wrap">
+          {booking.status === "pending" && (
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button size="sm" variant="outline">
+                  Assign Vendor
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Assign Vendor</DialogTitle>
+                  <DialogDescription>
+                    Select a vendor to handle booking {booking.bookingId}
+                  </DialogDescription>
+                </DialogHeader>
+                <VendorAssignmentForm bookingId={booking.id} onSuccess={onUpdate} />
+              </DialogContent>
+            </Dialog>
+          )}
+
+          {booking.status === "vendor_assigned" && (
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button size="sm" variant="outline">
+                  Assign Driver
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Assign Driver & Vehicle</DialogTitle>
+                  <DialogDescription>
+                    Assign driver and vehicle details for booking {booking.bookingId}
+                  </DialogDescription>
+                </DialogHeader>
+                <DriverAssignmentForm bookingId={booking.id} onSuccess={onUpdate} />
+              </DialogContent>
+            </Dialog>
+          )}
+
+          {booking.status === "driver_assigned" && (
+            <Button 
+              size="sm" 
+              onClick={() => startTripMutation.mutate()}
+              disabled={startTripMutation.isPending}
+            >
+              Start Trip
+            </Button>
+          )}
+
+          {booking.status === "in_progress" && (
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button size="sm">
+                  Complete Trip
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Complete Trip</DialogTitle>
+                  <DialogDescription>
+                    Mark trip as completed and enter final details
+                  </DialogDescription>
+                </DialogHeader>
+                <TripCompletionForm bookingId={booking.id} onSuccess={onUpdate} />
+              </DialogContent>
+            </Dialog>
+          )}
+
+          {booking.status === "completed" && (
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button size="sm" variant="outline">
+                  Collect Feedback
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Customer Feedback</DialogTitle>
+                  <DialogDescription>
+                    Collect feedback for booking {booking.bookingId}
+                  </DialogDescription>
+                </DialogHeader>
+                <FeedbackForm bookingId={booking.id} onSuccess={onUpdate} />
+              </DialogContent>
+            </Dialog>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+export default function WorkflowDashboard({ onCreateBooking }: WorkflowDashboardProps) {
+  const [activeTab, setActiveTab] = useState("all");
+
+  const { data: allBookings = [], isLoading } = useQuery<CarRental[]>({
+    queryKey: ["/api/car-rentals"],
+  });
+
+  const { data: slaBreached = [] } = useQuery<CarRental[]>({
+    queryKey: ["/api/car-rentals/sla-breached"],
+  });
+
+  const getFilteredBookings = () => {
+    if (activeTab === "all") return allBookings;
+    if (activeTab === "sla-breached") return slaBreached;
+    return allBookings.filter(booking => booking.status === activeTab);
+  };
+
+  const getStatusCounts = () => {
+    const counts = allBookings.reduce((acc, booking) => {
+      acc[booking.status] = (acc[booking.status] || 0) + 1;
+      return acc;
+    }, {} as Record<string, number>);
+    
+    return {
+      pending: counts.pending || 0,
+      vendor_assigned: counts.vendor_assigned || 0,
+      driver_assigned: counts.driver_assigned || 0,
+      in_progress: counts.in_progress || 0,
+      completed: counts.completed || 0,
+      feedback_pending: counts.feedback_pending || 0,
+      billing_pending: counts.billing_pending || 0,
+      closed: counts.closed || 0,
+      sla_breached: slaBreached.length
+    };
+  };
+
+  const counts = getStatusCounts();
+  const filteredBookings = getFilteredBookings();
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-2 text-gray-600 dark:text-gray-400">Loading bookings...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+            TatGO Workflow Dashboard
+          </h1>
+          <p className="text-gray-600 dark:text-gray-400">
+            Manage the complete booking lifecycle from request to billing
+          </p>
+        </div>
+        <Button onClick={onCreateBooking}>
+          Create New Booking
+        </Button>
+      </div>
+
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList className="grid w-full grid-cols-5 lg:grid-cols-9">
+          <TabsTrigger value="all">All ({allBookings.length})</TabsTrigger>
+          <TabsTrigger value="pending">Pending ({counts.pending})</TabsTrigger>
+          <TabsTrigger value="vendor_assigned">Vendor ({counts.vendor_assigned})</TabsTrigger>
+          <TabsTrigger value="driver_assigned">Driver ({counts.driver_assigned})</TabsTrigger>
+          <TabsTrigger value="in_progress">Active ({counts.in_progress})</TabsTrigger>
+          <TabsTrigger value="completed">Complete ({counts.completed})</TabsTrigger>
+          <TabsTrigger value="feedback_pending">Feedback ({counts.feedback_pending})</TabsTrigger>
+          <TabsTrigger value="billing_pending">Billing ({counts.billing_pending})</TabsTrigger>
+          <TabsTrigger value="sla-breached" className="text-red-600">
+            <AlertCircle className="w-4 h-4 mr-1" />
+            SLA ({counts.sla_breached})
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value={activeTab} className="space-y-4">
+          {filteredBookings.length === 0 ? (
+            <Card>
+              <CardContent className="flex items-center justify-center h-32">
+                <p className="text-gray-500 dark:text-gray-400">
+                  No bookings found for this status
+                </p>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {filteredBookings.map((booking) => (
+                <BookingCard
+                  key={booking.id}
+                  booking={booking}
+                  onUpdate={() => {
+                    // Refresh data
+                  }}
+                />
+              ))}
+            </div>
+          )}
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

@@ -151,21 +151,71 @@ export const serviceTickets = pgTable("service_tickets", {
 export const carRentals = pgTable("car_rentals", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   bookingId: varchar("booking_id").unique().notNull(),
+  
+  // Customer Information (Required at booking)
   companyName: text("company_name").notNull(),
   customerName: text("customer_name").notNull(),
   customerPhone: text("customer_phone").notNull(),
+  customerEmail: text("customer_email"),
+  
+  // Booking Details (Required at booking)
   bookingType: text("booking_type").notNull(),
   dateTime: text("date_time").notNull(),
-  vehicleType: text("vehicle_type").notNull(),
-  acOption: text("ac_option").notNull(),
-  vehicleRegNo: text("vehicle_reg_no").notNull(),
   pickupLocation: text("pickup_location").notNull(),
   dropLocation: text("drop_location").notNull(),
-  driverName: text("driver_name").notNull(),
-  driverMobile: text("driver_mobile").notNull(),
-  status: text("status").notNull().default("pending"),
+  vehicleType: text("vehicle_type").notNull(),
+  acOption: text("ac_option").notNull(),
+  specialRequirements: text("special_requirements"),
+  
+  // Vendor Assignment (Added during workflow)
+  assignedVendorId: varchar("assigned_vendor_id").references(() => servicePartners.id),
+  vendorAssignedAt: timestamp("vendor_assigned_at"),
+  vendorAssignedBy: text("vendor_assigned_by"),
+  
+  // Driver & Vehicle Details (Added by vendor)
+  driverName: text("driver_name"),
+  driverMobile: text("driver_mobile"),
+  driverLicense: text("driver_license"),
+  vehicleRegNo: text("vehicle_reg_no"),
+  vehicleModel: text("vehicle_model"),
+  vehicleColor: text("vehicle_color"),
+  driverAssignedAt: timestamp("driver_assigned_at"),
+  
+  // Trip Execution
+  tripStartTime: timestamp("trip_start_time"),
+  tripEndTime: timestamp("trip_end_time"),
+  actualPickupLocation: text("actual_pickup_location"),
+  actualDropLocation: text("actual_drop_location"),
+  odometerStart: integer("odometer_start"),
+  odometerEnd: integer("odometer_end"),
+  
+  // Workflow Status & SLA
+  status: text("status").notNull().default("pending"), // pending, vendor_assigned, driver_assigned, in_progress, completed, feedback_pending, billing_pending, closed
+  priority: text("priority").default("medium"), // low, medium, high, urgent
+  slaHours: integer("sla_hours").default(2), // SLA in hours for vendor assignment
+  slaBreached: boolean("sla_breached").default(false),
+  
+  // Feedback & Review
+  customerRating: integer("customer_rating"), // 1-5 stars
+  customerFeedback: text("customer_feedback"),
+  customerComplaints: text("customer_complaints"),
+  feedbackDate: timestamp("feedback_date"),
+  feedbackStatus: text("feedback_status"), // pending, received, resolved
+  
+  // Billing
+  estimatedAmount: decimal("estimated_amount", { precision: 10, scale: 2 }),
+  actualAmount: decimal("actual_amount", { precision: 10, scale: 2 }),
+  extraCharges: decimal("extra_charges", { precision: 10, scale: 2 }),
+  extraChargesReason: text("extra_charges_reason"),
+  billingStatus: text("billing_status").default("pending"), // pending, generated, paid
+  invoiceNumber: text("invoice_number"),
+  
+  // Audit Trail
   createdAt: timestamp("created_at").notNull().default(sql`now()`),
   updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
+  createdBy: text("created_by"),
+  lastUpdatedBy: text("last_updated_by"),
+  notes: text("notes"),
 });
 
 // Client Rate Management Schema - for client-specific rates with modification tracking
@@ -276,7 +326,70 @@ export const insertCarRentalSchema = createInsertSchema(carRentals).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+  vendorAssignedAt: true,
+  driverAssignedAt: true,
+  tripStartTime: true,
+  tripEndTime: true,
+  feedbackDate: true,
 });
+
+// Schema for initial booking (only customer and trip details)
+export const bookingOnlySchema = z.object({
+  bookingId: z.string().min(1, "Booking ID is required"),
+  companyName: z.string().min(1, "Company name is required"),
+  customerName: z.string().min(1, "Customer name is required"),
+  customerPhone: z.string().min(1, "Customer phone is required"),
+  customerEmail: z.string().email("Valid email required").optional(),
+  bookingType: z.string().min(1, "Booking type is required"),
+  dateTime: z.string().min(1, "Date & time is required"),
+  pickupLocation: z.string().min(1, "Pickup location is required"),
+  dropLocation: z.string().min(1, "Drop location is required"),
+  vehicleType: z.string().min(1, "Vehicle type is required"),
+  acOption: z.string().min(1, "AC option is required"),
+  specialRequirements: z.string().optional(),
+  priority: z.enum(["low", "medium", "high", "urgent"]).default("medium"),
+});
+
+// Schema for vendor assignment
+export const vendorAssignmentSchema = z.object({
+  assignedVendorId: z.string().min(1, "Vendor selection is required"),
+  vendorAssignedBy: z.string().min(1, "Assigned by is required"),
+  notes: z.string().optional(),
+});
+
+// Schema for driver assignment (by vendor)
+export const driverAssignmentSchema = z.object({
+  driverName: z.string().min(1, "Driver name is required"),
+  driverMobile: z.string().min(1, "Driver mobile is required"),
+  driverLicense: z.string().min(1, "Driver license is required"),
+  vehicleRegNo: z.string().min(1, "Vehicle registration is required"),
+  vehicleModel: z.string().min(1, "Vehicle model is required"),
+  vehicleColor: z.string().min(1, "Vehicle color is required"),
+});
+
+// Schema for trip completion
+export const tripCompletionSchema = z.object({
+  actualPickupLocation: z.string().optional(),
+  actualDropLocation: z.string().optional(),
+  odometerStart: z.number().min(0).optional(),
+  odometerEnd: z.number().min(0).optional(),
+  actualAmount: z.number().min(0),
+  extraCharges: z.number().min(0).optional(),
+  extraChargesReason: z.string().optional(),
+});
+
+// Schema for customer feedback
+export const customerFeedbackSchema = z.object({
+  customerRating: z.number().min(1).max(5),
+  customerFeedback: z.string().min(1, "Feedback is required"),
+  customerComplaints: z.string().optional(),
+});
+
+type BookingFormData = z.infer<typeof bookingOnlySchema>;
+type VendorAssignmentData = z.infer<typeof vendorAssignmentSchema>;
+type DriverAssignmentData = z.infer<typeof driverAssignmentSchema>;
+type TripCompletionData = z.infer<typeof tripCompletionSchema>;
+type CustomerFeedbackData = z.infer<typeof customerFeedbackSchema>;
 
 export const insertClientBillingSchema = createInsertSchema(clientBilling).omit({
   id: true,
@@ -420,6 +533,7 @@ export type ServicePartner = typeof servicePartners.$inferSelect;
 export type ActiveClient = typeof activeClients.$inferSelect;
 export type ServiceTicket = typeof serviceTickets.$inferSelect;
 export type CarRental = typeof carRentals.$inferSelect;
+export type { BookingFormData, VendorAssignmentData, DriverAssignmentData, TripCompletionData, CustomerFeedbackData };
 export type ClientBilling = typeof clientBilling.$inferSelect;
 export type VendorBilling = typeof vendorBilling.$inferSelect;
 export type ClientRate = typeof clientRates.$inferSelect;

@@ -371,7 +371,142 @@ export class DatabaseStorage implements IStorage {
         or(
           ilike(carRentals.bookingId, `%${query}%`),
           ilike(carRentals.customerName, `%${query}%`),
-          ilike(carRentals.companyName, `%${query}%`)
+          ilike(carRentals.companyName, `%${query}%`),
+          ilike(carRentals.driverName, `%${query}%`)
+        )
+      )
+      .orderBy(desc(carRentals.createdAt));
+  }
+
+  // New Workflow Methods
+  async createBooking(booking: any): Promise<CarRental> {
+    const [created] = await db.insert(carRentals).values({
+      ...booking,
+      status: "pending",
+      createdBy: booking.createdBy || "system",
+      slaHours: 2, // Default 2-hour SLA for vendor assignment
+    }).returning();
+    return created;
+  }
+
+  async assignVendor(id: string, vendorData: any): Promise<CarRental> {
+    const [updated] = await db
+      .update(carRentals)
+      .set({
+        assignedVendorId: vendorData.assignedVendorId,
+        vendorAssignedBy: vendorData.vendorAssignedBy,
+        vendorAssignedAt: sql`now()`,
+        status: "vendor_assigned",
+        notes: vendorData.notes,
+        lastUpdatedBy: vendorData.vendorAssignedBy,
+        updatedAt: sql`now()`,
+      })
+      .where(eq(carRentals.id, id))
+      .returning();
+    return updated;
+  }
+
+  async assignDriver(id: string, driverData: any): Promise<CarRental> {
+    const [updated] = await db
+      .update(carRentals)
+      .set({
+        driverName: driverData.driverName,
+        driverMobile: driverData.driverMobile,
+        driverLicense: driverData.driverLicense,
+        vehicleRegNo: driverData.vehicleRegNo,
+        vehicleModel: driverData.vehicleModel,
+        vehicleColor: driverData.vehicleColor,
+        driverAssignedAt: sql`now()`,
+        status: "driver_assigned",
+        updatedAt: sql`now()`,
+      })
+      .where(eq(carRentals.id, id))
+      .returning();
+    return updated;
+  }
+
+  async startTrip(id: string): Promise<CarRental> {
+    const [updated] = await db
+      .update(carRentals)
+      .set({
+        tripStartTime: sql`now()`,
+        status: "in_progress",
+        updatedAt: sql`now()`,
+      })
+      .where(eq(carRentals.id, id))
+      .returning();
+    return updated;
+  }
+
+  async completeTrip(id: string, tripData: any): Promise<CarRental> {
+    const [updated] = await db
+      .update(carRentals)
+      .set({
+        tripEndTime: sql`now()`,
+        actualPickupLocation: tripData.actualPickupLocation,
+        actualDropLocation: tripData.actualDropLocation,
+        odometerStart: tripData.odometerStart,
+        odometerEnd: tripData.odometerEnd,
+        actualAmount: tripData.actualAmount,
+        extraCharges: tripData.extraCharges || 0,
+        extraChargesReason: tripData.extraChargesReason,
+        status: "completed",
+        feedbackStatus: "pending",
+        updatedAt: sql`now()`,
+      })
+      .where(eq(carRentals.id, id))
+      .returning();
+    return updated;
+  }
+
+  async submitFeedback(id: string, feedbackData: any): Promise<CarRental> {
+    const [updated] = await db
+      .update(carRentals)
+      .set({
+        customerRating: feedbackData.customerRating,
+        customerFeedback: feedbackData.customerFeedback,
+        customerComplaints: feedbackData.customerComplaints,
+        feedbackDate: sql`now()`,
+        feedbackStatus: "received",
+        status: "feedback_pending",
+        updatedAt: sql`now()`,
+      })
+      .where(eq(carRentals.id, id))
+      .returning();
+    return updated;
+  }
+
+  async generateBilling(id: string, billingData: any): Promise<CarRental> {
+    const [updated] = await db
+      .update(carRentals)
+      .set({
+        billingStatus: "generated",
+        invoiceNumber: billingData.invoiceNumber,
+        status: "billing_pending",
+        updatedAt: sql`now()`,
+      })
+      .where(eq(carRentals.id, id))
+      .returning();
+    return updated;
+  }
+
+  async getCarRentalsByStatus(status: string): Promise<CarRental[]> {
+    return await db
+      .select()
+      .from(carRentals)
+      .where(eq(carRentals.status, status))
+      .orderBy(desc(carRentals.createdAt));
+  }
+
+  async checkSLAStatus(): Promise<CarRental[]> {
+    // Find bookings where SLA is breached (vendor not assigned within SLA hours)
+    return await db
+      .select()
+      .from(carRentals)
+      .where(
+        and(
+          eq(carRentals.status, "pending"),
+          sql`${carRentals.createdAt} + interval '1 hour' * ${carRentals.slaHours} < now()`
         )
       )
       .orderBy(desc(carRentals.createdAt));

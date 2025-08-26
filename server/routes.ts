@@ -823,6 +823,107 @@ export function registerRoutes(app: express.Application) {
     }
   });
 
+  // Car Rental Workflow Routes
+  app.post("/api/car-rentals/booking", async (req: Request, res: Response) => {
+    try {
+      const { bookingOnlySchema } = await import("../shared/schema");
+      const validatedData = bookingOnlySchema.parse(req.body);
+      const booking = await storage.createBooking(validatedData);
+      res.json(booking);
+    } catch (error) {
+      console.error("Create booking error:", error);
+      if (error instanceof Error && error.name === 'ZodError') {
+        res.status(400).json({ message: "Validation error", details: error.message });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
+    }
+  });
+
+  app.post("/api/car-rentals/:id/assign-vendor", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const { vendorAssignmentSchema } = await import("../shared/schema");
+      const validatedData = vendorAssignmentSchema.parse(req.body);
+      const updated = await storage.assignVendor(id, validatedData);
+      res.json(updated);
+    } catch (error) {
+      console.error("Assign vendor error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/car-rentals/:id/assign-driver", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const { driverAssignmentSchema } = await import("../shared/schema");
+      const validatedData = driverAssignmentSchema.parse(req.body);
+      const updated = await storage.assignDriver(id, validatedData);
+      res.json(updated);
+    } catch (error) {
+      console.error("Assign driver error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/car-rentals/:id/start-trip", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const updated = await storage.startTrip(id);
+      res.json(updated);
+    } catch (error) {
+      console.error("Start trip error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/car-rentals/:id/complete-trip", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const { tripCompletionSchema } = await import("../shared/schema");
+      const validatedData = tripCompletionSchema.parse(req.body);
+      const updated = await storage.completeTrip(id, validatedData);
+      res.json(updated);
+    } catch (error) {
+      console.error("Complete trip error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/car-rentals/:id/feedback", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const { customerFeedbackSchema } = await import("../shared/schema");
+      const validatedData = customerFeedbackSchema.parse(req.body);
+      const updated = await storage.submitFeedback(id, validatedData);
+      res.json(updated);
+    } catch (error) {
+      console.error("Submit feedback error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.get("/api/car-rentals/status/:status", async (req: Request, res: Response) => {
+    try {
+      const { status } = req.params;
+      const rentals = await storage.getCarRentalsByStatus(status);
+      res.json(rentals);
+    } catch (error) {
+      console.error("Get rentals by status error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.get("/api/car-rentals/sla-breached", async (req: Request, res: Response) => {
+    try {
+      const rentals = await storage.checkSLAStatus();
+      res.json(rentals);
+    } catch (error) {
+      console.error("Check SLA status error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   // System Settings routes
   app.get("/api/admin/system-settings", async (req: Request, res: Response) => {
     try {

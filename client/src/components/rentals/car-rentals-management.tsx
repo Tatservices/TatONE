@@ -14,7 +14,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Car, Users, Building2, Calculator, Plus, Search, Edit, Trash2, Phone, MapPin, Star, Calendar } from "lucide-react";
-import RentalForm from "./rental-form";
+import WorkflowDashboard from "./workflow-dashboard";
+import BookingForm from "./booking-form";
 import RentalList from "./rental-list";
 import RateManagement from "./rate-management";
 import TatgoStyleRateCard from "./tatgo-style-rate-card";
@@ -26,8 +27,8 @@ interface CarRentalsManagementProps {
 
 export default function CarRentalsManagement({ activeTab = "bookings" }: CarRentalsManagementProps) {
   const [currentTab, setCurrentTab] = useState(activeTab);
-  const [editingRental, setEditingRental] = useState<CarRental | null>(null);
   const [showNewBookingForm, setShowNewBookingForm] = useState(false);
+  const [showWorkflowView, setShowWorkflowView] = useState(true);
 
   // Real-time data queries
   const { data: bookings = [] } = useQuery<CarRental[]>({
@@ -52,14 +53,19 @@ export default function CarRentalsManagement({ activeTab = "bookings" }: CarRent
   const availableDrivers = partners.reduce((total, partner) => total + (partner.drivers?.length || 0), 0);
   const rateCards = rates.length;
 
-  const handleEditRental = (rental: CarRental) => {
-    setEditingRental(rental);
+  const handleCreateBooking = () => {
     setShowNewBookingForm(true);
+    setShowWorkflowView(false);
   };
 
-  const handleCancelEdit = () => {
-    setEditingRental(null);
+  const handleBookingSuccess = () => {
     setShowNewBookingForm(false);
+    setShowWorkflowView(true);
+  };
+
+  const handleCancelBooking = () => {
+    setShowNewBookingForm(false);
+    setShowWorkflowView(true);
   };
 
   return (
@@ -174,34 +180,59 @@ export default function CarRentalsManagement({ activeTab = "bookings" }: CarRent
                   className="data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-600 rounded-none py-4 px-6 border-b-2 border-transparent"
                 >
                   <Calculator className="h-4 w-4 mr-2" />
-                  TatGO Rate Cards
+                  Rate Management
                 </TabsTrigger>
               </TabsList>
             </div>
 
             <TabsContent value="bookings" className="m-0 p-6">
               <div className="space-y-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-lg font-semibold text-gray-900">Bookings Management</h3>
-                    <p className="text-gray-500 text-sm">Manage all car rental bookings and trip details</p>
-                  </div>
-                  <Button 
-                    onClick={() => setShowNewBookingForm(!showNewBookingForm)}
-                    className="bg-blue-600 hover:bg-blue-700 text-white"
-                  >
-                    <Plus className="h-4 w-4 mr-2" />
-                    {showNewBookingForm ? 'Cancel' : 'New Booking'}
-                  </Button>
-                </div>
-
                 {showNewBookingForm ? (
-                  <RentalForm 
-                    editingRental={editingRental} 
-                    onCancel={handleCancelEdit}
-                  />
+                  <div>
+                    <div className="flex items-center justify-between mb-6">
+                      <div>
+                        <h3 className="text-lg font-semibold text-gray-900">Create New Booking</h3>
+                        <p className="text-gray-500 text-sm">Enter customer details and trip requirements</p>
+                      </div>
+                      <Button 
+                        onClick={handleCancelBooking}
+                        variant="outline"
+                      >
+                        ← Back to Dashboard
+                      </Button>
+                    </div>
+                    <BookingForm 
+                      onSuccess={handleBookingSuccess}
+                      onCancel={handleCancelBooking}
+                    />
+                  </div>
+                ) : showWorkflowView ? (
+                  <WorkflowDashboard onCreateBooking={handleCreateBooking} />
                 ) : (
-                  <RentalList onEdit={handleEditRental} />
+                  <div>
+                    <div className="flex items-center justify-between mb-6">
+                      <div>
+                        <h3 className="text-lg font-semibold text-gray-900">Legacy Bookings View</h3>
+                        <p className="text-gray-500 text-sm">Traditional booking list with old workflow</p>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button 
+                          onClick={() => setShowWorkflowView(true)}
+                          variant="outline"
+                        >
+                          New Workflow
+                        </Button>
+                        <Button 
+                          onClick={() => setShowNewBookingForm(true)}
+                          className="bg-blue-600 hover:bg-blue-700 text-white"
+                        >
+                          <Plus className="h-4 w-4 mr-2" />
+                          New Booking
+                        </Button>
+                      </div>
+                    </div>
+                    <RentalList />
+                  </div>
                 )}
               </div>
             </TabsContent>
