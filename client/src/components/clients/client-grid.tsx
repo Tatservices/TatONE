@@ -10,7 +10,7 @@ import { getStatusColor } from "@/lib/utils";
 import { ActiveClient } from "@shared/schema";
 import { useIsAdmin } from "@/lib/admin-utils";
 import { DateRangeFilter, filterByDateRange } from "@/components/common/date-range-filter";
-import { Search, Filter, TrendingUp, Users, AlertCircle } from "lucide-react";
+import { Search, Filter, TrendingUp, Users, AlertCircle, Download } from "lucide-react";
 
 // Function to determine client data completeness status
 const getClientCompletionStatus = (client: ActiveClient) => {
@@ -248,7 +248,7 @@ export default function ClientGrid() {
                   }}
                   data-testid="button-export-clients"
                 >
-                  <span className="material-icons mr-2 text-sm">download</span>
+                  <Download className="h-4 w-4 mr-2" />
                   Export Filtered
                 </Button>
               </div>

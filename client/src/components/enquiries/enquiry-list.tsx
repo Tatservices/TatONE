@@ -8,7 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { formatDate, getStatusColor } from "@/lib/utils";
 import { Enquiry } from "@shared/schema";
-import { Eye, Edit, Trash2 } from "lucide-react";
+import { Eye, Edit, Trash2, Download } from "lucide-react";
 import { useIsAdmin } from "@/lib/admin-utils";
 import SimpleEnquiryForm from "./simple-enquiry-form";
 import { useAuth } from "@/components/auth/SimpleAuthProvider";
@@ -139,7 +139,7 @@ export default function EnquiryList() {
               }}
               data-testid="button-export-enquiries"
             >
-              <span className="material-icons mr-2">download</span>
+              <Download className="h-4 w-4 mr-2" />
               Export
             </Button>
           </div>

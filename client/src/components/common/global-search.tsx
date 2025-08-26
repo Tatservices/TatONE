@@ -97,26 +97,25 @@ export default function GlobalSearch({ placeholder = "Search across all modules.
         });
       }
 
-      // Search service partners
+      // Search service partners (limit results to avoid clutter)
       if (partners.status === 'fulfilled') {
-        partners.value?.forEach((partner: any) => {
-          const matches = 
-            partner.companyName?.toLowerCase().includes(query) ||
+        const partnerMatches = partners.value?.filter((partner: any) => {
+          return partner.companyName?.toLowerCase().includes(query) ||
             partner.contactPerson?.toLowerCase().includes(query) ||
             partner.phone?.toLowerCase().includes(query) ||
             partner.city?.toLowerCase().includes(query);
-          
-          if (matches) {
-            results.push({
-              id: partner.id,
-              type: 'partner',
-              title: partner.companyName,
-              subtitle: partner.contactPerson || 'Service Partner',
-              description: `${partner.city || ''} - ${partner.phone || ''}`.trim(),
-              url: `/partners`,
-              metadata: { status: partner.status, rating: partner.rating }
-            });
-          }
+        }).slice(0, 3); // Limit to 3 partner results
+        
+        partnerMatches?.forEach((partner: any) => {
+          results.push({
+            id: partner.id,
+            type: 'partner',
+            title: partner.companyName,
+            subtitle: partner.contactPerson || 'Service Partner',
+            description: `${partner.city || ''} - ${partner.phone || ''}`.trim(),
+            url: `/partners`,
+            metadata: { status: partner.status, rating: partner.rating }
+          });
         });
       }
 

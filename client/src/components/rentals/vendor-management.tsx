@@ -222,6 +222,18 @@ export default function VendorManagement() {
               className="pl-10 w-64"
             />
           </div>
+          
+          <Select value="all" onValueChange={() => {}}>
+            <SelectTrigger className="w-[180px]">
+              <SelectValue placeholder="Filter by status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Vendors</SelectItem>
+              <SelectItem value="active">Active</SelectItem>
+              <SelectItem value="inactive">Inactive</SelectItem>
+              <SelectItem value="suspended">Suspended</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>

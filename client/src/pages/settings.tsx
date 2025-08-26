@@ -54,12 +54,40 @@ export default function SettingsPage() {
     itemsPerPage: '20'
   });
 
-  const handleSaveProfile = () => {
-    // API call to save profile
-    toast({
-      title: "Profile Updated",
-      description: "Your profile information has been saved successfully.",
-    });
+  const handleSaveProfile = async () => {
+    try {
+      // Make actual API call to save profile data
+      const response = await fetch("/api/profile", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${localStorage.getItem('auth-token')}`
+        },
+        body: JSON.stringify(profile)
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to update profile");
+      }
+
+      toast({
+        title: "Profile Updated",
+        description: "Your profile information has been saved successfully.",
+      });
+
+      // Close any open dialogs/modals by triggering navigation or state reset
+      // This effectively closes the settings window
+      setTimeout(() => {
+        window.location.href = "/dashboard";
+      }, 1500);
+      
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to update profile. Please try again.",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleChangePassword = () => {
