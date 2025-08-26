@@ -58,6 +58,13 @@ function Router() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
+  // Handle redirect to dashboard after login - must be at top level
+  useEffect(() => {
+    if (isAuthenticated && (location === "/" || location === "" || location === "/login")) {
+      setLocation("/");
+    }
+  }, [isAuthenticated, location, setLocation]);
+
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -72,13 +79,6 @@ function Router() {
   if (!isAuthenticated) {
     return <LoginPage />;
   }
-
-  // Ensure users always start at dashboard after login
-  useEffect(() => {
-    if (isAuthenticated && (location === "/" || location === "" || location === "/login")) {
-      setLocation("/");
-    }
-  }, [isAuthenticated, location, setLocation]);
 
   return (
     <>
