@@ -186,7 +186,7 @@ export default function AdminManagement() {
   });
 
   const updateSettingsMutation = useMutation({
-    mutationFn: (data: SystemSettingsData) => apiRequest("/api/admin/settings", "POST", data),
+    mutationFn: (data: SystemSettingsData) => apiRequest("/api/admin/system-settings", "POST", data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/settings"] });
       setIsSettingsDialogOpen(false);

@@ -95,7 +95,7 @@ export default function VendorAssignmentForm({ bookingId, onSuccess }: VendorAss
                   {activeVendors.map((vendor: any) => (
                     <SelectItem key={vendor.id} value={vendor.id}>
                       <div className="flex flex-col">
-                        <span className="font-medium">{vendor.companyName}</span>
+                        <span className="font-medium">{vendor.name}</span>
                         <span className="text-sm text-gray-500">
                           {vendor.contactPerson} • {vendor.phoneNumber}
                         </span>

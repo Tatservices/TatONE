@@ -248,7 +248,7 @@ export function AssignBookingModal({ booking, isOpen, onClose }: AssignBookingMo
                     {vendors.map((vendor) => (
                       <SelectItem key={vendor.id} value={vendor.id}>
                         <div className="flex items-center justify-between w-full">
-                          <span>{vendor.companyName}</span>
+                          <span>{vendor.name}</span>
                           <Badge variant="outline" className="ml-2">
                             {vendor.rating ? `${vendor.rating}★` : 'New'}
                           </Badge>
@@ -341,7 +341,7 @@ export function AssignBookingModal({ booking, isOpen, onClose }: AssignBookingMo
                     {vendors.map((vendor) => (
                       <SelectItem key={vendor.id} value={vendor.id}>
                         <div className="flex items-center justify-between w-full">
-                          <span>{vendor.companyName}</span>
+                          <span>{vendor.name}</span>
                           <Badge variant="outline" className="ml-2">
                             {vendor.rating ? `${vendor.rating}★` : 'New'}
                           </Badge>

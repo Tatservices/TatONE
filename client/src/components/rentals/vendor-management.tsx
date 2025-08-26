@@ -64,7 +64,7 @@ export default function VendorManagement() {
         title: "Success",
         description: "Vendor added successfully",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/service-partners"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/vendors"] });
       setIsDialogOpen(false);
       setEditingVendor(null);
       form.reset();
@@ -90,7 +90,7 @@ export default function VendorManagement() {
         title: "Success",
         description: "Vendor updated successfully",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/service-partners"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/vendors"] });
       setIsDialogOpen(false);
       setEditingVendor(null);
       form.reset();
@@ -115,7 +115,7 @@ export default function VendorManagement() {
         title: "Success",
         description: "Vendor deleted successfully",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/service-partners"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/vendors"] });
     },
     onError: (error) => {
       toast({
