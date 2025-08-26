@@ -12,7 +12,7 @@ export default function PermissionManager({ children, booking, action }: Permiss
   });
 
   const isAdmin = user?.role === "admin" || user?.role === "super_admin";
-  const isCompleted = booking.status === "completed" || booking.status === "closed";
+  const isCompleted = ["completed", "closed", "billing_pending"].includes(booking.status);
 
   // Non-admin users can only view (not edit) completed bookings
   if (!isAdmin && isCompleted && action === "edit") {
