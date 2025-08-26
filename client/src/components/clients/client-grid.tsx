@@ -1,13 +1,16 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { getStatusColor } from "@/lib/utils";
 import { ActiveClient } from "@shared/schema";
 import { useIsAdmin } from "@/lib/admin-utils";
+import { DateRangeFilter, filterByDateRange } from "@/components/common/date-range-filter";
+import { Search, Filter, TrendingUp, Users, AlertCircle } from "lucide-react";
 
 // Function to determine client data completeness status
 const getClientCompletionStatus = (client: ActiveClient) => {
@@ -41,19 +44,90 @@ const getClientCompletionStatus = (client: ActiveClient) => {
 
 export default function ClientGrid() {
   const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [dateRangeFilter, setDateRangeFilter] = useState("all");
+  const [billingTypeFilter, setBillingTypeFilter] = useState("all");
+  const [completionFilter, setCompletionFilter] = useState("all");
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const isAdmin = useIsAdmin();
 
-  const { data: clients, isLoading } = useQuery<ActiveClient[]>({
-    queryKey: ["/api/active-clients", searchQuery],
+  const { data: allClients, isLoading } = useQuery<ActiveClient[]>({
+    queryKey: ["/api/active-clients"],
     queryFn: async () => {
-      const url = searchQuery ? `/api/active-clients?search=${encodeURIComponent(searchQuery)}` : "/api/active-clients";
-      const response = await fetch(url);
+      const response = await fetch("/api/active-clients");
       if (!response.ok) throw new Error("Failed to fetch active clients");
       return response.json();
     },
   });
+
+  // Enhanced filtering with memoization
+  const filteredClients = useMemo(() => {
+    if (!allClients) return [];
+    
+    let filtered = allClients;
+    
+    // Text search filter
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter(client => 
+        client.companyName?.toLowerCase().includes(query) ||
+        client.contactPerson?.toLowerCase().includes(query) ||
+        client.phone?.toLowerCase().includes(query) ||
+        client.email?.toLowerCase().includes(query) ||
+        client.tatSpoc?.toLowerCase().includes(query) ||
+        client.gstNumber?.toLowerCase().includes(query)
+      );
+    }
+    
+    // Billing type filter
+    if (billingTypeFilter !== "all") {
+      filtered = filtered.filter(client => client.billingType === billingTypeFilter);
+    }
+    
+    // Completion status filter
+    if (completionFilter !== "all") {
+      filtered = filtered.filter(client => {
+        // Simple completion check based on required fields
+        const isComplete = client.agreementSigned && client.gstVerified;
+        if (completionFilter === 'complete') return isComplete;
+        if (completionFilter === 'partial') return !isComplete && (client.agreementSigned || client.gstVerified);
+        if (completionFilter === 'pending') return !client.agreementSigned && !client.gstVerified;
+        return true;
+      });
+    }
+    
+    // Date range filter (based on creation date)
+    filtered = filterByDateRange(filtered, dateRangeFilter, 'createdAt');
+    
+    return filtered;
+  }, [allClients, searchQuery, statusFilter, dateRangeFilter, billingTypeFilter, completionFilter]);
+  
+  // Get unique values for filter options
+  const uniqueBillingTypes = useMemo(() => {
+    const types = new Set(allClients?.map(c => c.billingType).filter(Boolean) || []);
+    return Array.from(types).sort();
+  }, [allClients]);
+  
+  // Calculate filter summary stats
+  const filterStats = useMemo(() => {
+    if (!allClients) return { total: 0, filtered: 0, newThisWeek: 0, pendingVerification: 0, completeProfiles: 0 };
+    
+    const newThisWeek = filterByDateRange(allClients, 'week', 'createdAt').length;
+    const pendingVerification = allClients.filter(c => !c.agreementSigned || !c.gstVerified).length;
+    const completeProfiles = allClients.filter(c => getClientCompletionStatus(c).status === 'complete').length;
+    
+    return {
+      total: allClients.length,
+      filtered: filteredClients.length,
+      newThisWeek,
+      pendingVerification,
+      completeProfiles
+    };
+  }, [allClients, filteredClients]);
+  
+  const clients = filteredClients;
 
   const deleteClientMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -97,41 +171,128 @@ export default function ClientGrid() {
   return (
     <div className="space-y-6">
 
-      {/* Search Bar */}
+      {/* Enhanced Search and Filters */}
       <div className="bg-white rounded-2xl shadow-lg p-6 border-none">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex-1">
-            <form onSubmit={handleSearch} className="relative">
+        <div className="space-y-4">
+          {/* Primary filters row */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
               <Input
                 type="text"
-                placeholder="Search clients by name, contact, location..."
+                placeholder="Search clients, contacts, GST..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="pl-10"
                 data-testid="input-search-clients"
               />
-              <span className="material-icons absolute left-3 top-2.5 text-gray-400">search</span>
-            </form>
+            </div>
+            
+            <DateRangeFilter
+              value={dateRangeFilter}
+              onChange={setDateRangeFilter}
+              placeholder="Filter by onboard date"
+              showIcon={false}
+              className="w-full"
+            />
+            
+            <Select value={completionFilter} onValueChange={setCompletionFilter}>
+              <SelectTrigger>
+                <SelectValue placeholder="Profile Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Profiles</SelectItem>
+                <SelectItem value="complete">Complete Profiles</SelectItem>
+                <SelectItem value="partial">Partial Profiles</SelectItem>
+                <SelectItem value="pending">Pending Setup</SelectItem>
+              </SelectContent>
+            </Select>
+            
+            <Button
+              variant="outline"
+              onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+              className="flex items-center gap-2"
+            >
+              <Filter className="h-4 w-4" />
+              {showAdvancedFilters ? 'Hide Filters' : 'More Filters'}
+              {billingTypeFilter !== 'all' && (
+                <Badge variant="secondary" className="ml-1">Active</Badge>
+              )}
+            </Button>
           </div>
-          <div className="flex gap-2">
+          
+          {/* Advanced filters row */}
+          {showAdvancedFilters && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-gray-50 rounded-lg">
+              <Select value={billingTypeFilter} onValueChange={setBillingTypeFilter}>
+                <SelectTrigger>
+                  <SelectValue placeholder="All Billing Types" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Billing Types</SelectItem>
+                  {uniqueBillingTypes.map(type => (
+                    <SelectItem key={type} value={type}>{type}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              
+              <div className="flex gap-2">
+                <Button 
+                  variant="outline" 
+                  onClick={() => {
+                    window.location.href = '/api/active-clients/export';
+                    toast({
+                      title: "Export Started", 
+                      description: "Downloading filtered client data",
+                    });
+                  }}
+                  data-testid="button-export-clients"
+                >
+                  <span className="material-icons mr-2 text-sm">download</span>
+                  Export Filtered
+                </Button>
+              </div>
+              
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setSearchQuery("");
+                  setStatusFilter("all");
+                  setDateRangeFilter("all");
+                  setBillingTypeFilter("all");
+                  setCompletionFilter("all");
+                  setShowAdvancedFilters(false);
+                }}
+                className="text-blue-600 hover:text-blue-700"
+              >
+                Clear All Filters
+              </Button>
+            </div>
+          )}
+          
+          {/* Action buttons and filter summary */}
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div className="flex flex-wrap items-center gap-4 text-sm text-gray-600">
+              <span>Showing {filterStats.filtered} of {filterStats.total} clients</span>
+              <div className="flex gap-4">
+                <span className="flex items-center gap-1">
+                  <div className="w-2 h-2 rounded-full bg-green-500"></div>
+                  Complete: {filterStats.completeProfiles}
+                </span>
+                <span className="flex items-center gap-1">
+                  <div className="w-2 h-2 rounded-full bg-blue-500"></div>
+                  New This Week: {filterStats.newThisWeek}
+                </span>
+                <span className="flex items-center gap-1">
+                  <div className="w-2 h-2 rounded-full bg-orange-500"></div>
+                  Pending: {filterStats.pendingVerification}
+                </span>
+              </div>
+            </div>
+            
             <Button className="bg-blue-600 hover:bg-blue-700 text-white" data-testid="button-add-client">
               <span className="material-icons mr-2">add</span>
               Add Client
-            </Button>
-            <Button 
-              variant="outline" 
-              className="border-gray-300" 
-              data-testid="button-export-clients"
-              onClick={() => {
-                window.location.href = '/api/active-clients/export';
-                toast({
-                  title: "Export Started", 
-                  description: "Downloading active clients data",
-                });
-              }}
-            >
-              <span className="material-icons mr-2">download</span>
-              Export
             </Button>
           </div>
         </div>

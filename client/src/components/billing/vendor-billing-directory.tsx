@@ -48,6 +48,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import VendorBillingForm from "./vendor-billing-form";
+import { DateRangeFilter, filterByDateRange } from "@/components/common/date-range-filter";
 
 interface VendorBillingRecord {
   id: string;
@@ -85,6 +86,10 @@ export default function VendorBillingDirectory({
 }: VendorBillingDirectoryProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [dateRangeFilter, setDateRangeFilter] = useState("all");
+  const [amountRangeFilter, setAmountRangeFilter] = useState("all");
+  const [serviceTypeFilter, setServiceTypeFilter] = useState("all");
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [selectedRecords, setSelectedRecords] = useState<string[]>([]);
   const [viewingRecord, setViewingRecord] = useState<VendorBillingRecord | null>(null);
   const [editingRecord, setEditingRecord] = useState<VendorBillingRecord | null>(null);
@@ -307,30 +312,147 @@ export default function VendorBillingDirectory({
         </Card>
       </div>
 
-      {/* Search and Filters */}
-      <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
-        <div className="flex flex-col sm:flex-row gap-4 flex-1">
-          <div className="relative max-w-md">
+      {/* Enhanced Search and Filters */}
+      <div className="space-y-4">
+        {/* Primary filters row */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
             <Input
-              placeholder="Search by vendor, invoice number..."
+              placeholder="Search vendors, invoices, services..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="tat-search-input"
+              className="pl-10"
               data-testid="input-search-vendor"
             />
           </div>
+          
+          <DateRangeFilter
+            value={dateRangeFilter}
+            onChange={setDateRangeFilter}
+            placeholder="Filter by invoice date"
+            showIcon={false}
+            className="w-full"
+          />
+          
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-48">
-              <SelectValue placeholder="Filter by status" />
+            <SelectTrigger>
+              <SelectValue placeholder="All Status" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Status</SelectItem>
-              <SelectItem value="pending">Pending</SelectItem>
+              <SelectItem value="pending">Pending Review</SelectItem>
               <SelectItem value="approved">Approved</SelectItem>
               <SelectItem value="paid">Paid</SelectItem>
+              <SelectItem value="rejected">Rejected</SelectItem>
             </SelectContent>
           </Select>
+          
+          <Button
+            variant="outline"
+            onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+            className="flex items-center gap-2"
+          >
+            <Filter className="h-4 w-4" />
+            {showAdvancedFilters ? 'Hide Filters' : 'More Filters'}
+            {(amountRangeFilter !== 'all' || serviceTypeFilter !== 'all') && (
+              <Badge variant="secondary" className="ml-1">Active</Badge>
+            )}
+          </Button>
+        </div>
+        
+        {/* Advanced filters row */}
+        {showAdvancedFilters && (
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 p-4 bg-gray-50 rounded-lg">
+            <Select value={amountRangeFilter} onValueChange={setAmountRangeFilter}>
+              <SelectTrigger>
+                <SelectValue placeholder="All Amounts" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Amounts</SelectItem>
+                <SelectItem value="low">Low (&lt; ₹10,000)</SelectItem>
+                <SelectItem value="medium">Medium (₹10K - ₹50K)</SelectItem>
+                <SelectItem value="high">High (₹50K+)</SelectItem>
+              </SelectContent>
+            </Select>
+            
+            <Select value={serviceTypeFilter} onValueChange={setServiceTypeFilter}>
+              <SelectTrigger>
+                <SelectValue placeholder="All Services" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Services</SelectItem>
+                <SelectItem value="facility-management">Facility Management</SelectItem>
+                <SelectItem value="security">Security Services</SelectItem>
+                <SelectItem value="housekeeping">Housekeeping</SelectItem>
+                <SelectItem value="maintenance">Maintenance</SelectItem>
+                <SelectItem value="other">Other Services</SelectItem>
+              </SelectContent>
+            </Select>
+            
+            <Button
+              variant="outline"
+              onClick={() => {
+                const filteredData = vendorBilling?.filter(record => {
+                  // Apply same filters as displayed data
+                  let matches = true;
+                  if (searchQuery) {
+                    matches = matches && (record.vendorName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                             record.invoiceNumber?.toLowerCase().includes(searchQuery.toLowerCase()));
+                  }
+                  if (statusFilter !== 'all') {
+                    matches = matches && record.status === statusFilter;
+                  }
+                  return matches;
+                });
+                
+                window.location.href = `/api/vendor-billing/export?filtered=true`;
+                toast({
+                  title: "Export Started",
+                  description: `Downloading ${filteredData?.length || 0} filtered records`,
+                });
+              }}
+            >
+              <Download className="h-4 w-4 mr-2" />
+              Export Filtered
+            </Button>
+            
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setSearchQuery("");
+                setStatusFilter("all");
+                setDateRangeFilter("all");
+                setAmountRangeFilter("all");
+                setServiceTypeFilter("all");
+                setShowAdvancedFilters(false);
+              }}
+              className="text-blue-600 hover:text-blue-700"
+            >
+              Clear All Filters
+            </Button>
+          </div>
+        )}
+        
+        {/* Filter summary and quick stats */}
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-4 text-sm text-gray-600">
+            <span>Showing {vendorBilling?.length || 0} vendor billing records</span>
+            <div className="flex gap-4">
+              <span className="flex items-center gap-1">
+                <div className="w-2 h-2 rounded-full bg-yellow-500"></div>
+                Pending: {vendorBilling?.filter(r => r.status === 'pending').length || 0}
+              </span>
+              <span className="flex items-center gap-1">
+                <div className="w-2 h-2 rounded-full bg-blue-500"></div>
+                Approved: {vendorBilling?.filter(r => r.status === 'approved').length || 0}
+              </span>
+              <span className="flex items-center gap-1">
+                <div className="w-2 h-2 rounded-full bg-green-500"></div>
+                Paid: {vendorBilling?.filter(r => r.status === 'paid').length || 0}
+              </span>
+            </div>
+          </div>
         </div>
 
         {/* Action Buttons */}

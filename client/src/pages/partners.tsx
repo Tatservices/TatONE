@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, Users } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Plus, Users, Search, Filter, Star, MapPin } from "lucide-react";
 import PartnerForm from "@/components/partners/partner-form";
 import { useQuery } from "@tanstack/react-query";
 import { ServicePartner } from "@shared/schema";
@@ -12,10 +13,16 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, cacheManager } from "@/lib/queryClient";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Eye, Edit, MessageCircle, Trash2 } from "lucide-react";
+import { DateRangeFilter, filterByDateRange } from "@/components/common/date-range-filter";
 
 export default function PartnersPage() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [dateRangeFilter, setDateRangeFilter] = useState("all");
+  const [ratingFilter, setRatingFilter] = useState("all");
+  const [locationFilter, setLocationFilter] = useState("all");
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -23,11 +30,10 @@ export default function PartnersPage() {
     setIsCreateDialogOpen(false);
   };
 
-  const { data: partners, isLoading, error } = useQuery<ServicePartner[]>({
-    queryKey: ["/api/service-partners", searchQuery],
+  const { data: allPartners, isLoading, error } = useQuery<ServicePartner[]>({
+    queryKey: ["/api/service-partners"],
     queryFn: async () => {
-      const url = searchQuery ? `/api/service-partners?search=${encodeURIComponent(searchQuery)}` : "/api/service-partners";
-      const response = await fetch(url);
+      const response = await fetch("/api/service-partners");
       if (!response.ok) throw new Error("Failed to fetch service partners");
       const data = await response.json();
       console.log('🔍 Fetched vendor data:', data); // Debug log
@@ -37,6 +43,76 @@ export default function PartnersPage() {
     refetchOnMount: true,
     refetchOnWindowFocus: true
   });
+
+  // Enhanced filtering with memoization
+  const filteredPartners = useMemo(() => {
+    if (!allPartners) return [];
+    
+    let filtered = allPartners;
+    
+    // Text search filter
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter(partner => 
+        partner.companyName?.toLowerCase().includes(query) ||
+        partner.contactPerson?.toLowerCase().includes(query) ||
+        partner.phone?.toLowerCase().includes(query) ||
+        partner.email?.toLowerCase().includes(query) ||
+        partner.city?.toLowerCase().includes(query) ||
+        partner.state?.toLowerCase().includes(query) ||
+        (Array.isArray(partner.serviceCategories) ? partner.serviceCategories : []).some((service: any) => 
+          service.category?.toLowerCase().includes(query) ||
+          service.subCategory?.toLowerCase().includes(query)
+        )
+      );
+    }
+    
+    // Status filter
+    if (statusFilter !== "all") {
+      filtered = filtered.filter(partner => partner.status === statusFilter);
+    }
+    
+    // Rating filter
+    if (ratingFilter !== "all") {
+      const minRating = parseFloat(ratingFilter);
+      filtered = filtered.filter(partner => 
+        partner.rating && parseFloat(partner.rating.toString()) >= minRating
+      );
+    }
+    
+    // Location filter
+    if (locationFilter !== "all") {
+      filtered = filtered.filter(partner => partner.city === locationFilter);
+    }
+    
+    // Date range filter (based on creation date)
+    filtered = filterByDateRange(filtered, dateRangeFilter, 'createdAt');
+    
+    return filtered;
+  }, [allPartners, searchQuery, statusFilter, dateRangeFilter, ratingFilter, locationFilter]);
+  
+  // Get unique values for filter options
+  const uniqueLocations = useMemo(() => {
+    const locations = new Set(allPartners?.map(p => p.city).filter(Boolean) || []);
+    return Array.from(locations).sort();
+  }, [allPartners]);
+  
+  // Calculate filter summary stats
+  const filterStats = useMemo(() => {
+    if (!allPartners) return { total: 0, filtered: 0, active: 0, newThisWeek: 0 };
+    
+    const active = allPartners.filter(p => p.status === 'active').length;
+    const newThisWeek = filterByDateRange(allPartners, 'week', 'createdAt').length;
+    
+    return {
+      total: allPartners.length,
+      filtered: filteredPartners.length,
+      active,
+      newThisWeek
+    };
+  }, [allPartners, filteredPartners]);
+  
+  const partners = filteredPartners;
 
   const deletePartnerMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -108,21 +184,118 @@ export default function PartnersPage() {
           </Dialog>
         </div>
 
-        {/* Search and Filters */}
+        {/* Enhanced Search and Filters */}
         <Card className="bg-white dark:bg-gray-800 border-0 shadow-sm">
           <CardContent className="p-4">
-            <div className="flex items-center gap-4">
-              <div className="flex-1">
-                <Input
-                  placeholder="Search partners by name, city, or service category..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="max-w-md"
-                  data-testid="input-search-partners"
+            <div className="space-y-4">
+              {/* Primary filters row */}
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                  <Input
+                    placeholder="Search partners, services, location..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-10"
+                    data-testid="input-search-partners"
+                  />
+                </div>
+                
+                <DateRangeFilter
+                  value={dateRangeFilter}
+                  onChange={setDateRangeFilter}
+                  placeholder="Filter by registration date"
+                  showIcon={false}
+                  className="w-full"
                 />
+                
+                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="All Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Status</SelectItem>
+                    <SelectItem value="active">Active Partners</SelectItem>
+                    <SelectItem value="inactive">Inactive Partners</SelectItem>
+                    <SelectItem value="pending">Pending Verification</SelectItem>
+                  </SelectContent>
+                </Select>
+                
+                <Button
+                  variant="outline"
+                  onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+                  className="flex items-center gap-2"
+                >
+                  <Filter className="h-4 w-4" />
+                  {showAdvancedFilters ? 'Hide Filters' : 'More Filters'}
+                  {(ratingFilter !== 'all' || locationFilter !== 'all') && (
+                    <Badge variant="secondary" className="ml-1">Active</Badge>
+                  )}
+                </Button>
               </div>
-              <div className="text-sm text-gray-600 dark:text-gray-400">
-                {partners?.length || 0} partners found
+              
+              {/* Advanced filters row */}
+              {showAdvancedFilters && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                  <Select value={ratingFilter} onValueChange={setRatingFilter}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="All Ratings" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Ratings</SelectItem>
+                      <SelectItem value="4">4+ Stars</SelectItem>
+                      <SelectItem value="3">3+ Stars</SelectItem>
+                      <SelectItem value="2">2+ Stars</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  
+                  <Select value={locationFilter} onValueChange={setLocationFilter}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="All Locations" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Locations</SelectItem>
+                      {uniqueLocations.map(location => (
+                        <SelectItem key={location} value={location}>
+                          <div className="flex items-center gap-2">
+                            <MapPin className="h-4 w-4" />
+                            {location}
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setStatusFilter("all");
+                      setDateRangeFilter("all");
+                      setRatingFilter("all");
+                      setLocationFilter("all");
+                      setShowAdvancedFilters(false);
+                    }}
+                    className="text-blue-600 hover:text-blue-700 dark:text-blue-400"
+                  >
+                    Clear All Filters
+                  </Button>
+                </div>
+              )}
+              
+              {/* Filter summary */}
+              <div className="flex flex-wrap items-center gap-4 text-sm text-gray-600 dark:text-gray-400">
+                <span>Showing {filterStats.filtered} of {filterStats.total} partners</span>
+                <div className="flex gap-4">
+                  <span className="flex items-center gap-1">
+                    <div className="w-2 h-2 rounded-full bg-green-500"></div>
+                    Active: {filterStats.active}
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <div className="w-2 h-2 rounded-full bg-blue-500"></div>
+                    New This Week: {filterStats.newThisWeek}
+                  </span>
+                </div>
               </div>
             </div>
           </CardContent>

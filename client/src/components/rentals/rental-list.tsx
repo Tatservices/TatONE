@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -12,12 +12,13 @@ import { apiRequest } from "@/lib/queryClient";
 import { formatDateTime, getStatusColor, generateCustomerMessage, generateDriverMessage, copyToClipboard } from "@/lib/utils";
 import { CarRental } from "@shared/schema";
 import { RENTAL_STATUSES } from "@/types";
-import { Edit, Trash2, MessageCircle, Car, User, Phone, MapPin, Calendar, Eye, Download, Mail, FileText, CheckCircle, XCircle, Clock, AlertCircle, UserCheck } from "lucide-react";
+import { Edit, Trash2, MessageCircle, Car, User, Phone, MapPin, Calendar, Eye, Download, Mail, FileText, CheckCircle, XCircle, Clock, AlertCircle, UserCheck, Filter, Search } from "lucide-react";
 import { useIsAdmin } from "@/lib/admin-utils";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { AssignBookingModal } from "./assign-booking-modal";
+import { DateRangeFilter, filterByDateRange, STATUS_FILTER_OPTIONS } from "@/components/common/date-range-filter";
 
 interface RentalListProps {
   onEdit?: (rental: CarRental) => void;
@@ -25,24 +26,94 @@ interface RentalListProps {
 
 export default function RentalList({ onEdit }: RentalListProps) {
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState("All Status");
-  const [clientFilter, setClientFilter] = useState("All Clients");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [dateRangeFilter, setDateRangeFilter] = useState("all");
+  const [vehicleTypeFilter, setVehicleTypeFilter] = useState("all");
+  const [assignmentFilter, setAssignmentFilter] = useState("all");
   const [selectedBooking, setSelectedBooking] = useState<CarRental | null>(null);
   const [isAssignDialogOpen, setIsAssignDialogOpen] = useState(false);
   const [assigningRental, setAssigningRental] = useState<CarRental | null>(null);
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const isAdmin = useIsAdmin();
 
-  const { data: rentals, isLoading } = useQuery<CarRental[]>({
-    queryKey: ["/api/car-rentals", searchQuery],
+  const { data: allRentals, isLoading } = useQuery<CarRental[]>({
+    queryKey: ["/api/car-rentals"],
     queryFn: async () => {
-      const url = searchQuery ? `/api/car-rentals?search=${encodeURIComponent(searchQuery)}` : "/api/car-rentals";
-      const response = await fetch(url);
+      const response = await fetch("/api/car-rentals");
       if (!response.ok) throw new Error("Failed to fetch car rentals");
       return response.json();
     },
   });
+
+  // Enhanced filtering with memoization for performance
+  const filteredRentals = useMemo(() => {
+    if (!allRentals) return [];
+    
+    let filtered = allRentals;
+    
+    // Text search filter
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter(rental => 
+        rental.bookingId?.toLowerCase().includes(query) ||
+        rental.customerName?.toLowerCase().includes(query) ||
+        rental.companyName?.toLowerCase().includes(query) ||
+        rental.pickupLocation?.toLowerCase().includes(query) ||
+        rental.dropLocation?.toLowerCase().includes(query) ||
+        rental.vehicleType?.toLowerCase().includes(query) ||
+        rental.driverName?.toLowerCase().includes(query)
+      );
+    }
+    
+    // Status filter
+    if (statusFilter !== "all") {
+      filtered = filtered.filter(rental => rental.status === statusFilter);
+    }
+    
+    // Vehicle type filter
+    if (vehicleTypeFilter !== "all") {
+      filtered = filtered.filter(rental => rental.vehicleType === vehicleTypeFilter);
+    }
+    
+    // Assignment filter
+    if (assignmentFilter !== "all") {
+      if (assignmentFilter === "assigned") {
+        filtered = filtered.filter(rental => rental.driverName && rental.vehicleRegNo);
+      } else if (assignmentFilter === "unassigned") {
+        filtered = filtered.filter(rental => !rental.driverName || !rental.vehicleRegNo);
+      }
+    }
+    
+    // Date range filter using dateTime field
+    filtered = filterByDateRange(filtered, dateRangeFilter, 'dateTime');
+    
+    return filtered;
+  }, [allRentals, searchQuery, statusFilter, dateRangeFilter, vehicleTypeFilter, assignmentFilter]);
+  
+  // Get unique values for filter options
+  const uniqueVehicleTypes = useMemo(() => {
+    const types = new Set(allRentals?.map(r => r.vehicleType).filter(Boolean) || []);
+    return Array.from(types).sort();
+  }, [allRentals]);
+  
+  // Calculate filter summary stats
+  const filterStats = useMemo(() => {
+    if (!allRentals) return { total: 0, filtered: 0, todayBookings: 0, pendingAssignment: 0 };
+    
+    const todayBookings = filterByDateRange(allRentals, 'today', 'dateTime').length;
+    const pendingAssignment = allRentals.filter(r => !r.driverName || !r.vehicleRegNo).length;
+    
+    return {
+      total: allRentals.length,
+      filtered: filteredRentals.length,
+      todayBookings,
+      pendingAssignment
+    };
+  }, [allRentals, filteredRentals]);
+  
+  const rentals = filteredRentals;
 
   const deleteRentalMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -377,7 +448,7 @@ Notes: ${(rental as any).notes || 'None'}
   };
 
   const handleDriverSelect = (driverId: string) => {
-    const selectedDriver = mockDrivers.find(d => d.id === driverId);
+    const selectedDriver = mockDrivers.find((d: any) => d.id === driverId);
     if (selectedDriver) {
       assignForm.setValue("driverId", driverId);
       assignForm.setValue("driverName", selectedDriver.name);
@@ -406,39 +477,114 @@ Notes: ${(rental as any).notes || 'None'}
             </h2>
           </div>
           
-          {/* Filter Row - Matching TATGO Layout */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="All Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="All Status">All Status</SelectItem>
-                <SelectItem value="IN PROGRESS">IN PROGRESS</SelectItem>
-                <SelectItem value="COMPLETED">COMPLETED</SelectItem>
-                <SelectItem value="ASSIGNED">ASSIGNED</SelectItem>
-                <SelectItem value="OPEN">OPEN</SelectItem>
-              </SelectContent>
-            </Select>
+          {/* Enhanced Filter System */}
+          <div className="space-y-4">
+            {/* Primary filters row */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                <Input
+                  type="text"
+                  placeholder="Search bookings, customers, locations..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10"
+                  data-testid="input-search"
+                />
+              </div>
+              
+              <DateRangeFilter
+                value={dateRangeFilter}
+                onChange={setDateRangeFilter}
+                placeholder="Filter by booking date"
+                showIcon={false}
+                className="w-full"
+              />
+              
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="All Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Status</SelectItem>
+                  <SelectItem value="pending">Pending</SelectItem>
+                  <SelectItem value="assigned">Assigned</SelectItem>
+                  <SelectItem value="completed">Completed</SelectItem>
+                  <SelectItem value="cancelled">Cancelled</SelectItem>
+                  <SelectItem value="in progress">In Progress</SelectItem>
+                </SelectContent>
+              </Select>
+              
+              <Button
+                variant="outline"
+                onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+                className="flex items-center gap-2"
+              >
+                <Filter className="h-4 w-4" />
+                {showAdvancedFilters ? 'Hide Filters' : 'More Filters'}
+                {(vehicleTypeFilter !== 'all' || assignmentFilter !== 'all') && (
+                  <Badge variant="secondary" className="ml-1">Active</Badge>
+                )}
+              </Button>
+            </div>
             
-            <Select value={clientFilter} onValueChange={setClientFilter}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="All Clients" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="All Clients">All Clients</SelectItem>
-                <SelectItem value="Unknown Client">Unknown Client</SelectItem>
-              </SelectContent>
-            </Select>
+            {/* Advanced filters row */}
+            {showAdvancedFilters && (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-gray-50 rounded-lg">
+                <Select value={vehicleTypeFilter} onValueChange={setVehicleTypeFilter}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="All Vehicle Types" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Vehicle Types</SelectItem>
+                    {uniqueVehicleTypes.map(type => (
+                      <SelectItem key={type} value={type}>{type}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                
+                <Select value={assignmentFilter} onValueChange={setAssignmentFilter}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Assignment Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Assignments</SelectItem>
+                    <SelectItem value="assigned">Assigned</SelectItem>
+                    <SelectItem value="unassigned">Unassigned</SelectItem>
+                  </SelectContent>
+                </Select>
+                
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setStatusFilter("all");
+                    setDateRangeFilter("all");
+                    setVehicleTypeFilter("all");
+                    setAssignmentFilter("all");
+                    setShowAdvancedFilters(false);
+                  }}
+                  className="text-blue-600 hover:text-blue-700"
+                >
+                  Clear All Filters
+                </Button>
+              </div>
+            )}
             
-            <Input
-              type="text"
-              placeholder="Search bookings..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full"
-              data-testid="input-search"
-            />
+            {/* Filter summary */}
+            <div className="flex flex-wrap items-center gap-4 text-sm text-gray-600">
+              <span>Showing {filterStats.filtered} of {filterStats.total} bookings</span>
+              <div className="flex gap-4">
+                <span className="flex items-center gap-1">
+                  <div className="w-2 h-2 rounded-full bg-blue-500"></div>
+                  Today: {filterStats.todayBookings}
+                </span>
+                <span className="flex items-center gap-1">
+                  <div className="w-2 h-2 rounded-full bg-orange-500"></div>
+                  Pending Assignment: {filterStats.pendingAssignment}
+                </span>
+              </div>
+            </div>
           </div>
         </div>
         

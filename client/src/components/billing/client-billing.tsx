@@ -1,15 +1,17 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Search, FileText, Download, Eye, Upload } from "lucide-react";
+import { Search, FileText, Download, Eye, Upload, Filter, TrendingUp, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import InvoiceTemplate from "@/components/billing/invoice-template";
 import GSTInvoiceTemplate from "@/components/billing/gst-invoice-template";
 import BillingImport from "@/components/billing/billing-import";
+import { DateRangeFilter, filterByDateRange } from "@/components/common/date-range-filter";
 
 interface BillingRecord {
   id: number;
@@ -24,6 +26,11 @@ interface BillingRecord {
 
 export default function ClientBilling() {
   const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [dateRangeFilter, setDateRangeFilter] = useState("all");
+  const [amountFilter, setAmountFilter] = useState("all");
+  const [serviceFilter, setServiceFilter] = useState("all");
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState<any>(null);
   const { toast } = useToast();
 
@@ -91,21 +98,95 @@ export default function ClientBilling() {
     }
   ];
 
-  const { data: billingRecords, isLoading } = useQuery<BillingRecord[]>({
-    queryKey: ["/api/client-billing", searchQuery],
+  const { data: allBillingRecords, isLoading } = useQuery<BillingRecord[]>({
+    queryKey: ["/api/client-billing"],
     queryFn: async () => {
-      const url = searchQuery ? `/api/client-billing?search=${encodeURIComponent(searchQuery)}` : "/api/client-billing";
-      const response = await fetch(url);
+      const response = await fetch("/api/client-billing");
       if (!response.ok) {
         console.error("Failed to fetch client billing records");
-        return mockBillingData.filter(record => 
-          record.clientName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          record.invoiceNumber.toLowerCase().includes(searchQuery.toLowerCase())
-        );
+        return mockBillingData;
       }
       return response.json();
     },
   });
+
+  // Enhanced filtering with memoization
+  const filteredBillingRecords = useMemo(() => {
+    if (!allBillingRecords) return [];
+    
+    let filtered = allBillingRecords;
+    
+    // Text search filter
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter(record => 
+        record.clientName?.toLowerCase().includes(query) ||
+        record.invoiceNumber?.toLowerCase().includes(query) ||
+        record.serviceType?.toLowerCase().includes(query) ||
+        record.billingPeriod?.toLowerCase().includes(query)
+      );
+    }
+    
+    // Status filter
+    if (statusFilter !== "all") {
+      filtered = filtered.filter(record => record.status === statusFilter);
+    }
+    
+    // Amount filter
+    if (amountFilter !== "all") {
+      if (amountFilter === "low") {
+        filtered = filtered.filter(record => record.amount < 25000);
+      } else if (amountFilter === "medium") {
+        filtered = filtered.filter(record => record.amount >= 25000 && record.amount < 75000);
+      } else if (amountFilter === "high") {
+        filtered = filtered.filter(record => record.amount >= 75000);
+      }
+    }
+    
+    // Service type filter
+    if (serviceFilter !== "all") {
+      filtered = filtered.filter(record => record.serviceType === serviceFilter);
+    }
+    
+    // Date range filter using dueDate as primary date field
+    filtered = filterByDateRange(filtered.map(record => ({
+      ...record,
+      createdAt: record.dueDate // Map dueDate to createdAt for filter function
+    })), dateRangeFilter, 'createdAt').map(record => {
+      const { createdAt, ...rest } = record;
+      return rest as BillingRecord;
+    });
+    
+    return filtered;
+  }, [allBillingRecords, searchQuery, statusFilter, dateRangeFilter, amountFilter, serviceFilter]);
+  
+  // Get unique values for filter options
+  const uniqueServiceTypes = useMemo(() => {
+    const types = new Set(allBillingRecords?.map(r => r.serviceType).filter(Boolean) || []);
+    return Array.from(types).sort();
+  }, [allBillingRecords]);
+  
+  // Calculate filter summary stats
+  const filterStats = useMemo(() => {
+    if (!allBillingRecords) return { total: 0, filtered: 0, dueSoon: 0, highValue: 0 };
+    
+    const now = new Date();
+    const nextWeek = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+    const dueSoon = allBillingRecords.filter(r => {
+      const dueDate = new Date(r.dueDate);
+      return dueDate <= nextWeek && r.status !== 'paid';
+    }).length;
+    const highValue = allBillingRecords.filter(r => r.amount >= 75000).length;
+    
+    return {
+      total: allBillingRecords.length,
+      filtered: filteredBillingRecords.length,
+      dueSoon,
+      highValue
+    };
+  }, [allBillingRecords, filteredBillingRecords]);
+  
+  const billingRecords = filteredBillingRecords;
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -184,74 +265,172 @@ export default function ClientBilling() {
         </div>
       </div>
 
-      {/* Search and Actions */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-          <Input
-            placeholder="Search by client name or invoice number..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="tat-search-input"
+      {/* Enhanced Search and Filters */}
+      <div className="space-y-4">
+        {/* Primary filters row */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+            <Input
+              placeholder="Search invoices, clients, services..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+          
+          <DateRangeFilter
+            value={dateRangeFilter}
+            onChange={setDateRangeFilter}
+            placeholder="Filter by due date"
+            showIcon={false}
+            className="w-full"
           />
+          
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger>
+              <SelectValue placeholder="All Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Status</SelectItem>
+              <SelectItem value="paid">Paid</SelectItem>
+              <SelectItem value="pending">Pending</SelectItem>
+              <SelectItem value="overdue">Overdue</SelectItem>
+            </SelectContent>
+          </Select>
+          
+          <Button
+            variant="outline"
+            onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+            className="flex items-center gap-2"
+          >
+            <Filter className="h-4 w-4" />
+            {showAdvancedFilters ? 'Hide Filters' : 'More Filters'}
+            {(amountFilter !== 'all' || serviceFilter !== 'all') && (
+              <Badge variant="secondary" className="ml-1">Active</Badge>
+            )}
+          </Button>
         </div>
-        <div className="flex space-x-2">
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button className="tat-btn-success">
-                <FileText className="h-4 w-4 mr-2" />
-                Generate Invoice
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-7xl max-h-[90vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle>Invoice Templates</DialogTitle>
-              </DialogHeader>
-              <Tabs defaultValue="gst-invoice" className="w-full">
-                <TabsList className="grid w-full grid-cols-2">
-                  <TabsTrigger value="gst-invoice">GST Invoice Template</TabsTrigger>
-                  <TabsTrigger value="simple-invoice">Simple Invoice</TabsTrigger>
-                </TabsList>
-                <TabsContent value="gst-invoice" className="mt-6">
-                  <GSTInvoiceTemplate isEditable={true} />
-                </TabsContent>
-                <TabsContent value="simple-invoice" className="mt-6">
-                  <InvoiceTemplate invoice={sampleInvoice} />
-                </TabsContent>
-              </Tabs>
-            </DialogContent>
-          </Dialog>
-          <Button 
-            variant="outline" 
-            onClick={() => {
-              const link = document.createElement('a');
-              link.href = '/api/client-billing/template';
-              link.download = 'client-billing-template.xlsx';
-              document.body.appendChild(link);
-              link.click();
-              document.body.removeChild(link);
-              toast({
-                title: "Template Downloaded",
-                description: "Excel template has been downloaded successfully.",
-              });
-            }}
-          >
-            <Download className="h-4 w-4 mr-2" />
-            Download Template
-          </Button>
-          <Button 
-            variant="outline" 
-            onClick={() => {
-              window.location.href = '/api/client-billing/export';
-              toast({
-                title: "Export Started",
-                description: "Downloading client billing data as Excel file",
-              });
-            }}
-          >
-            <Download className="h-4 w-4 mr-2" />
-            Export Data
-          </Button>
+        
+        {/* Advanced filters row */}
+        {showAdvancedFilters && (
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 p-4 bg-gray-50 rounded-lg">
+            <Select value={amountFilter} onValueChange={setAmountFilter}>
+              <SelectTrigger>
+                <SelectValue placeholder="All Amounts" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Amounts</SelectItem>
+                <SelectItem value="low">Low (&lt; ₹25,000)</SelectItem>
+                <SelectItem value="medium">Medium (₹25K - ₹75K)</SelectItem>
+                <SelectItem value="high">High (₹75K+)</SelectItem>
+              </SelectContent>
+            </Select>
+            
+            <Select value={serviceFilter} onValueChange={setServiceFilter}>
+              <SelectTrigger>
+                <SelectValue placeholder="All Services" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Services</SelectItem>
+                {uniqueServiceTypes.map(service => (
+                  <SelectItem key={service} value={service}>{service}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            
+            <Button 
+              variant="outline" 
+              onClick={() => {
+                window.location.href = '/api/client-billing/export';
+                toast({
+                  title: "Export Started",
+                  description: "Downloading filtered billing data",
+                });
+              }}
+            >
+              <Download className="h-4 w-4 mr-2" />
+              Export Filtered
+            </Button>
+            
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setSearchQuery("");
+                setStatusFilter("all");
+                setDateRangeFilter("all");
+                setAmountFilter("all");
+                setServiceFilter("all");
+                setShowAdvancedFilters(false);
+              }}
+              className="text-blue-600 hover:text-blue-700"
+            >
+              Clear All Filters
+            </Button>
+          </div>
+        )}
+        
+        {/* Actions and filter summary */}
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4 text-sm text-gray-600">
+            <span>Showing {filterStats.filtered} of {filterStats.total} invoices</span>
+            <div className="flex gap-4">
+              <span className="flex items-center gap-1">
+                <div className="w-2 h-2 rounded-full bg-red-500"></div>
+                Due Soon: {filterStats.dueSoon}
+              </span>
+              <span className="flex items-center gap-1">
+                <div className="w-2 h-2 rounded-full bg-green-500"></div>
+                High Value: {filterStats.highValue}
+              </span>
+            </div>
+          </div>
+          
+          <div className="flex gap-2">
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button className="tat-btn-success">
+                  <FileText className="h-4 w-4 mr-2" />
+                  Generate Invoice
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-7xl max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>Invoice Templates</DialogTitle>
+                </DialogHeader>
+                <Tabs defaultValue="gst-invoice" className="w-full">
+                  <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="gst-invoice">GST Invoice Template</TabsTrigger>
+                    <TabsTrigger value="simple-invoice">Simple Invoice</TabsTrigger>
+                  </TabsList>
+                  <TabsContent value="gst-invoice" className="mt-6">
+                    <GSTInvoiceTemplate isEditable={true} />
+                  </TabsContent>
+                  <TabsContent value="simple-invoice" className="mt-6">
+                    <InvoiceTemplate invoice={sampleInvoice} />
+                  </TabsContent>
+                </Tabs>
+              </DialogContent>
+            </Dialog>
+            <Button 
+              variant="outline" 
+              onClick={() => {
+                const link = document.createElement('a');
+                link.href = '/api/client-billing/template';
+                link.download = 'client-billing-template.xlsx';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                toast({
+                  title: "Template Downloaded",
+                  description: "Excel template has been downloaded successfully.",
+                });
+              }}
+            >
+              <Download className="h-4 w-4 mr-2" />
+              Template
+            </Button>
+          </div>
         </div>
       </div>
 
