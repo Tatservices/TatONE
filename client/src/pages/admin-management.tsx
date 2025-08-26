@@ -158,7 +158,7 @@ export default function AdminManagement() {
 
   const updateUserMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: Partial<UserFormData> }) => 
-      apiRequest(`/api/admin/users/${id}`, "PATCH", data),
+      apiRequest("PATCH", `/api/admin/users/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
       setIsEditDialogOpen(false);
@@ -179,7 +179,7 @@ export default function AdminManagement() {
 
   const changePasswordMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: PasswordChangeData }) =>
-      apiRequest(`/api/admin/users/${id}/password`, "PATCH", data),
+      apiRequest("PATCH", `/api/admin/users/${id}/password`, data),
     onSuccess: () => {
       setIsPasswordDialogOpen(false);
       setSelectedUser(null);
@@ -199,7 +199,7 @@ export default function AdminManagement() {
   });
 
   const updateSettingsMutation = useMutation({
-    mutationFn: (data: SystemSettingsData) => apiRequest("/api/admin/system-settings", "POST", data),
+    mutationFn: (data: SystemSettingsData) => apiRequest("POST", "/api/admin/system-settings", data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/settings"] });
       setIsSettingsDialogOpen(false);
@@ -218,7 +218,7 @@ export default function AdminManagement() {
   });
 
   const deleteUserMutation = useMutation({
-    mutationFn: (id: string) => apiRequest(`/api/admin/users/${id}`, "DELETE"),
+    mutationFn: (id: string) => apiRequest("DELETE", `/api/admin/users/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
       toast({
@@ -294,7 +294,7 @@ export default function AdminManagement() {
   const resetPasswordMutation = useMutation({
     mutationFn: async ({ id, newPassword }: { id: string; newPassword: string }) => {
       // Use admin override - bypass current password check
-      return await apiRequest(`/api/admin/users/${id}/admin-reset-password`, "PATCH", { newPassword });
+      return await apiRequest("PATCH", `/api/admin/users/${id}/admin-reset-password`, { newPassword });
     },
     onSuccess: () => {
       toast({
