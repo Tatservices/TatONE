@@ -24,6 +24,7 @@ import PartnersPage from "@/pages/partners";
 import ClientsPage from "@/pages/clients";
 import BillingPage from "@/pages/billing";
 import CarRentalsManagement from "@/components/rentals/car-rentals-management";
+import SixSigmaFlow from "@/components/six-sigma/six-sigma-flow";
 
 // Placeholder pages for navigation
 function PlaceholderPage({ title }: { title: string }) {
@@ -124,6 +125,11 @@ function Router() {
         <Route path="/rentals">
           <ProtectedRoute>
             <CarRentalsManagement />
+          </ProtectedRoute>
+        </Route>
+        <Route path="/six-sigma">
+          <ProtectedRoute>
+            <SixSigmaFlow />
           </ProtectedRoute>
         </Route>
         <Route path="/tatgo">
