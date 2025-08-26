@@ -15,6 +15,7 @@ import { Users, Plus, Edit, Trash2, Search, Phone, MapPin, Car, Star, Calendar, 
 import { ExpiryBadge, getDriverExpiredFlags, getExpiryStatus } from "./expiry-badge";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { apiFetch } from "@/lib/api";
 import { Driver as DriverType, InsertDriver } from "@shared/schema";
 
 const driverSchema = z.object({
@@ -43,20 +44,24 @@ export default function DriverManagement() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Fetch drivers from API
+  // Fetch drivers from API using new unified client
   const { data: drivers = [], isLoading } = useQuery({
     queryKey: ["/api/drivers"],
     queryFn: async () => {
-      const response = await fetch("/api/drivers");
-      if (!response.ok) throw new Error("Failed to fetch drivers");
+      const response = await apiFetch("/api/drivers");
       return response.json() as DriverType[];
     },
   });
 
-  // Create driver mutation
+  // Create driver mutation using new unified client
   const createDriverMutation = useMutation({
     mutationFn: async (driver: DriverFormData) => {
-      return apiRequest("/api/drivers", "POST", driver);
+      const response = await apiFetch("/api/drivers", {
+        method: "POST",
+        body: JSON.stringify(driver),
+        headers: { "Content-Type": "application/json" },
+      });
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/drivers"] });
@@ -75,10 +80,15 @@ export default function DriverManagement() {
     },
   });
 
-  // Update driver mutation
+  // Update driver mutation using new unified client
   const updateDriverMutation = useMutation({
     mutationFn: async ({ id, driver }: { id: string; driver: Partial<DriverFormData> }) => {
-      return apiRequest(`/api/drivers/${id}`, "PUT", driver);
+      const response = await apiFetch(`/api/drivers/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(driver),
+        headers: { "Content-Type": "application/json" },
+      });
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/drivers"] });
@@ -98,10 +108,13 @@ export default function DriverManagement() {
     },
   });
 
-  // Delete driver mutation
+  // Delete driver mutation using new unified client
   const deleteDriverMutation = useMutation({
     mutationFn: async (id: string) => {
-      return apiRequest(`/api/drivers/${id}`, "DELETE");
+      const response = await apiFetch(`/api/drivers/${id}`, {
+        method: "DELETE",
+      });
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/drivers"] });

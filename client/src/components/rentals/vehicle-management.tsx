@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { apiFetch } from "@/lib/api";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -87,20 +88,23 @@ export default function VehicleManagement() {
     },
   });
 
-  // Fetch vehicles from API
+  // Fetch vehicles from API using unified client
   const { data: vehicles = [], isLoading } = useQuery<VehicleType[]>({
     queryKey: ["/api/vehicles"],
     queryFn: async () => {
-      const response = await fetch("/api/vehicles");
-      if (!response.ok) throw new Error("Failed to fetch vehicles");
+      const response = await apiFetch("/api/vehicles");
       return response.json();
     },
   });
 
-  // Create vehicle mutation
+  // Create vehicle mutation using unified client
   const createVehicleMutation = useMutation({
     mutationFn: async (data: VehicleFormData) => {
-      const response = await apiRequest("POST", "/api/vehicles", data);
+      const response = await apiFetch("/api/vehicles", {
+        method: "POST",
+        body: JSON.stringify(data),
+        headers: { "Content-Type": "application/json" },
+      });
       return response.json();
     },
     onSuccess: () => {
@@ -123,10 +127,14 @@ export default function VehicleManagement() {
     },
   });
 
-  // Update vehicle mutation
+  // Update vehicle mutation using unified client
   const updateVehicleMutation = useMutation({
     mutationFn: async ({ id, vehicle }: { id: string; vehicle: VehicleFormData }) => {
-      const response = await apiRequest("PUT", `/api/vehicles/${id}`, vehicle);
+      const response = await apiFetch(`/api/vehicles/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(vehicle),
+        headers: { "Content-Type": "application/json" },
+      });
       return response.json();
     },
     onSuccess: () => {
@@ -149,10 +157,13 @@ export default function VehicleManagement() {
     },
   });
 
-  // Delete vehicle mutation
+  // Delete vehicle mutation using unified client
   const deleteVehicleMutation = useMutation({
     mutationFn: async (id: string) => {
-      await apiRequest("DELETE", `/api/vehicles/${id}`);
+      const response = await apiFetch(`/api/vehicles/${id}`, {
+        method: "DELETE",
+      });
+      return response.json();
     },
     onSuccess: () => {
       toast({

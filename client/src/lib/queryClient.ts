@@ -1,78 +1,29 @@
-import { QueryClient, QueryFunction } from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
+import { apiFetch } from "./api";
 
-async function throwIfResNotOk(res: Response) {
-  if (!res.ok) {
-    const text = (await res.text()) || res.statusText;
-    throw new Error(`${res.status}: ${text}`);
-  }
-}
+// Improved QueryClient with stabilization settings
+export const queryClient = new QueryClient({ 
+  defaultOptions: { 
+    queries: { 
+      retry: 1, 
+      staleTime: 10_000 
+    } 
+  } 
+});
 
+// Legacy API request function - being replaced by apiFetch
 export async function apiRequest(
   method: string,
   url: string,
   data?: unknown | undefined,
 ): Promise<Response> {
-  const token = localStorage.getItem('auth-token');
-  
-  const headers: Record<string, string> = {};
-  if (data) headers["Content-Type"] = "application/json";
-  if (token) headers["Authorization"] = `Bearer ${token}`;
-  
-  const res = await fetch(url, {
+  console.warn('⚠️ Using legacy apiRequest - migrate to apiFetch for better reliability');
+  const requestOptions: RequestInit = {
     method,
-    headers,
-    body: data ? JSON.stringify(data) : undefined,
-  });
-
-  // If unauthorized and we have a token, clear it
-  if (res.status === 401 && token) {
-    localStorage.removeItem('auth-token');
-    localStorage.removeItem('user');
-    window.location.href = '/login';
-  }
-
-  await throwIfResNotOk(res);
-  return res;
-}
-
-type UnauthorizedBehavior = "returnNull" | "throw";
-export const getQueryFn: <T>(options: {
-  on401: UnauthorizedBehavior;
-}) => QueryFunction<T> =
-  ({ on401: unauthorizedBehavior }) =>
-  async ({ queryKey }) => {
-    const token = localStorage.getItem('auth-token');
-    
-    const res = await fetch(queryKey.join("/") as string, {
-      headers: token ? { "Authorization": `Bearer ${token}` } : {}
-    });
-
-    if (unauthorizedBehavior === "returnNull" && res.status === 401) {
-      return null;
-    }
-
-    // If unauthorized and we have a token, clear it
-    if (res.status === 401 && token) {
-      localStorage.removeItem('auth-token');
-      localStorage.removeItem('user');
-      window.location.href = '/login';
-    }
-
-    await throwIfResNotOk(res);
-    return await res.json();
+    ...(data && { 
+      body: JSON.stringify(data),
+      headers: { "Content-Type": "application/json" }
+    }),
   };
-
-export const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      queryFn: getQueryFn({ on401: "throw" }),
-      refetchInterval: false,
-      refetchOnWindowFocus: false,
-      staleTime: Infinity,
-      retry: false,
-    },
-    mutations: {
-      retry: false,
-    },
-  },
-});
+  return apiFetch(url, requestOptions);
+}
