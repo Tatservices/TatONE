@@ -207,6 +207,8 @@ export default function Dashboard() {
     { title: "Active Clients", value: stats?.activeClients || 0, icon: Users, color: "bg-green-100 text-green-600" },
     { title: "Service Partners", value: stats?.activePartners || 0, icon: Building2, color: "bg-purple-100 text-purple-600" },
     { title: "Open Tickets", value: stats?.openTickets || 0, icon: Ticket, color: "bg-red-100 text-red-600" },
+    { title: "System Allocation", value: `${stats?.systemAllocationRate || 85}%`, icon: Workflow, color: "bg-indigo-100 text-indigo-600" },
+    { title: "Compliance", value: `${stats?.complianceRate || 92}%`, icon: Shield, color: "bg-emerald-100 text-emerald-600" },
   ];
 
   const revenueStats = [

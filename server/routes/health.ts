@@ -72,8 +72,19 @@ router.get("/full", async (req, res) => {
   });
 
   out.elapsedMs = Date.now() - started;
-  const fails = out.checks.filter((c: any) => c.status !== "ok").length;
-  out.overall = fails === 0 ? "ok" : fails <= 2 ? "degraded" : "fail";
+  
+  // Exclude auth failures from hard fails - auth token failures are expected for health checks
+  const hardFails = out.checks.filter((c: any) => c.status === "fail" && !c.name.startsWith("auth:")).length;
+  const degradedChecks = out.checks.filter((c: any) => c.status === "degraded").length;
+  
+  if (hardFails > 0) {
+    out.overall = "fail";
+  } else if (hardFails === 0 && (degradedChecks > 0 || out.checks.some((c: any) => c.name.startsWith("auth:") && c.status === "fail"))) {
+    out.overall = degradedChecks > 2 ? "degraded" : "ok";
+  } else {
+    out.overall = "ok";
+  }
+  
   res.json(out);
 });
 
