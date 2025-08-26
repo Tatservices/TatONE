@@ -68,29 +68,71 @@ export function registerRoutes(app: express.Application) {
     }
   });
 
-  // Profile management routes
-  app.put("/api/profile", validateAuthToken, async (req: Request, res: Response) => {
+  // Test endpoint without auth
+  app.put("/api/profile-test", async (req: Request, res: Response) => {
+    console.log("Profile test endpoint hit!");
+    res.json({ success: true, message: "Test endpoint working" });
+  });
+
+  // Profile management routes (without hanging middleware)
+  app.put("/api/profile", async (req: Request, res: Response) => {
+    const startTime = Date.now();
+    console.log("Profile update request received:", req.body);
+    
+    // Manual auth check
+    const authHeader = req.headers.authorization;
+    const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : null;
+    
+    if (!token) {
+      console.log("No token provided in request");
+      return res.status(401).json({ error: "No token provided" });
+    }
+    
+    const user = validateAuthToken(token);
+    if (!user) {
+      console.log("Invalid or expired token:", token.substring(0, 10) + "...");
+      return res.status(401).json({ error: "Invalid or expired token" });
+    }
+    
+    console.log("Auth successful for user:", user.id);
+    
     try {
       const { name, email, phone, company, department, jobTitle } = req.body;
-      const userId = (req as any).user.id;
+      const userId = user.id;
 
-      // Update user profile in database
-      const updatedUser = await storage.updateUserProfile(userId, {
-        name,
-        email,
-        phone,
-        company,
-        department,
-        jobTitle
-      });
+      console.log(`Updating profile for user ${userId}:`, { name, email, phone, company, department, jobTitle });
+
+      // Update user profile in database with timeout
+      const updatedUser = await Promise.race([
+        storage.updateUserProfile(userId, {
+          name,
+          email,
+          phone,
+          company,
+          department,
+          jobTitle
+        }),
+        new Promise((_, reject) => 
+          setTimeout(() => reject(new Error('Database timeout')), 5000)
+        )
+      ]);
+
+      const responseTime = Date.now() - startTime;
+      console.log(`Profile update completed in ${responseTime}ms`);
 
       res.json({ 
         success: true,
-        user: updatedUser 
+        message: `Profile updated successfully in ${responseTime}ms`,
+        user: updatedUser,
+        responseTime
       });
     } catch (error) {
-      console.error("Profile update error:", error);
-      res.status(500).json({ error: "Failed to update profile" });
+      const errorTime = Date.now() - startTime;
+      console.error(`Profile update error after ${errorTime}ms:`, error);
+      res.status(500).json({ 
+        error: error.message || "Failed to update profile",
+        responseTime: errorTime
+      });
     }
   });
 
