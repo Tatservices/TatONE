@@ -64,7 +64,7 @@ export default function VendorManagement() {
         title: "Success",
         description: "Vendor added successfully",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/vendors"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/service-partners"] });
       setIsDialogOpen(false);
       setEditingVendor(null);
       form.reset();
@@ -90,7 +90,7 @@ export default function VendorManagement() {
         title: "Success",
         description: "Vendor updated successfully",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/vendors"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/service-partners"] });
       setIsDialogOpen(false);
       setEditingVendor(null);
       form.reset();
@@ -108,14 +108,14 @@ export default function VendorManagement() {
   // Delete vendor mutation
   const deleteVendorMutation = useMutation({
     mutationFn: async (id: string) => {
-      await apiRequest("DELETE", `/api/vendors/${id}`);
+      await apiRequest("DELETE", `/api/service-partners/${id}`);
     },
     onSuccess: () => {
       toast({
         title: "Success",
         description: "Vendor deleted successfully",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/vendors"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/service-partners"] });
     },
     onError: (error) => {
       toast({
@@ -127,41 +127,15 @@ export default function VendorManagement() {
     },
   });
 
-  // Mock data - replace with actual API
-  const mockVendors: VendorType[] = [
-    {
-      id: "1",
-      name: "Swift Cabs Services",
-      contactPerson: "Rajesh Kumar",
-      phone: "+91 9876543210",
-      email: "rajesh@swiftcabs.com",
-      address: "HSR Layout, Bangalore",
-      vehicleTypes: ["Hatchback", "Sedan", "SUV"],
-      rating: 4.5,
-      status: "active",
-      pricePerKm: 12,
-      commission: 15,
-      totalBookings: 156,
-      monthlyRevenue: 45000,
-      joinDate: "2024-01-15"
+  // Fetch vendors from real API
+  const { data: mockVendors = [] } = useQuery({
+    queryKey: ["/api/service-partners"],
+    queryFn: async () => {
+      const response = await fetch("/api/service-partners");
+      if (!response.ok) throw new Error("Failed to fetch vendors");
+      return response.json();
     },
-    {
-      id: "2", 
-      name: "Premium Taxi Services",
-      contactPerson: "Suresh Reddy",
-      phone: "+91 9123456789",
-      email: "suresh@premiumtaxi.com",
-      address: "Koramangala, Bangalore",
-      vehicleTypes: ["Sedan", "SUV", "Luxury"],
-      rating: 4.8,
-      status: "active",
-      pricePerKm: 18,
-      commission: 20,
-      totalBookings: 89,
-      monthlyRevenue: 32000,
-      joinDate: "2024-02-20"
-    }
-  ];
+  });
 
   const form = useForm<VendorFormData>({
     resolver: zodResolver(vendorSchema),

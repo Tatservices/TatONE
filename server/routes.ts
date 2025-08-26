@@ -304,7 +304,21 @@ export function registerRoutes(app: express.Application) {
 
   app.post("/api/service-partners", async (req: Request, res: Response) => {
     try {
-      const partner = await storage.createServicePartner(req.body);
+      // Map frontend fields to database fields
+      const partnerData = {
+        companyName: req.body.name || req.body.companyName || "Unnamed Company", 
+        contactPerson: req.body.contactPerson || "Unknown Contact",
+        phone: req.body.phone || "",
+        email: req.body.email || "",
+        state: req.body.state || "Karnataka", 
+        city: req.body.city || "Bangalore",  
+        pinCode: req.body.pinCode || "560001", 
+        serviceCategories: req.body.serviceCategories || [],
+        rating: req.body.rating || null,
+        status: req.body.status || "active",
+      };
+      
+      const partner = await storage.createServicePartner(partnerData);
       res.json(partner);
     } catch (error) {
       console.error("Create service partner error:", error);
