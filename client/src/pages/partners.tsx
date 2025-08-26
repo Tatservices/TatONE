@@ -42,7 +42,15 @@ export default function PartnersPage() {
         title: "Success",
         description: "Service partner deleted successfully",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/service-partners"] });
+      // Invalidate all service-partners queries (with and without search)
+      queryClient.invalidateQueries({ 
+        queryKey: ["/api/service-partners"],
+        exact: false 
+      });
+      // Also refetch the current query immediately
+      queryClient.refetchQueries({ 
+        queryKey: ["/api/service-partners", searchQuery] 
+      });
     },
     onError: () => {
       toast({
