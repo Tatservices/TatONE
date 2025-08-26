@@ -253,13 +253,12 @@ export default function VendorManagement() {
           </Select>
         </div>
 
+        <Button onClick={handleAddNew} className="bg-blue-600 hover:bg-blue-700" data-testid="button-add-vendor">
+          <Plus className="h-4 w-4 mr-2" />
+          Add Vendor
+        </Button>
+
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogTrigger asChild>
-            <Button onClick={handleAddNew} className="bg-blue-600 hover:bg-blue-700">
-              <Plus className="h-4 w-4 mr-2" />
-              Add Vendor
-            </Button>
-          </DialogTrigger>
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>
@@ -431,7 +430,23 @@ export default function VendorManagement() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {vendors.map((vendor) => (
+              {isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={7} className="text-center py-8">
+                    <div className="flex items-center justify-center">
+                      <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
+                      <span className="ml-2">Loading vendors...</span>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : vendors.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={7} className="text-center py-8 text-gray-500">
+                    No vendors found. Click "Add Vendor" to get started.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                vendors.map((vendor) => (
                 <TableRow key={vendor.id}>
                   <TableCell>
                     <div>
@@ -488,7 +503,13 @@ export default function VendorManagement() {
                       <Button 
                         size="sm" 
                         variant="outline" 
-                        onClick={() => handleEdit(vendor)}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          console.log('Edit clicked for:', vendor.name);
+                          handleEdit(vendor);
+                        }}
+                        data-testid={`button-edit-${vendor.id}`}
                       >
                         <Edit className="h-3 w-3" />
                       </Button>
@@ -496,12 +517,16 @@ export default function VendorManagement() {
                         <Button 
                           size="sm" 
                           variant="destructive"
-                          onClick={() => {
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            console.log('Delete clicked for:', vendor.name);
                             if (window.confirm('Are you sure you want to delete this vendor? This action cannot be undone.')) {
                               deleteVendorMutation.mutate(vendor.id);
                             }
                           }}
                           disabled={deleteVendorMutation.isPending}
+                          data-testid={`button-delete-${vendor.id}`}
                         >
                           <Trash2 className="h-3 w-3" />
                         </Button>
@@ -509,7 +534,8 @@ export default function VendorManagement() {
                     </div>
                   </TableCell>
                 </TableRow>
-              ))}
+                ))
+              )}
             </TableBody>
           </Table>
         </CardContent>
