@@ -8,6 +8,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { getStatusColor } from "@/lib/utils";
 import { ServicePartner } from "@shared/schema";
 import { useIsAdmin } from "@/lib/admin-utils";
+import { Download } from "lucide-react";
 
 export default function PartnerGrid() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -96,7 +97,7 @@ export default function PartnerGrid() {
                 });
               }}
             >
-              <span className="material-icons mr-2">download</span>
+              <Download className="h-4 w-4 mr-2" />
               Export
             </Button>
           </div>

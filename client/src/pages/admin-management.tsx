@@ -217,19 +217,19 @@ export default function AdminManagement() {
     },
   });
 
-  const deactivateUserMutation = useMutation({
-    mutationFn: (id: string) => apiRequest(`/api/admin/users/${id}/deactivate`, "PATCH"),
+  const deleteUserMutation = useMutation({
+    mutationFn: (id: string) => apiRequest(`/api/admin/users/${id}`, "DELETE"),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
       toast({
         title: "Success",
-        description: "User deactivated successfully",
+        description: "User deleted successfully",
       });
     },
     onError: (error: any) => {
       toast({
         title: "Error",
-        description: error.message || "Failed to deactivate user",
+        description: error.message || "Failed to delete user",
         variant: "destructive",
       });
     },
@@ -449,16 +449,18 @@ export default function AdminManagement() {
                           <Button size="sm" variant="outline" onClick={() => openPasswordDialog(user)} data-testid={`button-password-${user.username}`}>
                             <Key className="h-4 w-4" />
                           </Button>
-                          {user.isActive && (
-                            <Button 
-                              size="sm" 
-                              variant="outline"
-                              onClick={() => deactivateUserMutation.mutate(user.id)}
-                              data-testid={`button-deactivate-${user.username}`}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          )}
+                          <Button 
+                            size="sm" 
+                            variant="destructive"
+                            onClick={() => {
+                              if (window.confirm('Are you sure you want to delete this user? This action cannot be undone.')) {
+                                deleteUserMutation.mutate(user.id);
+                              }
+                            }}
+                            data-testid={`button-delete-${user.username}`}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
                         </div>
                       </TableCell>
                     </TableRow>
