@@ -373,6 +373,8 @@ export const tripCompletionSchema = z.object({
   actualDropLocation: z.string().optional(),
   odometerStart: z.number().min(0).optional(),
   odometerEnd: z.number().min(0).optional(),
+  hoursStart: z.string().optional(),
+  hoursEnd: z.string().optional(),
   actualAmount: z.number().min(0),
   extraCharges: z.number().min(0).optional(),
   extraChargesReason: z.string().optional(),

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -5,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { vendorAssignmentSchema, type VendorAssignmentData } from "@shared/schema";
@@ -17,6 +19,7 @@ interface VendorAssignmentFormProps {
 export default function VendorAssignmentForm({ bookingId, onSuccess }: VendorAssignmentFormProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [assignmentType, setAssignmentType] = useState<"vendor" | "driver">("vendor");
 
   const { data: vendors = [] } = useQuery({
     queryKey: ["/api/service-partners"],
@@ -25,6 +28,13 @@ export default function VendorAssignmentForm({ bookingId, onSuccess }: VendorAss
       return response.json();
     },
   });
+
+  // Mock driver data - replace with actual API
+  const availableDrivers = [
+    { id: "1", name: "Ramesh Kumar", phone: "+91 9876543210", vehicle: "Swift (KA-01-AB-1234)" },
+    { id: "2", name: "Suresh Sharma", phone: "+91 9876543211", vehicle: "Dzire (KA-02-CD-5678)" },
+    { id: "3", name: "Mahesh Gupta", phone: "+91 9876543212", vehicle: "Innova (KA-03-EF-9012)" },
+  ];
 
   const form = useForm<VendorAssignmentData>({
     resolver: zodResolver(vendorAssignmentSchema),

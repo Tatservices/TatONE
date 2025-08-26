@@ -23,10 +23,12 @@ export default function TripCompletionForm({ bookingId, onSuccess }: TripComplet
     defaultValues: {
       actualPickupLocation: "",
       actualDropLocation: "",
-      odometerStart: 0,
-      odometerEnd: 0,
-      actualAmount: 0,
-      extraCharges: 0,
+      odometerStart: undefined,
+      odometerEnd: undefined,
+      hoursStart: "",
+      hoursEnd: "",
+      actualAmount: undefined,
+      extraCharges: undefined,
       extraChargesReason: "",
     },
   });
@@ -105,13 +107,14 @@ export default function TripCompletionForm({ bookingId, onSuccess }: TripComplet
               name="odometerStart"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Odometer Start (Optional)</FormLabel>
+                  <FormLabel>Starting KMs Reading</FormLabel>
                   <FormControl>
                     <Input 
                       {...field} 
                       type="number" 
-                      placeholder="Starting odometer reading"
-                      onChange={e => field.onChange(Number(e.target.value))}
+                      placeholder="Enter starting KMs"
+                      value={field.value || ""}
+                      onChange={e => field.onChange(e.target.value ? Number(e.target.value) : undefined)}
                     />
                   </FormControl>
                   <FormMessage />
@@ -124,13 +127,50 @@ export default function TripCompletionForm({ bookingId, onSuccess }: TripComplet
               name="odometerEnd"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Odometer End (Optional)</FormLabel>
+                  <FormLabel>Ending KMs Reading</FormLabel>
                   <FormControl>
                     <Input 
                       {...field} 
                       type="number" 
-                      placeholder="Ending odometer reading"
-                      onChange={e => field.onChange(Number(e.target.value))}
+                      placeholder="Enter ending KMs"
+                      value={field.value || ""}
+                      onChange={e => field.onChange(e.target.value ? Number(e.target.value) : undefined)}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="hoursStart"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Start Time</FormLabel>
+                  <FormControl>
+                    <Input 
+                      {...field} 
+                      type="time"
+                      placeholder="Select start time"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="hoursEnd"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>End Time</FormLabel>
+                  <FormControl>
+                    <Input 
+                      {...field} 
+                      type="time"
+                      placeholder="Select end time"
                     />
                   </FormControl>
                   <FormMessage />
@@ -154,8 +194,9 @@ export default function TripCompletionForm({ bookingId, onSuccess }: TripComplet
                       {...field} 
                       type="number" 
                       step="0.01"
-                      placeholder="Total trip amount"
-                      onChange={e => field.onChange(Number(e.target.value))}
+                      placeholder="Enter total trip amount"
+                      value={field.value || ""}
+                      onChange={e => field.onChange(e.target.value ? Number(e.target.value) : undefined)}
                     />
                   </FormControl>
                   <FormMessage />
@@ -174,8 +215,9 @@ export default function TripCompletionForm({ bookingId, onSuccess }: TripComplet
                       {...field} 
                       type="number" 
                       step="0.01"
-                      placeholder="Additional charges if any"
-                      onChange={e => field.onChange(Number(e.target.value))}
+                      placeholder="Enter additional charges if any"
+                      value={field.value || ""}
+                      onChange={e => field.onChange(e.target.value ? Number(e.target.value) : undefined)}
                     />
                   </FormControl>
                   <FormMessage />

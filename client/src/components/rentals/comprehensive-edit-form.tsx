@@ -151,6 +151,9 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
 
   // Determine if fields should be read-only
   const isReadOnly = isWorkflowCompleted && !isAdmin;
+  
+  // For admin users, never read-only regardless of workflow status
+  const shouldDisableField = isReadOnly;
 
   return (
     <PermissionManager booking={booking} action="edit">
@@ -161,7 +164,7 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
               <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-4">
                 <p className="text-yellow-800 text-sm flex items-center gap-2">
                   <User className="w-4 h-4" />
-                  <strong>View Only:</strong> You can view booking details but cannot edit after driver assignment.
+                  <strong>View Only:</strong> Booking has been completed. Only admin users can edit completed bookings.
                 </p>
               </div>
             )}
