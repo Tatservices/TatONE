@@ -1,0 +1,140 @@
+You’re hitting a logic guard that forces view-only when a booking is Completed/Closed, and that guard isn’t exempting Admins correctly—even though your logs show:
+
+User Role: admin, Is Admin: true
+
+Workflow Completed: true, Booking Status: closed
+
+What’s wrong (typical causes)
+
+Bad predicate: something like if (isCompleted || isAdmin === false) viewOnly = true; or if (isCompleted) viewOnly = true (no admin bypass).
+
+Case/typing mismatch: status is "Closed" in UI but you compare to "closed"; or isAdmin is the string "true" instead of boolean true.
+
+Duplicate guards: button disables on one predicate, dialog shows banner from another → admin passes one, fails the other.
+
+Server still blocks: even if UI enables, API rejects because backend RBAC doesn’t allow admin override.
+
+Fix it cleanly: one authority predicate
+
+Create a single function and use it everywhere (buttons, form fields, API):
+
+// permissions.ts
+type User = { id: string; role: string; permissions?: string[] | null };
+type Booking = { status: string; workflowCompleted?: boolean | null };
+
+export function isAdmin(user?: User | null) {
+  return !!user && (
+    user.role?.toLowerCase() === "admin" ||
+    user.permissions?.includes("booking:edit:any") === true
+  );
+}
+
+export function bookingIsCompleted(b: Booking) {
+  const s = (b.status || "").toLowerCase();
+  return b.workflowCompleted === true || ["completed","closed","billed","billed & closed"].includes(s);
+}
+
+/** Admin can always edit; others only if not completed/closed */
+export function canEditBooking(user: User | null | undefined, b: Booking) {
+  if (isAdmin(user)) return true;             // ← admin override
+  return !bookingIsCompleted(b);
+}
+
+Use it in the UI (everywhere)
+
+Action button / menu:
+
+const editable = canEditBooking(currentUser, booking);
+
+<Button
+  disabled={!editable}
+  onClick={() => setOpenEdit(true)}
+>
+  Edit
+</Button>
+
+
+Dialog readOnly flag + banner:
+
+const viewOnly = !canEditBooking(currentUser, booking);
+
+<Alert
+  variant={viewOnly ? "warning" : "default"}
+  className={viewOnly ? "mb-3" : "hidden"}
+>
+  <AlertTitle>View Only</AlertTitle>
+  <AlertDescription>
+    This booking is completed. Only administrators can make changes.
+  </AlertDescription>
+</Alert>
+
+<EditBookingForm booking={booking} readOnly={viewOnly} />
+
+
+In the form fields:
+
+<Input disabled={readOnly} ... />
+<Select disabled={readOnly} ... />
+
+Normalize inputs before checking
+const normalized = {
+  ...booking,
+  status: (booking.status ?? "").toLowerCase().trim()
+};
+
+Make sure isAdmin is boolean
+
+Where you set auth:
+
+// after /auth/me
+setUser({
+  ...me,
+  role: (me.role || "").toLowerCase(),          // "admin"
+  permissions: me.permissions || []
+});
+
+
+If you store "true"/"false" in localStorage, coerce it: const admin = localStorage.getItem('is_admin') === 'true'.
+
+Backend must allow admin override
+
+In the edit endpoint, mirror the same rule:
+
+// PATCH /bookings/:id
+if (!isAdmin(req.user)) {
+  if (bookingIsCompleted(booking)) {
+    return res.status(403).json({ error: "COMPLETED_LOCKED" });
+  }
+}
+// proceed with update
+
+
+If you implement soft locks (e.g., after billing) but still want admins to edit, do not block admins here.
+
+Add guardrail UX (optional, nice)
+
+If Admin is editing a completed booking, show a thin yellow banner: “You are editing a completed booking. Changes will be audited.”
+
+Write to an audit log when admin edits a completed/closed record.
+
+await audit.log({
+  userId: req.user.id,
+  action: "booking.admin_edit_completed",
+  entityId: booking.id,
+  before: booking,
+  after: updated
+});
+
+Quick checklist to fix today
+
+Implement canEditBooking() + replace all scattered checks.
+
+Normalize status case and ensure isAdmin is boolean.
+
+Pass readOnly from the same predicate to all inputs.
+
+Update backend route to allow admin override.
+
+(Optional) Show banner + write audit log for admin edits.
+
+Apply those and the Admin Edit will work even when status=closed / workflowCompleted=true, while non-admins remain locked to view-only.

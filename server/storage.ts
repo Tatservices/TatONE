@@ -427,6 +427,22 @@ export class DatabaseStorage implements IStorage {
   }
 
   async startTrip(id: string): Promise<CarRental> {
+    // Get current booking to validate
+    const booking = await this.getCarRental(id);
+    if (!booking) {
+      throw new Error("Booking not found");
+    }
+    
+    // Validate status
+    if (booking.status !== "driver_assigned") {
+      throw new Error(`Cannot start trip. Current status: ${booking.status}`);
+    }
+    
+    // Additional validation: check if driver info exists
+    if (!booking.driverName || !booking.driverPhone) {
+      throw new Error("Cannot start trip without driver assignment");
+    }
+    
     const [updated] = await db
       .update(carRentals)
       .set({
@@ -440,6 +456,34 @@ export class DatabaseStorage implements IStorage {
   }
 
   async completeTrip(id: string, tripData: any): Promise<CarRental> {
+    // Get current booking to validate
+    const booking = await this.getCarRental(id);
+    if (!booking) {
+      throw new Error("Booking not found");
+    }
+    
+    // Validate status
+    if (booking.status !== "in_progress") {
+      throw new Error(`Cannot complete trip. Current status: ${booking.status}`);
+    }
+    
+    // Validate trip was actually started
+    if (!booking.tripStartTime) {
+      throw new Error("Cannot complete trip that was never started");
+    }
+    
+    // Validate required data
+    if (!tripData.odometerStart || !tripData.odometerEnd || !tripData.actualAmount) {
+      throw new Error("Missing required trip completion data: odometer readings and actual amount");
+    }
+    
+    // Validate odometer readings
+    const odometerStart = parseInt(tripData.odometerStart);
+    const odometerEnd = parseInt(tripData.odometerEnd);
+    if (odometerEnd <= odometerStart) {
+      throw new Error("End odometer reading must be greater than start reading");
+    }
+    
     const [updated] = await db
       .update(carRentals)
       .set({

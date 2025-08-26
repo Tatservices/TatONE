@@ -974,6 +974,39 @@ export function registerRoutes(app: express.Application) {
   app.post("/api/car-rentals/:id/start-trip", async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
+      
+      // Get booking details first to validate timing
+      const booking = await storage.getCarRental(id);
+      if (!booking) {
+        return res.status(404).json({ message: "Booking not found" });
+      }
+      
+      // Validate booking date/time before allowing trip start
+      const scheduledDateTime = new Date(booking.dateTime);
+      const currentTime = new Date();
+      
+      // Check if current time is within reasonable range of booking time
+      const timeDifference = currentTime.getTime() - scheduledDateTime.getTime();
+      const hoursDifference = timeDifference / (1000 * 60 * 60);
+      
+      // Allow starting trip up to 2 hours before or after scheduled time
+      if (Math.abs(hoursDifference) > 2) {
+        return res.status(400).json({ 
+          message: "Trip cannot be started. Current time is too far from scheduled booking time.",
+          scheduledTime: scheduledDateTime.toISOString(),
+          currentTime: currentTime.toISOString(),
+          hoursDifference: hoursDifference.toFixed(1)
+        });
+      }
+      
+      // Validate booking status
+      if (booking.status !== "driver_assigned") {
+        return res.status(400).json({ 
+          message: "Trip can only be started when driver is assigned.",
+          currentStatus: booking.status
+        });
+      }
+      
       const updated = await storage.startTrip(id);
       res.json(updated);
     } catch (error) {
@@ -985,13 +1018,62 @@ export function registerRoutes(app: express.Application) {
   app.post("/api/car-rentals/:id/complete-trip", async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
+      
+      // Get booking details first to validate
+      const booking = await storage.getCarRental(id);
+      if (!booking) {
+        return res.status(404).json({ message: "Booking not found" });
+      }
+      
+      // Validate booking status
+      if (booking.status !== "in_progress") {
+        return res.status(400).json({ 
+          message: "Trip can only be completed when it's in progress.",
+          currentStatus: booking.status
+        });
+      }
+      
+      // Validate required trip completion data
+      const requiredFields = ['odometerStart', 'odometerEnd', 'actualPickupLocation', 'actualDropLocation', 'actualAmount'];
+      const missingFields = requiredFields.filter(field => !req.body[field] || req.body[field] === '');
+      
+      if (missingFields.length > 0) {
+        return res.status(400).json({ 
+          message: "Missing required trip completion data",
+          missingFields: missingFields
+        });
+      }
+      
+      // Validate odometer readings
+      const odometerStart = parseInt(req.body.odometerStart);
+      const odometerEnd = parseInt(req.body.odometerEnd);
+      
+      if (odometerEnd <= odometerStart) {
+        return res.status(400).json({ 
+          message: "End odometer reading must be greater than start reading",
+          odometerStart,
+          odometerEnd
+        });
+      }
+      
+      // Validate trip duration (must have started trip)
+      if (!booking.tripStartTime) {
+        return res.status(400).json({ 
+          message: "Trip start time not found. Cannot complete trip."
+        });
+      }
+      
       const { tripCompletionSchema } = await import("../shared/schema");
       const validatedData = tripCompletionSchema.parse(req.body);
       const updated = await storage.completeTrip(id, validatedData);
       res.json(updated);
     } catch (error) {
       console.error("Complete trip error:", error);
-      res.status(500).json({ message: "Internal server error" });
+      if (error instanceof Error && error.name === 'ZodError') {
+        res.status(400).json({ message: "Validation error", details: error.message });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
     }
   });
 
@@ -1038,6 +1120,35 @@ export function registerRoutes(app: express.Application) {
       res.json(updated);
     } catch (error) {
       console.error("Close booking error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Delete car rental
+  app.delete("/api/car-rentals/:id", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      
+      // Check if booking exists first
+      const booking = await storage.getCarRental(id);
+      if (!booking) {
+        return res.status(404).json({ message: "Booking not found" });
+      }
+      
+      // Only allow deletion of certain statuses (prevent deleting active trips)
+      const deletableStatuses = ["pending", "vendor_assigned", "driver_assigned", "closed", "billing_pending"];
+      if (!deletableStatuses.includes(booking.status)) {
+        return res.status(400).json({ 
+          message: "Cannot delete booking in current status",
+          currentStatus: booking.status,
+          deletableStatuses
+        });
+      }
+      
+      await storage.deleteCarRental(id);
+      res.json({ success: true, message: "Booking deleted successfully" });
+    } catch (error) {
+      console.error("Delete car rental error:", error);
       res.status(500).json({ message: "Internal server error" });
     }
   });
