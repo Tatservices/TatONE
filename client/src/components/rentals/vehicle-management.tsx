@@ -17,10 +17,12 @@ import { VEHICLE_TYPES } from "@/types";
 const vehicleSchema = z.object({
   registrationNumber: z.string().min(1, "Registration number is required"),
   ownerName: z.string().min(1, "Owner name is required"),
+  ownerContactNumber: z.string().min(1, "Owner contact number is required"),
   vehicleClass: z.string().min(1, "Select vehicle class"),
   fuelType: z.string().min(1, "Select fuel type"),
   make: z.string().min(1, "Make is required"),
   model: z.string().min(1, "Model is required"),
+  dateOfInduction: z.string().min(1, "Date of induction is required"),
   rcExpiryDate: z.string().min(1, "RC expiry date is required"),
   fitnessExpiryDate: z.string().min(1, "Fitness expiry date is required"),
   permitExpiryDate: z.string().min(1, "Permit expiry date is required"),
@@ -36,8 +38,6 @@ type VehicleFormData = z.infer<typeof vehicleSchema>;
 interface Vehicle extends VehicleFormData {
   id: string;
   totalKms: number;
-  monthlyRevenue: number;
-  addedDate: string;
 }
 
 // Helper function to check if date is expired
@@ -67,10 +67,12 @@ export default function VehicleManagement() {
     defaultValues: {
       registrationNumber: "",
       ownerName: "",
+      ownerContactNumber: "",
       vehicleClass: "",
       fuelType: "",
       make: "",
       model: "",
+      dateOfInduction: "",
       rcExpiryDate: "",
       fitnessExpiryDate: "",
       permitExpiryDate: "",
@@ -88,10 +90,12 @@ export default function VehicleManagement() {
       id: "1",
       registrationNumber: "KA-01-AB-1234",
       ownerName: "Ramesh Transport Services",
+      ownerContactNumber: "9876543210",
       vehicleClass: "Sedan",
       fuelType: "Diesel",
       make: "Maruti",
       model: "Swift",
+      dateOfInduction: "2023-03-15",
       rcExpiryDate: "2025-06-15",
       fitnessExpiryDate: "2024-12-20", // Expired
       permitExpiryDate: "2025-08-10",
@@ -100,18 +104,18 @@ export default function VehicleManagement() {
       roadTaxExpiryDate: "2025-01-15",
       vendorId: "1",
       status: "available",
-      totalKms: 45000,
-      monthlyRevenue: 25000,
-      addedDate: "2023-03-15"
+      totalKms: 45000
     },
     {
       id: "2",
       registrationNumber: "KA-02-CD-5678",
       ownerName: "Suresh Cab Services",
+      ownerContactNumber: "9123456780",
       vehicleClass: "SUV",
       fuelType: "Diesel",
       make: "Toyota",
       model: "Innova",
+      dateOfInduction: "2023-01-10",
       rcExpiryDate: "2026-12-20",
       fitnessExpiryDate: "2025-11-15",
       permitExpiryDate: "2025-09-20",
@@ -120,9 +124,7 @@ export default function VehicleManagement() {
       roadTaxExpiryDate: "2025-02-28",
       vendorId: "2",
       status: "in_use",
-      totalKms: 32000,
-      monthlyRevenue: 35000,
-      addedDate: "2023-01-10"
+      totalKms: 32000
     },
   ]);
 
@@ -158,10 +160,12 @@ export default function VehicleManagement() {
     form.reset({
       registrationNumber: vehicle.registrationNumber,
       ownerName: vehicle.ownerName,
+      ownerContactNumber: vehicle.ownerContactNumber,
       vehicleClass: vehicle.vehicleClass,
       fuelType: vehicle.fuelType,
       make: vehicle.make,
       model: vehicle.model,
+      dateOfInduction: vehicle.dateOfInduction,
       rcExpiryDate: vehicle.rcExpiryDate,
       fitnessExpiryDate: vehicle.fitnessExpiryDate,
       permitExpiryDate: vehicle.permitExpiryDate,
@@ -197,9 +201,7 @@ export default function VehicleManagement() {
       const newVehicle: Vehicle = {
         ...data,
         id: Date.now().toString(),
-        totalKms: 0,
-        monthlyRevenue: 0,
-        addedDate: new Date().toISOString().split('T')[0]
+        totalKms: 0
       };
       setVehicles([...vehicles, newVehicle]);
       toast({
@@ -265,10 +267,12 @@ export default function VehicleManagement() {
     const csvData = vehicles.map(vehicle => ({
       'Registration Number': vehicle.registrationNumber,
       'Owner Name': vehicle.ownerName,
+      'Owner Contact Number': vehicle.ownerContactNumber,
       'Vehicle Class': vehicle.vehicleClass,
       'Fuel Type': vehicle.fuelType,
       'Make': vehicle.make,
       'Model': vehicle.model,
+      'Date of Induction (DOI)': vehicle.dateOfInduction,
       'RC Expiry': vehicle.rcExpiryDate,
       'Fitness Expiry': vehicle.fitnessExpiryDate,
       'Permit Expiry': vehicle.permitExpiryDate,
@@ -276,8 +280,7 @@ export default function VehicleManagement() {
       'PUC Expiry': vehicle.pucExpiryDate,
       'Road Tax Expiry': vehicle.roadTaxExpiryDate,
       'Status': vehicle.status,
-      'Total KMs': vehicle.totalKms,
-      'Monthly Revenue': vehicle.monthlyRevenue
+      'Total KMs': vehicle.totalKms
     }));
     
     toast({
@@ -341,6 +344,35 @@ export default function VehicleManagement() {
                           <FormLabel>Owner Name *</FormLabel>
                           <FormControl>
                             <Input placeholder="Enter owner name" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="ownerContactNumber"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Owner Contact Number *</FormLabel>
+                          <FormControl>
+                            <Input placeholder="e.g., 9876543210" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="dateOfInduction"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Date of Induction (DOI) *</FormLabel>
+                          <FormControl>
+                            <Input type="date" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -614,10 +646,10 @@ export default function VehicleManagement() {
               <TableRow>
                 <TableHead>Registration</TableHead>
                 <TableHead>Make & Model</TableHead>
-                <TableHead>Owner</TableHead>
+                <TableHead>Owner & Contact</TableHead>
+                <TableHead>DOI</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Document Status</TableHead>
-                <TableHead>Monthly Revenue</TableHead>
                 <TableHead>Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -640,7 +672,17 @@ export default function VehicleManagement() {
                         <p className="text-sm text-gray-500">{vehicle.fuelType} • {vehicle.vehicleClass}</p>
                       </div>
                     </TableCell>
-                    <TableCell>{vehicle.ownerName}</TableCell>
+                    <TableCell>
+                      <div>
+                        <p className="font-medium">{vehicle.ownerName}</p>
+                        <p className="text-sm text-gray-500">{vehicle.ownerContactNumber}</p>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="text-sm">
+                        {new Date(vehicle.dateOfInduction).toLocaleDateString()}
+                      </div>
+                    </TableCell>
                     <TableCell>
                       <Badge className={`${getStatusBadgeColor(vehicle.status)} border`}>
                         {vehicle.status.charAt(0).toUpperCase() + vehicle.status.slice(1)}
@@ -673,12 +715,6 @@ export default function VehicleManagement() {
                             All Valid
                           </Badge>
                         )}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div>
-                        <p className="font-medium">₹{vehicle.monthlyRevenue.toLocaleString()}</p>
-                        <p className="text-sm text-gray-500">{vehicle.totalKms.toLocaleString()} km</p>
                       </div>
                     </TableCell>
                     <TableCell>

@@ -1,0 +1,247 @@
+here’s a clean, production-ready way to upgrade Driver & Vehicle Management and wire it into TatGO.
+
+1) Data model (add/adjust columns)
+
+vehicles
+
+id, vendorId (nullable), regNo (unique),
+
+make, model, variant (optional), year (int, optional)
+
+roadTaxExpiry (DATE) ✅
+
+insuranceExpiry (DATE), fitnessExpiry (DATE), permitExpiry (DATE)
+
+status (active|blocked|retired)
+
+computed (server side): expiredFlags (array of strings), nextExpiry (date), daysToExpiry (int)
+
+drivers
+
+id, vendorId (nullable), name, phone,
+
+licenseNo, licenseExpiry (DATE)
+
+aadharNo (optional), badgeNo (optional)
+
+status (active|blocked|retired)
+
+computed: expiredFlags, nextExpiry, daysToExpiry
+
+Why: gives you robust expiry logic + easy filtering.
+
+2) UI – Vehicle Add/Edit (Road Tax date, Make/Model split, inline validation)
+// features/driver-mgmt/VehicleForm.tsx
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Calendar } from "lucide-react";
+
+export type VehicleFormValues = {
+  vendorId?: string | null;
+  regNo: string;
+  make: string;
+  model: string;
+  variant?: string;
+  year?: string;
+  roadTaxExpiry: string;       // yyyy-mm-dd
+  insuranceExpiry?: string;
+  fitnessExpiry?: string;
+  permitExpiry?: string;
+  notes?: string;
+};
+
+export default function VehicleForm({
+  initial,
+  onSubmit,
+  onCancel
+}: {
+  initial?: Partial<VehicleFormValues>;
+  onSubmit: (v: VehicleFormValues) => void;
+  onCancel: () => void;
+}) {
+  const [form, setForm] = useState<VehicleFormValues>({
+    regNo: "",
+    make: "",
+    model: "",
+    roadTaxExpiry: "",
+    ...initial,
+  } as VehicleFormValues);
+
+  const set = (k: keyof VehicleFormValues, v: string) =>
+    setForm(prev => ({ ...prev, [k]: v }));
+
+  const invalid =
+    !form.regNo ||
+    !form.make ||
+    !form.model ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(form.roadTaxExpiry);
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <Label>Registration No.</Label>
+          <Input value={form.regNo} onChange={e => set("regNo", e.target.value.toUpperCase())}
+                 placeholder="KA01AB1234" />
+        </div>
+        <div>
+          <Label>Vendor (optional)</Label>
+          <Input value={form.vendorId || ""} onChange={e => set("vendorId", e.target.value)} placeholder="Vendor ID / Name" />
+        </div>
+
+        <div>
+          <Label>Make</Label>
+          <Input value={form.make} onChange={e => set("make", e.target.value)} placeholder="Toyota" />
+        </div>
+        <div>
+          <Label>Model</Label>
+          <Input value={form.model} onChange={e => set("model", e.target.value)} placeholder="Crysta" />
+        </div>
+
+        <div>
+          <Label>Variant (optional)</Label>
+          <Input value={form.variant || ""} onChange={e => set("variant", e.target.value)} placeholder="ZX AT 2.4" />
+        </div>
+        <div>
+          <Label>Year (optional)</Label>
+          <Input value={form.year || ""} onChange={e => set("year", e.target.value)} placeholder="2021" />
+        </div>
+
+        <div>
+          <Label className="flex items-center gap-2">Road Tax Expiry <Calendar className="w-4 h-4"/></Label>
+          <Input type="date" value={form.roadTaxExpiry} onChange={e => set("roadTaxExpiry", e.target.value)} />
+        </div>
+        <div>
+          <Label>Insurance Expiry</Label>
+          <Input type="date" value={form.insuranceExpiry || ""} onChange={e => set("insuranceExpiry", e.target.value)} />
+        </div>
+
+        <div>
+          <Label>Fitness Expiry</Label>
+          <Input type="date" value={form.fitnessExpiry || ""} onChange={e => set("fitnessExpiry", e.target.value)} />
+        </div>
+        <div>
+          <Label>Permit Expiry</Label>
+          <Input type="date" value={form.permitExpiry || ""} onChange={e => set("permitExpiry", e.target.value)} />
+        </div>
+      </div>
+
+      <div className="flex gap-2 justify-end pt-2">
+        <Button variant="outline" onClick={onCancel}>Cancel</Button>
+        <Button disabled={invalid} onClick={() => onSubmit(form)}>Save Vehicle</Button>
+      </div>
+    </div>
+  );
+}
+
+Expiry badge (list & detail)
+// features/driver-mgmt/ExpiryBadge.tsx
+export function ExpiryBadge({ date }: { date?: string }) {
+  if (!date) return <span className="text-xs px-2 py-0.5 rounded bg-gray-100">—</span>;
+  const today = new Date().toISOString().slice(0,10);
+  const days = Math.floor((+new Date(date) - +new Date(today)) / 86400000);
+  const color = days < 0 ? "bg-red-100 text-red-700"
+              : days <= 30 ? "bg-amber-100 text-amber-700"
+              : "bg-emerald-100 text-emerald-700";
+  const label = days < 0 ? `Expired ${-days}d` : `${days}d left`;
+  return <span className={`text-xs px-2 py-0.5 rounded ${color}`}>{label}</span>;
+}
+
+
+Use it in vehicle/driver tables for road tax, insurance, license etc, and add a top filter “Expired Documents”.
+
+3) Import / Export (CSV)
+Frontend toolbar
+// features/driver-mgmt/VehicleToolbar.tsx
+import Papa from "papaparse";
+import { Button } from "@/components/ui/button";
+
+export function VehicleToolbar() {
+  const onExport = async () => {
+    const res = await fetch("/api/vehicles/export");
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "vehicles.csv"; a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const onImport = (file: File) => {
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: true,
+      complete: async ({ data }) => {
+        await fetch("/api/vehicles/import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ rows: data })
+        });
+        // refresh list…
+      }
+    });
+  };
+
+  return (
+    <div className="flex items-center gap-2">
+      <Button variant="outline" onClick={onExport}>Export CSV</Button>
+      <label className="inline-flex items-center gap-2">
+        <span className="px-3 py-2 border rounded cursor-pointer">Import CSV</span>
+        <input type="file" accept=".csv" className="hidden"
+               onChange={e => e.target.files?.[0] && onImport(e.target.files[0])}/>
+      </label>
+      <a href="/templates/vehicles-template.csv" className="text-xs underline">Download template</a>
+    </div>
+  );
+}
+
+Backend endpoints (Express)
+// routes/vehicles.ts
+import express from "express";
+import { Parser } from "@json2csv/plainjs";
+const router = express.Router();
+
+router.get("/export", async (req, res) => {
+  const rows = await db.vehicles.findMany(); // map as plain
+  const parser = new Parser();
+  const csv = parser.parse(rows);
+  res.setHeader("Content-Type", "text/csv");
+  res.setHeader("Content-Disposition", "attachment; filename=vehicles.csv");
+  res.send(csv);
+});
+
+router.post("/import", async (req, res) => {
+  const { rows } = req.body;
+  // validate each; upsert by regNo
+  for (const r of rows) {
+    // normalize YYYY-MM-DD for date fields
+    await db.vehicles.upsert({
+      where: { regNo: r.regNo },
+      update: { ...mapVehicle(r) },
+      create: { ...mapVehicle(r) }
+    });
+  }
+  res.json({ ok: true });
+});
+
+function mapVehicle(r: any) {
+  return {
+    vendorId: r.vendorId || null,
+    regNo: (r.regNo || "").toUpperCase(),
+    make: r.make || "",
+    model: r.model || "",
+    variant: r.variant || null,
+    year: r.year ? Number(r.year) : null,
+    roadTaxExpiry: safeDate(r.roadTaxExpiry),
+    insuranceExpiry: safeDate(r.insuranceExpiry),
+    fitnessExpiry: safeDate(r.fitnessExpiry),
+    permitExpiry: safeDate(r.permitExpiry),
+  };
+}
+function safeDate(s?: string){ return s ? new Date(s).toISOString().slice(0,10) : null; }
+
+export default router;
+
+
+Add a similar pair for drivers with license expiry.

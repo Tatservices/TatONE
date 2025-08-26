@@ -1,0 +1,172 @@
+4) Flagging & filters
+
+In list pages, compute a expiredFlags array on the server:
+
+vehicle: ["roadTax","insurance","fitness","permit"] for those past due
+
+driver: ["license"]
+
+Show a red dot in the row if any flag exists and a column “Compliance” with chips:
+
+RoadTax, Insurance, License, etc. (red/amber/green via ExpiryBadge).
+
+Add a quick filter:
+All | Expiring <30d | Expired | Compliant
+
+5) Assignment flow (three ways)
+
+Use a single Assign Modal with tabs:
+
+Vendor (pick vendor → choose driver/vehicle from vendor assets)
+
+Roster (choose existing driver/vehicle directly from master)
+
+Manual (enter one-off name/phone/vehicle for ad-hoc jobs)
+
+And enforce document compliance checks:
+
+// features/bookings/AssignBookingModal.tsx
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
+import { ExpiryBadge } from "@/features/driver-mgmt/ExpiryBadge";
+
+export function AssignBookingModal({ booking, onClose }: any) {
+  const [selection, setSelection] = useState<{driverId?: string, vehicleId?: string, manual?: any}>({});
+
+  const compliance = (entity: any) => {
+    const bad = (entity?.expiredFlags || []).length > 0;
+    return { ok: !bad, flags: entity?.expiredFlags || [] };
+  };
+
+  const assign = async () => {
+    // BLOCK if expired unless admin override
+    if (selection.driver && !compliance(selection.driver).ok) {
+      return toast.error(`Driver has expired: ${compliance(selection.driver).flags.join(", ")}`);
+    }
+    if (selection.vehicle && !compliance(selection.vehicle).ok) {
+      return toast.error(`Vehicle has expired: ${compliance(selection.vehicle).flags.join(", ")}`);
+    }
+    await fetch(`/api/bookings/${booking.id}/assign`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(selection)
+    });
+    onClose(true);
+  };
+
+  return (
+    <div className="p-4">
+      <Tabs defaultValue="vendor">
+        <TabsList>
+          <TabsTrigger value="vendor">By Vendor</TabsTrigger>
+          <TabsTrigger value="roster">By Roster</TabsTrigger>
+          <TabsTrigger value="manual">Manual</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="vendor">
+          {/* Vendor picker → list driver/vehicles with badges */}
+        </TabsContent>
+
+        <TabsContent value="roster">
+          {/* Master list with search; each row shows ExpiryBadge for driver license & vehicle road tax/insurance */}
+        </TabsContent>
+
+        <TabsContent value="manual">
+          {/* Inputs: driverName, phone, vehicleReg, make, model (no master link) */}
+        </TabsContent>
+      </Tabs>
+
+      <div className="flex justify-end gap-2 mt-4">
+        <Button variant="outline" onClick={() => onClose(false)}>Cancel</Button>
+        <Button onClick={assign}>Assign</Button>
+      </div>
+    </div>
+  );
+}
+
+
+Override rule: allow admins to force-assign an expired entity if they enter an “override reason”; log it to booking_audit.
+
+6) “Expired Documents” quick view
+
+Add a small Compliance center to the Driver & Vehicle pages:
+
+Counters: Expired, Expiring <30d, Compliant
+
+Click to auto-apply filter
+
+Bulk actions: Export expired, Notify vendor/driver (send SMS/WhatsApp templated reminders)
+
+7) Integration points with TatGO
+
+Routes & pages
+
+/tatgo-services/driver-management → Drivers tab + Vehicles tab
+
+Add Import / Export buttons in both.
+
+Add New Vehicle → open VehicleForm.
+
+Bookings
+
+In Pending Action rows, “Assign” opens AssignBookingModal above with the 3 tabs.
+
+After successful assignment, refresh row + emit toast.
+
+Six Sigma/SLA
+
+Create KPI “Document Compliance” (% of assets with no expired flags).
+
+Alert card: “7 assets expiring in 30 days” → click to filtered list.
+
+AI Copilot
+
+Understand commands like:
+
+“add vehicle KA01AB1234 toyota crysta road tax exp 2026-03-31 for vendor PeopleMover”
+
+“show vehicles with road tax expired this month”
+
+Implement in /api/ai/interpret with intents:
+
+create_vehicle, list_expiring_assets, navigate_driver_mgmt
+
+8) CSV template (vehicles)
+vendorId,regNo,make,model,variant,year,roadTaxExpiry,insuranceExpiry,fitnessExpiry,permitExpiry,notes
+VEN-001,KA01AB1234,Toyota,Crysta,ZX AT,2021,2026-03-31,2025-11-20,2027-02-15,2026-06-30,Airport fleet
+
+
+Drivers template mirrors this (include licenseNo,licenseExpiry).
+
+9) Server guard (block assignment for expired)
+// routes/bookings.ts
+router.post("/:id/assign", async (req, res) => {
+  const { driverId, vehicleId, manual, overrideReason } = req.body;
+
+  const driver = driverId ? await db.driver.findUnique({ where: { id: driverId }}) : null;
+  const vehicle = vehicleId ? await db.vehicle.findUnique({ where: { id: vehicleId }}) : null;
+
+  const bad = [];
+  if (driver?.expiredFlags?.length) bad.push(`Driver: ${driver.expiredFlags.join(", ")}`);
+  if (vehicle?.expiredFlags?.length) bad.push(`Vehicle: ${vehicle.expiredFlags.join(", ")}`);
+
+  if (bad.length && !overrideReason) {
+    return res.status(409).json({ error: "expired_documents", details: bad });
+  }
+
+  // proceed, also write audit if overrideReason present
+  // await db.booking.update({...})
+  res.json({ ok: true });
+});
+
+TL;DR
+
+Vehicle form: Road Tax is a date, make and model are separate fields.
+
+Import/Export CSV for Drivers & Vehicles with templates.
+
+Expiry flagging: clear badges in lists; filters for “Expired” & “Expiring soon”.
+
+Assignment: one modal with three modes (Vendor, Roster, Manual), blocks expired assets unless admin override with reason.
+
+TatGO integration: hook into Driver Management routes, Pending-action assignment, SLA/AI.
