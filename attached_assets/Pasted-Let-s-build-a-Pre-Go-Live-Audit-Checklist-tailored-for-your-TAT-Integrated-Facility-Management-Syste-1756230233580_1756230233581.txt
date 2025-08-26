@@ -1,0 +1,158 @@
+Let’s build a Pre-Go-Live Audit Checklist tailored for your TAT Integrated Facility Management System. You can use this as an Excel/Notion template where your team ticks off each item before final deployment.
+
+📋 TAT IFM Pre-Go-Live Audit Checklist
+1. 🔧 Code & Build
+
+ All dependencies updated (no deprecated packages, npm audit clean).
+
+ TypeScript strict mode passes with zero type errors.
+
+ ESLint + Prettier formatting applied (no lint errors).
+
+ Build pipeline (vite build + tsc --noEmit) runs without warnings.
+
+ Dead code & unused imports removed.
+
+2. 🛠 API & Backend
+
+ All REST endpoints tested in Postman/Insomnia.
+
+ Unified apiFetch working with token refresh & error handling.
+
+ /health and /ready endpoints return 200 OK with full diagnostics.
+
+ Role-based access control verified (Admin, Manager, User).
+
+ Database migrations applied (drizzle-kit migrate).
+
+ Edge cases tested:
+
+Invalid JWT → 401
+
+Expired session → refresh
+
+Unauthorized role → 403
+
+3. 📂 Database
+
+ PostgreSQL schema validated against Drizzle schema.
+
+ Indexes tested (search, filters < 200ms).
+
+ Seed data removed (only production data allowed).
+
+ Backup strategy tested (dump + restore).
+
+ Expiry date logic for drivers/vehicles → flags properly.
+
+4. 🎨 Frontend UI/UX
+
+ All pages mobile + tablet responsive.
+
+ Global dark/light mode toggle works.
+
+ Form validations (client enquiry wizard, booking, billing) show inline errors.
+
+ Search bars filter results correctly.
+
+ Dialog modals accessible (aria-* labels, Escape close).
+
+ Loading states and skeletons visible for all async pages.
+
+ No dead buttons (every action button triggers API call or UI response).
+
+5. 📦 Core Workflows
+
+ Client Enquiry → Created → Converted → Follow-up works.
+
+ Booking Management → Vendor assignment → Driver assignment → Trip start → Trip complete → Billing works.
+
+ Import CSV → Data validation prompt → Rejects errors (alphabets in phone, invalid GST).
+
+ Export CSV/PDF → All modules tested (enquiries, billing, vendors, tickets).
+
+ Tickets & SLA → SLA timers, escalations, breach alerts.
+
+ Billing → Client invoice (PDF) + Vendor invoice generated correctly.
+
+ Rate Management → New rates versioned with “effective from”.
+
+6. 📊 Analytics & Reporting
+
+ KPI dashboards load with real data (conversion %, revenue).
+
+ Six Sigma dashboards simplified + drill-down working.
+
+ AI Copilot:
+
+Navigation → works
+
+Action suggestions → logs feedback
+
+ Reports exportable (PDF/Excel).
+
+7. 🔐 Security
+
+ JWT tokens expire & refresh correctly.
+
+ Role escalation attempts blocked.
+
+ Password reset flow secure (bcrypt + token).
+
+ SQL injection, XSS, CSRF tested.
+
+ Environment variables secured (no secrets in repo).
+
+ CORS configured correctly for production domain.
+
+8. 🚀 Performance
+
+ Load test (k6/Locust) with 500 concurrent users → < 2s response time.
+
+ Booking workflow stress-tested with 1000 records import.
+
+ Memory usage stable during high load.
+
+ DB connection pool tuned (pg max connections).
+
+9. 📲 Notifications
+
+ SMS/WhatsApp/email templates reviewed (customer + driver).
+
+ Failed delivery logged in system.
+
+ Notification retry mechanism in place.
+
+ Admins can view notification logs.
+
+10. 🛡 Monitoring & Recovery
+
+ Centralized logging enabled (Winston/Elastic).
+
+ Error boundary tested (no blank screens).
+
+ Alerts configured (API 500, DB down, SLA breaches).
+
+ Backups tested (restore from dump works).
+
+ Rollback plan prepared for failed deployment.
+
+✅ Final Go/No-Go Checklist
+
+ All major workflows tested by QA.
+
+ Business UAT (User Acceptance Testing) sign-off received.
+
+ Deployment scripts validated in staging.
+
+ Documentation updated (README, API docs, admin manual).
+
+ Emergency rollback documented.
+
+⚡ Recommendation: Put this in Notion or Excel with a traffic-light status:
+
+🟢 Passed
+
+🟡 Needs Fix
+
+🔴 Blocker
