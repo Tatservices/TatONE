@@ -150,7 +150,9 @@ function Router() {
           <PlaceholderPage title="TatGo Services" />
         </Route>
         <Route path="/analytics">
-          <PlaceholderPage title="Analytics" />
+          <ProtectedRoute>
+            <SixSigmaFlow />
+          </ProtectedRoute>
         </Route>
         <Route path="/profile">
           <PlaceholderPage title="Profile" />
