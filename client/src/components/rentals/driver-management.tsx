@@ -138,11 +138,6 @@ export default function DriverManagement() {
   ];
 
   // Filter drivers based on search and compliance
-  console.log("=== RENDERING COMPONENT ===");
-  console.log("Total drivers in state:", drivers.length);
-  console.log("All drivers:", drivers);
-  console.log("Current compliance filter:", complianceFilter);
-  console.log("Current search query:", searchQuery);
   
   const filteredDrivers = drivers.filter(driver => {
     const matchesSearch = driver.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -169,8 +164,6 @@ export default function DriverManagement() {
     }
   });
 
-  console.log("Filtered drivers:", filteredDrivers.length);
-  console.log("Filtered drivers list:", filteredDrivers);
 
   // Get compliance statistics
   const getComplianceStats = () => {
@@ -245,6 +238,11 @@ export default function DriverManagement() {
   };
 
   const onSubmit = (data: DriverFormData) => {
+    // Ensure joinDate is set if not provided
+    if (!data.joinDate) {
+      data.joinDate = new Date().toISOString().split('T')[0];
+    }
+    
     if (editingDriver) {
       updateDriverMutation.mutate({ id: editingDriver.id, driver: data });
     } else {
@@ -332,7 +330,7 @@ export default function DriverManagement() {
         const lines = csv.split("\n");
         const headers = lines[0].split(",").map(h => h.replace(/"/g, "").trim());
         
-        const importedData: Driver[] = [];
+        const importedData: any[] = [];
         
         for (let i = 1; i < lines.length; i++) {
           const line = lines[i].trim();
@@ -341,15 +339,14 @@ export default function DriverManagement() {
           const values = line.split(",").map(v => v.replace(/"/g, "").trim());
           
           if (values.length >= headers.length) {
-            const driver: Driver = {
-              id: Date.now().toString() + Math.random().toString(36),
+            const driverData = {
               name: values[0] || "",
               phone: values[1] || "",
               licenseNumber: values[2] || "",
               licenseExpiry: values[3] || "",
               experience: parseInt(values[4]) || 0,
               vehicleAssigned: values[5] || "",
-              vendorId: values[6] || "1",
+              vendorId: values[6] || "",
               status: (values[7] as any) || "available",
               rating: parseFloat(values[8]) || 5,
               address: values[9] || "",
@@ -357,11 +354,14 @@ export default function DriverManagement() {
               monthlyEarnings: parseInt(values[11]) || 0,
               joinDate: values[12] || new Date().toISOString().split('T')[0]
             };
-            importedData.push(driver);
+            importedData.push(driverData);
           }
         }
 
-        setDrivers([...drivers, ...importedData]);
+        // Import via API calls instead of direct state manipulation
+        importedData.forEach(driver => {
+          createDriverMutation.mutate(driver);
+        });
         toast({
           title: "Import Successful",
           description: `Imported ${importedData.length} driver records`,
