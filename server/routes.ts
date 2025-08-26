@@ -8,6 +8,7 @@ import { ScreenshotGenerator, getUserManualScreenshots } from "./screenshot-gene
 import * as XLSX from "xlsx";
 import multer from "multer";
 import healthRoutes from "./routes/health";
+import analyticsRoutes from "./routes/analytics";
 
 export function registerRoutes(app: express.Application) {
   // Configure multer for file uploads
@@ -15,6 +16,9 @@ export function registerRoutes(app: express.Application) {
 
   // Register health monitoring routes
   app.use("/api/health", healthRoutes);
+
+  // Register analytics routes
+  app.use("/api/analytics", analyticsRoutes);
 
   // Register AI routes
   registerAIRoutes(app);

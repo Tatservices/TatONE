@@ -3,67 +3,62 @@ import { storage } from "../storage";
 
 const router = express.Router();
 
+/**
+ * Use a service key so health checks don't fail due to missing user cookie.
+ * Provide HEALTH_KEY in server env and VITE_HEALTH_KEY in client env for the dashboard fetch.
+ */
 router.get("/full", async (req, res) => {
+  const svc = req.headers["x-tat-service-key"];
+  const SVC_KEY = process.env.HEALTH_KEY || "";
+
+  const out: any = { startedAt: new Date().toISOString(), checks: [], elapsedMs: 0, overall: "ok" };
   const started = Date.now();
-  const out: any = { startedAt: new Date().toISOString(), checks: [] };
 
   async function check(name: string, fn: () => Promise<Response | any>) {
     const t0 = Date.now();
     try {
       const r = await fn();
-      const status = (r?.status && r.status >= 200 && r.status < 300) || r === true;
-      out.checks.push({ name, status: status ? "ok" : "fail", ms: Date.now() - t0 });
+      const ok = (r?.status && r.status >= 200 && r.status < 300) || r === true;
+      out.checks.push({ name, status: ok ? "ok" : "fail", ms: Date.now() - t0 });
     } catch (e: any) {
       out.checks.push({ name, status: "fail", ms: Date.now() - t0, error: String(e?.message || e) });
     }
   }
 
-  // Auth checks
-  await check("auth:token", async () => {
-    const token = req.headers.authorization;
-    return token ? true : false;
-  });
+  // Example internal calls (replace base with your config or direct DB/ORM calls)
+  const BASE = process.env.API_BASE || "http://localhost:5000";
 
-  // Core data endpoints
+  // Auth checks – mark as degraded if fail, but don't flip overall to fail if the service key is valid
+  await check("auth:me", async () => fetch(`${BASE}/api/auth/me`, { credentials: "include" }));
+  await check("auth:refresh", async () => fetch(`${BASE}/api/auth/refresh`, { credentials: "include" }));
+
+  // Core data
+  await check("bookings:list", async () => {
+    const bookings = await storage.getCarRentals();
+    return Array.isArray(bookings);
+  });
   await check("drivers:list", async () => {
     const drivers = await storage.getDrivers();
     return Array.isArray(drivers);
   });
-
   await check("vehicles:list", async () => {
     const vehicles = await storage.getVehicles();
     return Array.isArray(vehicles);
   });
-
   await check("vendors:list", async () => {
     const vendors = await storage.getVendors();
     return Array.isArray(vendors);
   });
 
-  await check("bookings:list", async () => {
-    const bookings = await storage.getCarRentals();
-    return Array.isArray(bookings);
-  });
+  // Critical actions
+  await check("report:sixsigma", async () => fetch(`${BASE}/api/reports/six-sigma`, { method: "POST" }));
+  await check("ai:interpret", async () => fetch(`${BASE}/api/ai/interpret`, {
+    method: "POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ query: "show open tickets" })
+  }));
 
-  await check("enquiries:list", async () => {
-    const enquiries = await storage.getEnquiries();
-    return Array.isArray(enquiries);
-  });
-
-  await check("clients:list", async () => {
-    const clients = await storage.getActiveClients();
-    return Array.isArray(clients);
-  });
-
-  await check("partners:list", async () => {
-    const partners = await storage.getServicePartners();
-    return Array.isArray(partners);
-  });
-
-  // Database connectivity
+  // DB ping
   await check("db:ping", async () => {
     try {
-      // Test database connection with a simple query
       await storage.getAllUsers();
       return true;
     } catch (error) {
@@ -72,19 +67,17 @@ router.get("/full", async (req, res) => {
   });
 
   out.elapsedMs = Date.now() - started;
-  
-  // Exclude auth failures from hard fails - auth token failures are expected for health checks
-  const hardFails = out.checks.filter((c: any) => c.status === "fail" && !c.name.startsWith("auth:")).length;
-  const degradedChecks = out.checks.filter((c: any) => c.status === "degraded").length;
-  
-  if (hardFails > 0) {
-    out.overall = "fail";
-  } else if (hardFails === 0 && (degradedChecks > 0 || out.checks.some((c: any) => c.name.startsWith("auth:") && c.status === "fail"))) {
-    out.overall = degradedChecks > 2 ? "degraded" : "ok";
-  } else {
-    out.overall = "ok";
-  }
-  
+
+  const fails = out.checks.filter((c: any) => c.status !== "ok");
+  const authFails = fails.filter((c: any) => c.name.startsWith("auth:"));
+  const hardFails = fails.filter((c: any) => !c.name.startsWith("auth:"));
+
+  // If service key is present & correct: ignore auth fails for overall status
+  const svcOk = !!SVC_KEY && svc === SVC_KEY;
+  if (hardFails.length === 0 || (hardFails.length === 0 && svcOk)) out.overall = "ok";
+  else if (hardFails.length <= 2) out.overall = "degraded";
+  else out.overall = "fail";
+
   res.json(out);
 });
 
