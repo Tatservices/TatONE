@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -8,9 +9,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Car, Clock, CheckCircle, AlertCircle, User, MapPin, Phone, Star, Edit, Eye, RotateCcw, Receipt, Copy, MessageSquare, Trash2 } from "lucide-react";
+import { Car, Clock, CheckCircle, AlertCircle, User, MapPin, Phone, Star, Edit, Eye, RotateCcw, Receipt, Copy, MessageSquare, Trash2, Search, Upload, Download, FileSpreadsheet } from "lucide-react";
 import { CarRental } from "@shared/schema";
 import VendorAssignmentForm from "./vendor-assignment-form";
 import DriverAssignmentForm from "./driver-assignment-form";
@@ -81,7 +83,13 @@ const getPriorityBadge = (priority: string) => {
   return configs[priority as keyof typeof configs] || configs.medium;
 };
 
-function BookingTableRow({ booking, onUpdate, onDelete }: { booking: CarRental; onUpdate: () => void; onDelete: (id: string) => void }) {
+function BookingTableRow({ booking, onUpdate, onDelete, isSelected, onSelect }: { 
+  booking: CarRental; 
+  onUpdate: () => void; 
+  onDelete: (id: string) => void;
+  isSelected: boolean;
+  onSelect: (id: string, checked: boolean) => void;
+}) {
   const statusConfig = getStatusConfig(booking.status);
   const StatusIcon = statusConfig.icon;
   const { toast } = useToast();
@@ -503,7 +511,15 @@ function BookingTableRow({ booking, onUpdate, onDelete }: { booking: CarRental; 
   };
 
   return (
-    <TableRow>
+    <TableRow className={`border-b hover:bg-gray-50 dark:hover:bg-gray-800/50 ${
+      isSelected ? 'bg-blue-50 dark:bg-blue-900/20' : ''
+    }`}>
+      <TableCell className="w-12">
+        <Checkbox
+          checked={isSelected}
+          onCheckedChange={(checked) => onSelect(booking.id, checked as boolean)}
+        />
+      </TableCell>
       <TableCell>
         <div className="font-medium">{booking.bookingId}</div>
         <div className="text-sm text-gray-500">{booking.companyName}</div>
@@ -561,6 +577,9 @@ export default function WorkflowDashboard({ onCreateBooking }: WorkflowDashboard
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("all");
   const [showEditForm, setShowEditForm] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedBookings, setSelectedBookings] = useState<string[]>([]);
+  const [showImportDialog, setShowImportDialog] = useState(false);
 
   const deleteMutation = useMutation({
     mutationFn: async (bookingId: string) => {
@@ -580,6 +599,82 @@ export default function WorkflowDashboard({ onCreateBooking }: WorkflowDashboard
     deleteMutation.mutate(bookingId);
   };
 
+  // Export mutation
+  const exportMutation = useMutation({
+    mutationFn: async () => {
+      const bookingsToExport = selectedBookings.length > 0 
+        ? filteredBookings.filter(booking => selectedBookings.includes(booking.id))
+        : filteredBookings;
+      
+      const response = await apiRequest("POST", "/api/car-rentals/export", {
+        bookings: bookingsToExport
+      });
+      return response.blob();
+    },
+    onSuccess: (blob) => {
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `car-rentals-export-${new Date().toISOString().split('T')[0]}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      toast({ title: "Success", description: "Bookings exported successfully" });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to export bookings", variant: "destructive" });
+    },
+  });
+
+  // Import mutation
+  const importMutation = useMutation({
+    mutationFn: async (file: File) => {
+      const formData = new FormData();
+      formData.append('file', file);
+      const response = await fetch('/api/car-rentals/import', {
+        method: 'POST',
+        body: formData,
+      });
+      return response.json();
+    },
+    onSuccess: (result) => {
+      toast({ 
+        title: "Import Complete", 
+        description: `${result.success} bookings imported, ${result.errors.length} errors` 
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/car-rentals"] });
+      setShowImportDialog(false);
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to import bookings", variant: "destructive" });
+    },
+  });
+
+  // Selection handlers
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      setSelectedBookings(filteredBookings.map(booking => booking.id));
+    } else {
+      setSelectedBookings([]);
+    }
+  };
+
+  const handleSelectBooking = (bookingId: string, checked: boolean) => {
+    if (checked) {
+      setSelectedBookings(prev => [...prev, bookingId]);
+    } else {
+      setSelectedBookings(prev => prev.filter(id => id !== bookingId));
+    }
+  };
+
+  const handleImportFile = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      importMutation.mutate(file);
+    }
+  };
+
   const { data: allBookings = [], isLoading } = useQuery<CarRental[]>({
     queryKey: ["/api/car-rentals"],
   });
@@ -589,11 +684,37 @@ export default function WorkflowDashboard({ onCreateBooking }: WorkflowDashboard
   });
 
   const getFilteredBookings = () => {
-    if (activeTab === "all") return allBookings;
-    if (activeTab === "sla-breached") return slaBreached;
-    if (activeTab === "pending") return allBookings.filter(booking => ["pending", "vendor_assigned", "assigned", "driver_assigned"].includes(booking.status));
-    if (activeTab === "completed") return allBookings.filter(booking => ["completed", "feedback_pending"].includes(booking.status));
-    return allBookings.filter(booking => booking.status === activeTab);
+    let filtered = allBookings;
+    
+    // Filter by tab
+    if (activeTab === "sla-breached") {
+      filtered = slaBreached;
+    } else if (activeTab === "pending") {
+      filtered = allBookings.filter(booking => ["pending", "vendor_assigned", "assigned", "driver_assigned"].includes(booking.status));
+    } else if (activeTab === "completed") {
+      filtered = allBookings.filter(booking => ["completed", "feedback_pending"].includes(booking.status));
+    } else if (activeTab !== "all") {
+      filtered = allBookings.filter(booking => booking.status === activeTab);
+    }
+    
+    // Apply search filter
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter(booking => 
+        booking.bookingId.toLowerCase().includes(query) ||
+        booking.customerName.toLowerCase().includes(query) ||
+        booking.companyName.toLowerCase().includes(query) ||
+        booking.customerPhone.toLowerCase().includes(query) ||
+        booking.pickupLocation.toLowerCase().includes(query) ||
+        booking.dropLocation.toLowerCase().includes(query) ||
+        booking.vehicleType.toLowerCase().includes(query) ||
+        booking.driverName?.toLowerCase().includes(query) ||
+        booking.vehicleRegNo?.toLowerCase().includes(query) ||
+        booking.status.toLowerCase().includes(query)
+      );
+    }
+    
+    return filtered;
   };
 
   const getStatusCounts = () => {
@@ -631,6 +752,125 @@ export default function WorkflowDashboard({ onCreateBooking }: WorkflowDashboard
 
   return (
     <div className="space-y-6">
+      {/* Search and Actions Bar */}
+      <Card>
+        <CardContent className="p-4">
+          <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+            <div className="flex-1 max-w-md">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                <Input
+                  placeholder="Search bookings by ID, customer, phone, location, vehicle..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10"
+                />
+              </div>
+            </div>
+            
+            <div className="flex gap-2">
+              {/* Selection Info */}
+              {selectedBookings.length > 0 && (
+                <Badge variant="outline" className="mr-2">
+                  {selectedBookings.length} selected
+                </Badge>
+              )}
+              
+              {/* Import Button */}
+              <Dialog open={showImportDialog} onOpenChange={setShowImportDialog}>
+                <DialogTrigger asChild>
+                  <Button variant="outline" size="sm">
+                    <Upload className="w-4 h-4 mr-2" />
+                    Import
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Import Bookings</DialogTitle>
+                    <DialogDescription>
+                      Upload an Excel file to import multiple bookings at once
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4">
+                    <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+                      <FileSpreadsheet className="w-12 h-12 mx-auto text-gray-400 mb-4" />
+                      <p className="text-sm text-gray-600 mb-4">
+                        Select an Excel file (.xlsx) with booking data
+                      </p>
+                      <input
+                        type="file"
+                        accept=".xlsx,.xls"
+                        onChange={handleImportFile}
+                        className="hidden"
+                        id="import-file"
+                      />
+                      <label htmlFor="import-file">
+                        <Button variant="outline" size="sm" asChild>
+                          <span className="cursor-pointer">
+                            <Upload className="w-4 h-4 mr-2" />
+                            Choose File
+                          </span>
+                        </Button>
+                      </label>
+                    </div>
+                    
+                    <div className="text-xs text-gray-500">
+                      <p><strong>Required columns:</strong> customerName, companyName, customerPhone, dateTime, vehicleType, pickupLocation, dropLocation</p>
+                      <p><strong>Optional columns:</strong> customerEmail, specialRequirements, estimatedAmount, priority</p>
+                    </div>
+                    
+                    {importMutation.isPending && (
+                      <div className="text-center">
+                        <div className="inline-block animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
+                        <p className="text-sm text-gray-600 mt-2">Processing import...</p>
+                      </div>
+                    )}
+                  </div>
+                </DialogContent>
+              </Dialog>
+              
+              {/* Export Button */}
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => exportMutation.mutate()}
+                disabled={exportMutation.isPending}
+              >
+                <Download className="w-4 h-4 mr-2" />
+                {selectedBookings.length > 0 ? `Export (${selectedBookings.length})` : 'Export All'}
+              </Button>
+              
+              {/* Clear Selection */}
+              {selectedBookings.length > 0 && (
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  onClick={() => setSelectedBookings([])}
+                >
+                  Clear Selection
+                </Button>
+              )}
+            </div>
+          </div>
+          
+          {/* Search Results Info */}
+          {searchQuery.trim() && (
+            <div className="mt-3 text-sm text-gray-600">
+              Found {filteredBookings.length} booking(s) matching "{searchQuery}"
+              {filteredBookings.length !== allBookings.length && (
+                <Button 
+                  variant="link" 
+                  size="sm" 
+                  onClick={() => setSearchQuery('')}
+                  className="p-0 h-auto ml-2 text-blue-600"
+                >
+                  Clear search
+                </Button>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
@@ -732,6 +972,12 @@ export default function WorkflowDashboard({ onCreateBooking }: WorkflowDashboard
               <Table>
                 <TableHeader>
                   <TableRow className="bg-gray-50 dark:bg-gray-800">
+                    <TableHead className="w-12">
+                      <Checkbox
+                        checked={selectedBookings.length === filteredBookings.length && filteredBookings.length > 0}
+                        onCheckedChange={handleSelectAll}
+                      />
+                    </TableHead>
                     <TableHead className="font-semibold">Booking Details</TableHead>
                     <TableHead className="font-semibold">Customer</TableHead>
                     <TableHead className="font-semibold">Trip Schedule</TableHead>
@@ -750,6 +996,8 @@ export default function WorkflowDashboard({ onCreateBooking }: WorkflowDashboard
                         // Data will refresh automatically via query invalidation
                       }}
                       onDelete={handleDeleteBooking}
+                      isSelected={selectedBookings.includes(booking.id)}
+                      onSelect={handleSelectBooking}
                     />
                   ))}
                 </TableBody>

@@ -5,8 +5,13 @@ import { generateAuthToken, validateAuthToken, revokeAuthToken } from "./token-a
 import bcrypt from "bcryptjs";
 import { registerAIRoutes } from "./ai-routes";
 import { ScreenshotGenerator, getUserManualScreenshots } from "./screenshot-generator";
+import * as XLSX from "xlsx";
+import multer from "multer";
 
 export function registerRoutes(app: express.Application) {
+  // Configure multer for file uploads
+  const upload = multer({ storage: multer.memoryStorage() });
+
   // Register AI routes
   registerAIRoutes(app);
   
@@ -515,6 +520,106 @@ export function registerRoutes(app: express.Application) {
     } catch (error) {
       console.error("Delete car rental error:", error);
       res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Car Rentals Import/Export routes
+  app.post("/api/car-rentals/export", async (req: Request, res: Response) => {
+    try {
+      const { bookings = [] } = req.body;
+      
+      const data = bookings.length > 0 ? bookings : await storage.getCarRentals();
+      
+      // Create workbook
+      const wb = XLSX.utils.book_new();
+      
+      // Prepare data for export
+      const exportData = data.map((booking: any) => ({
+        'Booking ID': booking.bookingId,
+        'Customer Name': booking.customerName,
+        'Company': booking.companyName,
+        'Phone': booking.customerPhone,
+        'Email': booking.customerEmail || '',
+        'Date & Time': booking.dateTime,
+        'Vehicle Type': booking.vehicleType,
+        'Pickup Location': booking.pickupLocation,
+        'Drop Location': booking.dropLocation,
+        'Special Requirements': booking.specialRequirements || '',
+        'Estimated Amount': booking.estimatedAmount || 0,
+        'Priority': booking.priority || 'medium',
+        'Status': booking.status,
+        'Driver Name': booking.driverName || '',
+        'Driver Mobile': booking.driverMobile || '',
+        'Vehicle Reg No': booking.vehicleRegNo || '',
+        'Created At': booking.createdAt
+      }));
+      
+      const ws = XLSX.utils.json_to_sheet(exportData);
+      XLSX.utils.book_append_sheet(wb, ws, "Car Rentals");
+      
+      const buffer = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+      
+      res.setHeader('Content-Disposition', 'attachment; filename="car-rentals-export.xlsx"');
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.send(buffer);
+    } catch (error) {
+      console.error("Export car rentals error:", error);
+      res.status(500).json({ message: "Failed to export data" });
+    }
+  });
+
+  app.post("/api/car-rentals/import", upload.single('file'), async (req: Request, res: Response) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+
+      const workbook = XLSX.read(req.file.buffer, { type: 'buffer' });
+      const sheetName = workbook.SheetNames[0];
+      const worksheet = workbook.Sheets[sheetName];
+      const data = XLSX.utils.sheet_to_json(worksheet);
+
+      const results = { success: 0, errors: [] };
+
+      for (const row of data) {
+        try {
+          const booking = {
+            bookingId: `TGO${Date.now()}${Math.floor(Math.random() * 1000)}`,
+            customerName: row['Customer Name'] || row['customerName'],
+            companyName: row['Company'] || row['companyName'],
+            customerPhone: row['Phone'] || row['customerPhone'],
+            customerEmail: row['Email'] || row['customerEmail'] || '',
+            dateTime: row['Date & Time'] || row['dateTime'],
+            vehicleType: row['Vehicle Type'] || row['vehicleType'],
+            pickupLocation: row['Pickup Location'] || row['pickupLocation'],
+            dropLocation: row['Drop Location'] || row['dropLocation'],
+            specialRequirements: row['Special Requirements'] || row['specialRequirements'] || '',
+            estimatedAmount: parseFloat(row['Estimated Amount'] || row['estimatedAmount'] || '0'),
+            priority: (row['Priority'] || row['priority'] || 'medium').toLowerCase(),
+            bookingType: 'trip' as const,
+            status: 'pending' as const,
+            acOption: 'ac' as const
+          };
+
+          // Validate required fields
+          if (!booking.customerName || !booking.companyName || !booking.customerPhone || 
+              !booking.dateTime || !booking.vehicleType || !booking.pickupLocation || 
+              !booking.dropLocation) {
+            (results.errors as string[]).push(`Row missing required fields: ${JSON.stringify(row)}`);
+            continue;
+          }
+
+          await storage.createCarRental(booking as any);
+          results.success++;
+        } catch (error: any) {
+          (results.errors as string[]).push(`Error processing row: ${error?.message || 'Unknown error'}`);
+        }
+      }
+
+      res.json(results);
+    } catch (error) {
+      console.error("Import car rentals error:", error);
+      res.status(500).json({ message: "Failed to import data" });
     }
   });
 
