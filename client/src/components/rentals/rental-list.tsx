@@ -237,7 +237,7 @@ Driver: ${rental.driverName || 'Not Assigned'}
 Driver Phone: ${rental.driverMobile || 'N/A'}
 Vehicle Reg: ${rental.vehicleRegNo || 'N/A'}
 Amount: ₹${calculateAmount(rental).toLocaleString()}
-Notes: ${rental.notes || 'None'}
+Notes: ${(rental as any).notes || 'None'}
 ===============
 `;
 

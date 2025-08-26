@@ -16,6 +16,19 @@ export const users = pgTable("users", {
   updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
 });
 
+// System Settings Schema
+export const systemSettings = pgTable("system_settings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  settingKey: text("setting_key").notNull().unique(),
+  settingValue: text("setting_value").notNull(),
+  settingType: text("setting_type").notNull().default("string"), // string, number, boolean, json
+  description: text("description"),
+  category: text("category").notNull().default("general"), // sla, tax, notifications, security
+  updatedBy: text("updated_by"),
+  createdAt: timestamp("created_at").notNull().default(sql`now()`),
+  updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
+});
+
 export const enquiries = pgTable("enquiries", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   clientId: varchar("client_id").unique(),
@@ -377,6 +390,12 @@ export const insertUserSchema = createInsertSchema(users).omit({
   lastLogin: true,
 });
 
+export const insertSystemSettingSchema = createInsertSchema(systemSettings).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const loginSchema = z.object({
   username: z.string().min(1, "Username is required"),
   password: z.string().min(1, "Password is required"),
@@ -392,8 +411,10 @@ export type InsertClientBilling = z.infer<typeof insertClientBillingSchema>;
 export type InsertVendorBilling = z.infer<typeof insertVendorBillingSchema>;
 export type InsertClientRate = z.infer<typeof insertClientRateSchema>;
 export type InsertUser = z.infer<typeof insertUserSchema>;
+export type InsertSystemSetting = z.infer<typeof insertSystemSettingSchema>;
 
 export type User = typeof users.$inferSelect;
+export type SystemSetting = typeof systemSettings.$inferSelect;
 export type Enquiry = typeof enquiries.$inferSelect;
 export type ServicePartner = typeof servicePartners.$inferSelect;
 export type ActiveClient = typeof activeClients.$inferSelect;

@@ -8,7 +8,8 @@ import {
   type ClientBilling, type InsertClientBilling,
   type VendorBilling, type InsertVendorBilling,
   type ClientRate, type InsertClientRate,
-  users, enquiries, servicePartners, activeClients, serviceTickets, carRentals, clientBilling, vendorBilling, clientRates
+  type SystemSetting, type InsertSystemSetting,
+  users, enquiries, servicePartners, activeClients, serviceTickets, carRentals, clientBilling, vendorBilling, clientRates, systemSettings
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, asc, ilike, or, and, sql } from "drizzle-orm";
@@ -83,6 +84,14 @@ export interface IStorage {
   updateClientRate(id: string, rate: Partial<InsertClientRate>, modifiedBy?: string): Promise<ClientRate>;
   deleteClientRate(id: string): Promise<void>;
   getActiveRateForClient(clientId: string, serviceType: string, vehicleType?: string): Promise<ClientRate | undefined>;
+
+  // System Settings
+  getSystemSettings(): Promise<SystemSetting[]>;
+  getSystemSetting(key: string): Promise<SystemSetting | undefined>;
+  getSystemSettingsByCategory(category: string): Promise<SystemSetting[]>;
+  upsertSystemSetting(setting: InsertSystemSetting): Promise<SystemSetting>;
+  updateSystemSetting(key: string, value: string, updatedBy?: string): Promise<SystemSetting>;
+  deleteSystemSetting(key: string): Promise<void>;
 
   // Dashboard Stats
   getDashboardStats(): Promise<{
@@ -562,6 +571,60 @@ export class DatabaseStorage implements IStorage {
       profitMargin: Math.round(profitMargin * 100) / 100,
       activeClientsRevenue: totalRevenue,
     };
+  }
+
+  // System Settings Implementation
+  async getSystemSettings(): Promise<SystemSetting[]> {
+    return await db.select().from(systemSettings).orderBy(asc(systemSettings.category), asc(systemSettings.settingKey));
+  }
+
+  async getSystemSetting(key: string): Promise<SystemSetting | undefined> {
+    const result = await db.select().from(systemSettings).where(eq(systemSettings.settingKey, key)).limit(1);
+    return result[0];
+  }
+
+  async getSystemSettingsByCategory(category: string): Promise<SystemSetting[]> {
+    return await db.select().from(systemSettings).where(eq(systemSettings.category, category)).orderBy(asc(systemSettings.settingKey));
+  }
+
+  async upsertSystemSetting(setting: InsertSystemSetting): Promise<SystemSetting> {
+    const existing = await this.getSystemSetting(setting.settingKey);
+    
+    if (existing) {
+      const [updated] = await db
+        .update(systemSettings)
+        .set({
+          settingValue: setting.settingValue,
+          settingType: setting.settingType,
+          description: setting.description,
+          category: setting.category,
+          updatedBy: setting.updatedBy,
+          updatedAt: sql`now()`
+        })
+        .where(eq(systemSettings.settingKey, setting.settingKey))
+        .returning();
+      return updated;
+    } else {
+      const [created] = await db.insert(systemSettings).values(setting).returning();
+      return created;
+    }
+  }
+
+  async updateSystemSetting(key: string, value: string, updatedBy?: string): Promise<SystemSetting> {
+    const [updated] = await db
+      .update(systemSettings)
+      .set({
+        settingValue: value,
+        updatedBy,
+        updatedAt: sql`now()`
+      })
+      .where(eq(systemSettings.settingKey, key))
+      .returning();
+    return updated;
+  }
+
+  async deleteSystemSetting(key: string): Promise<void> {
+    await db.delete(systemSettings).where(eq(systemSettings.settingKey, key));
   }
 }
 

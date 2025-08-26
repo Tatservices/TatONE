@@ -823,6 +823,68 @@ export function registerRoutes(app: express.Application) {
     }
   });
 
+  // System Settings routes
+  app.get("/api/admin/system-settings", async (req: Request, res: Response) => {
+    try {
+      const settings = await storage.getSystemSettings();
+      res.json(settings);
+    } catch (error) {
+      console.error("Get system settings error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/admin/system-settings", async (req: Request, res: Response) => {
+    try {
+      const { insertSystemSettingSchema } = await import("../shared/schema");
+      const validatedData = insertSystemSettingSchema.parse(req.body);
+      const setting = await storage.upsertSystemSetting(validatedData);
+      res.json(setting);
+    } catch (error) {
+      console.error("Create/update system setting error:", error);
+      if (error instanceof Error && error.name === 'ZodError') {
+        res.status(400).json({ message: "Validation error", details: error.message });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
+    }
+  });
+
+  app.post("/api/admin/system-settings/initialize", async (req: Request, res: Response) => {
+    try {
+      const defaultSettings = [
+        // SLA Settings
+        { settingKey: "sla.low_priority_hours", settingValue: "48", settingType: "number", description: "SLA hours for low priority tickets", category: "sla" },
+        { settingKey: "sla.medium_priority_hours", settingValue: "24", settingType: "number", description: "SLA hours for medium priority tickets", category: "sla" },
+        { settingKey: "sla.high_priority_hours", settingValue: "8", settingType: "number", description: "SLA hours for high priority tickets", category: "sla" },
+        
+        // Tax Settings
+        { settingKey: "tax.default_gst_rate", settingValue: "18", settingType: "number", description: "Default GST rate percentage", category: "tax" },
+        { settingKey: "tax.cgst_rate", settingValue: "9", settingType: "number", description: "CGST rate percentage", category: "tax" },
+        { settingKey: "tax.sgst_rate", settingValue: "9", settingType: "number", description: "SGST rate percentage", category: "tax" },
+        
+        // Notification Settings
+        { settingKey: "notifications.email_enabled", settingValue: "true", settingType: "boolean", description: "Enable email notifications", category: "notifications" },
+        { settingKey: "notifications.ticket_auto_assign", settingValue: "true", settingType: "boolean", description: "Auto-assign tickets to partners", category: "notifications" },
+        
+        // General Settings
+        { settingKey: "general.company_name", settingValue: "TAT INTEGRATED FACILITY MANAGEMENT SERVICES PRIVATE LIMITED", settingType: "string", description: "Company name", category: "general" },
+        { settingKey: "general.default_service_charge", settingValue: "500", settingType: "number", description: "Default service charge amount", category: "general" },
+      ];
+
+      const results = [];
+      for (const setting of defaultSettings) {
+        const result = await storage.upsertSystemSetting(setting);
+        results.push(result);
+      }
+
+      res.json({ success: true, initialized: results.length, settings: results });
+    } catch (error) {
+      console.error("Initialize system settings error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   // Admin/User Management routes
   app.get("/api/admin/users", async (req: Request, res: Response) => {
     try {

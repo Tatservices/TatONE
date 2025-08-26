@@ -24,18 +24,39 @@ interface CommandPaletteProps {
 }
 
 const navigationItems = [
-  { label: "Dashboard", path: "/", icon: LayoutDashboard },
-  { label: "Client Enquiries", path: "/enquiries", icon: Users },
-  { label: "Service Partners", path: "/partners", icon: Building2 },
-  { label: "Active Clients", path: "/clients", icon: UserCheck },
-  { label: "Client Billing", path: "/billing", icon: Receipt },
-  { label: "Vendor Billing", path: "/vendor-billing", icon: FileText },
-  { label: "Service Tickets", path: "/tickets", icon: Ticket },
-  { label: "TatGo Services", path: "/tatgo", icon: Car },
-  { label: "Analytics", path: "/analytics", icon: BarChart3 },
-  { label: "Admin", path: "/admin", icon: Shield },
-  { label: "Profile", path: "/profile", icon: User },
+  { label: "Dashboard", path: "/", icon: LayoutDashboard, category: "navigation" },
+  { label: "Client Enquiries", path: "/enquiries", icon: Users, category: "navigation" },
+  { label: "Service Partners", path: "/partners", icon: Building2, category: "navigation" },
+  { label: "Active Clients", path: "/clients", icon: UserCheck, category: "navigation" },
+  { label: "Client Billing", path: "/billing", icon: Receipt, category: "navigation" },
+  { label: "Vendor Billing", path: "/vendor-billing", icon: FileText, category: "navigation" },
+  { label: "Service Tickets", path: "/tickets", icon: Ticket, category: "navigation" },
+  { label: "Car Rentals", path: "/car-rentals", icon: Car, category: "navigation" },
+  { label: "Analytics", path: "/analytics", icon: BarChart3, category: "navigation" },
+  { label: "Admin", path: "/admin", icon: Shield, category: "navigation" },
+  { label: "Profile", path: "/profile", icon: User, category: "navigation" },
 ];
+
+// System action commands
+const systemActions = [
+  { label: "Initialize System Settings", action: "init-settings", icon: Shield, category: "system" },
+  { label: "Export All Data", action: "export-data", icon: FileText, category: "system" },
+  { label: "Generate Screenshots", action: "generate-screenshots", icon: FileText, category: "system" },
+  { label: "System Health Check", action: "health-check", icon: BarChart3, category: "system" },
+  { label: "Toggle Theme", action: "toggle-theme", icon: User, category: "system" },
+];
+
+// Quick create actions
+const quickActions = [
+  { label: "Create New Enquiry", action: "create-enquiry", icon: Users, category: "create" },
+  { label: "Create New Partner", action: "create-partner", icon: Building2, category: "create" },
+  { label: "Create New Client", action: "create-client", icon: UserCheck, category: "create" },
+  { label: "Create New Ticket", action: "create-ticket", icon: Ticket, category: "create" },
+  { label: "Create New Booking", action: "create-booking", icon: Car, category: "create" },
+  { label: "Create New User", action: "create-user", icon: User, category: "create" },
+];
+
+const allCommands = [...navigationItems, ...systemActions, ...quickActions];
 
 // Feedback logging utility - now saves to server
 function saveFeedback(query: string, aiPath: string, feedback: "correct" | "wrong", userAction?: string) {
@@ -247,23 +268,105 @@ function AICopilotPanel({ query, onNavigate }: { query: string; onNavigate: (pat
 export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<"search" | "ai">("search");
+  const [selectedIndex, setSelectedIndex] = useState(0);
   const [, navigate] = useLocation();
 
-  const filteredItems = navigationItems.filter(item =>
+  const filteredItems = allCommands.filter(item =>
     item.label.toLowerCase().includes(query.toLowerCase())
   );
 
+  // Reset selection when query changes
+  useEffect(() => {
+    setSelectedIndex(0);
+  }, [query]);
+
   if (!open) return null;
 
-  const handleSelect = (path: string) => {
-    navigate(path);
+  const handleSelect = (item: any) => {
+    if (item.path) {
+      navigate(item.path);
+    } else if (item.action) {
+      executeAction(item.action);
+    }
     onClose();
     setQuery("");
   };
 
+  const executeAction = async (action: string) => {
+    switch (action) {
+      case "init-settings":
+        try {
+          const response = await fetch("/api/admin/system-settings/initialize", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" }
+          });
+          if (response.ok) {
+            alert("System settings initialized successfully!");
+          }
+        } catch (error) {
+          alert("Failed to initialize system settings");
+        }
+        break;
+      case "generate-screenshots":
+        navigate("/admin");
+        setTimeout(() => {
+          const screenshotsTab = document.querySelector('[data-testid="tab-screenshots"]') as HTMLElement;
+          screenshotsTab?.click();
+        }, 100);
+        break;
+      case "health-check":
+        try {
+          const response = await fetch("/health");
+          const data = await response.json();
+          alert(`System Status: ${data.status}\nUptime: ${data.uptime}s\nDatabase: ${data.database.status}`);
+        } catch (error) {
+          alert("Health check failed");
+        }
+        break;
+      case "toggle-theme":
+        document.documentElement.classList.toggle("dark");
+        break;
+      case "create-enquiry":
+        navigate("/enquiries");
+        break;
+      case "create-partner":
+        navigate("/partners");
+        break;
+      case "create-client":
+        navigate("/clients");
+        break;
+      case "create-ticket":
+        navigate("/tickets");
+        break;
+      case "create-booking":
+        navigate("/car-rentals");
+        break;
+      case "create-user":
+        navigate("/admin");
+        break;
+      default:
+        break;
+    }
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && tab === "search" && filteredItems.length > 0) {
-      handleSelect(filteredItems[0].path);
+    if (tab !== "search") return;
+    
+    switch (e.key) {
+      case "ArrowDown":
+        e.preventDefault();
+        setSelectedIndex(prev => Math.min(prev + 1, filteredItems.length - 1));
+        break;
+      case "ArrowUp":
+        e.preventDefault();
+        setSelectedIndex(prev => Math.max(prev - 1, 0));
+        break;
+      case "Enter":
+        e.preventDefault();
+        if (filteredItems.length > 0) {
+          handleSelect(filteredItems[selectedIndex]);
+        }
+        break;
     }
   };
 
@@ -324,17 +427,58 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                     No matches found
                   </div>
                 )}
-                {filteredItems.map((item, idx) => (
-                  <button
-                    key={idx}
-                    className="w-full text-left px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700 text-sm flex items-center gap-3 transition-colors"
-                    onClick={() => handleSelect(item.path)}
-                    data-testid={`search-result-${item.label.toLowerCase().replace(/\s+/g, '-')}`}
-                  >
-                    <item.icon size={16} className="text-gray-500 dark:text-gray-400" />
-                    <span className="text-gray-900 dark:text-gray-100">{item.label}</span>
-                  </button>
-                ))}
+                {filteredItems.length > 0 && (
+                  <div className="p-2">
+                    {["navigation", "create", "system"].map(category => {
+                      const categoryItems = filteredItems.filter(item => item.category === category);
+                      if (categoryItems.length === 0) return null;
+                      
+                      const categoryTitles = {
+                        navigation: "🧭 Navigate",
+                        create: "➕ Quick Create",
+                        system: "⚙️ System Actions"
+                      };
+
+                      return (
+                        <div key={category} className="mb-4 last:mb-0">
+                          <div className="px-2 py-1 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+                            {categoryTitles[category as keyof typeof categoryTitles]}
+                          </div>
+                          {categoryItems.map((item, idx) => {
+                            const globalIndex = filteredItems.indexOf(item);
+                            const isSelected = globalIndex === selectedIndex;
+                            
+                            return (
+                              <button
+                                key={`${category}-${idx}`}
+                                className={`w-full text-left px-3 py-2 rounded-md text-sm flex items-center gap-3 transition-colors ${
+                                  isSelected 
+                                    ? "bg-blue-500 text-white" 
+                                    : "hover:bg-gray-50 dark:hover:bg-gray-700"
+                                }`}
+                                onClick={() => handleSelect(item)}
+                                data-testid={`search-result-${item.label.toLowerCase().replace(/\s+/g, '-')}`}
+                              >
+                                <item.icon 
+                                  size={16} 
+                                  className={isSelected ? "text-white" : "text-gray-500 dark:text-gray-400"} 
+                                />
+                                <span className={isSelected ? "text-white" : "text-gray-900 dark:text-gray-100"}>
+                                  {item.label}
+                                </span>
+                                {item.category === "system" && (
+                                  <span className={`ml-auto text-xs ${isSelected ? "text-blue-100" : "text-gray-400"}`}>
+                                    Action
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </>
             )}
 
