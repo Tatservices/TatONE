@@ -218,7 +218,7 @@ export default function AdminManagement() {
   });
 
   const deleteUserMutation = useMutation({
-    mutationFn: (id: string) => apiRequest(`/api/admin/users/${id}/deactivate`, "PATCH"),
+    mutationFn: (id: string) => apiRequest(`/api/admin/users/${id}`, "DELETE"),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
       toast({

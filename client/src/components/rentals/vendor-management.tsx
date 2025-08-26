@@ -56,8 +56,7 @@ export default function VendorManagement() {
   // Create vendor mutation
   const createVendorMutation = useMutation({
     mutationFn: async (data: VendorFormData) => {
-      const response = await apiRequest("POST", "/api/vendors", data);
-      return response.json();
+      return await apiRequest("/api/vendors", "POST", data);
     },
     onSuccess: () => {
       toast({
@@ -67,7 +66,18 @@ export default function VendorManagement() {
       queryClient.invalidateQueries({ queryKey: ["/api/vendors"] });
       setIsDialogOpen(false);
       setEditingVendor(null);
-      form.reset();
+      form.reset({
+        name: "",
+        contactPerson: "",
+        phone: "",
+        email: "",
+        address: "",
+        vehicleTypes: [],
+        rating: 5,
+        status: "active",
+        pricePerKm: 0,
+        commission: 15,
+      });
     },
     onError: (error) => {
       toast({
@@ -82,8 +92,7 @@ export default function VendorManagement() {
   // Update vendor mutation
   const updateVendorMutation = useMutation({
     mutationFn: async ({ id, vendor }: { id: string; vendor: VendorFormData }) => {
-      const response = await apiRequest("PUT", `/api/vendors/${id}`, vendor);
-      return response.json();
+      return await apiRequest(`/api/vendors/${id}`, "PUT", vendor);
     },
     onSuccess: () => {
       toast({
@@ -93,7 +102,18 @@ export default function VendorManagement() {
       queryClient.invalidateQueries({ queryKey: ["/api/vendors"] });
       setIsDialogOpen(false);
       setEditingVendor(null);
-      form.reset();
+      form.reset({
+        name: "",
+        contactPerson: "",
+        phone: "",
+        email: "",
+        address: "",
+        vehicleTypes: [],
+        rating: 5,
+        status: "active",
+        pricePerKm: 0,
+        commission: 15,
+      });
     },
     onError: (error) => {
       toast({
@@ -108,7 +128,7 @@ export default function VendorManagement() {
   // Delete vendor mutation
   const deleteVendorMutation = useMutation({
     mutationFn: async (id: string) => {
-      await apiRequest("DELETE", `/api/vendors/${id}`);
+      return await apiRequest(`/api/vendors/${id}`, "DELETE");
     },
     onSuccess: () => {
       toast({
@@ -124,16 +144,6 @@ export default function VendorManagement() {
         variant: "destructive",
       });
       console.error("Error deleting vendor:", error);
-    },
-  });
-
-  // Fetch vendors from real API
-  const { data: vendors = [] } = useQuery({
-    queryKey: ["/api/vendors"],
-    queryFn: async () => {
-      const response = await fetch("/api/vendors");
-      if (!response.ok) throw new Error("Failed to fetch vendors");
-      return response.json();
     },
   });
 
@@ -172,7 +182,18 @@ export default function VendorManagement() {
 
   const handleAddNew = () => {
     setEditingVendor(null);
-    form.reset();
+    form.reset({
+      name: "",
+      contactPerson: "",
+      phone: "",
+      email: "",
+      address: "",
+      vehicleTypes: [],
+      rating: 5,
+      status: "active",
+      pricePerKm: 0,
+      commission: 15,
+    });
     setIsDialogOpen(true);
   };
 

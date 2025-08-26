@@ -2534,6 +2534,21 @@ Format as bullet points, each 1-2 lines. Focus on actionable improvements.`;
     }
   });
 
+  // Delete user (actual deletion)
+  app.delete("/api/admin/users/:id", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      if (!id) {
+        return res.status(400).json({ message: "User ID is required" });
+      }
+      await storage.deleteUser(id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete user error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   app.patch("/api/admin/users/:id/deactivate", async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
