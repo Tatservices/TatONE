@@ -297,6 +297,17 @@ async function startServer() {
     await registerRoutes(app);
     console.log('✓ API routes registered successfully');
 
+    // Add URL decoding middleware for SPA routing before Vite setup
+    app.use((req, res, next) => {
+      // Only process non-API routes that have encoding issues
+      if (!req.path.startsWith('/api') && (req.originalUrl.includes('%3F') || req.originalUrl.includes('%3D'))) {
+        const decodedUrl = req.originalUrl.replace(/%3F/g, '?').replace(/%3D/g, '=');
+        console.log(`[SPA] Fixing encoded URL: ${req.originalUrl} → ${decodedUrl}`);
+        return res.redirect(302, decodedUrl);
+      }
+      next();
+    });
+
     // Enhanced Express error handler with better logging and resilience
     app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
       const timestamp = new Date().toISOString();
