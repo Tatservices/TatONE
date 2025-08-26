@@ -1,0 +1,295 @@
+What to check (and how)
+1) Install & baseline
+# from the repo root
+node -v && npm -v
+npm ci             # ensures lockfile reproducibility
+npm run build      # must succeed without errors
+npm run dev -s     # ensure it boots; then Ctrl+C
+
+
+Red flags to note
+
+Vite “PostCSS config” errors, especially Tailwind plugin selection.
+
+Any .ts(x) parse errors (Unexpected token).
+
+If you hit the Tailwind error overlay again, ensure you’re using the new plugin:
+
+Add: npm i -D @tailwindcss/postcss
+
+In postcss.config.(js|cjs|ts) use:
+
+export default { plugins: { '@tailwindcss/postcss': {}, 'tailwindcss-animate': {} } }
+
+
+Keep tailwind.config.(ts|js) for theme/content only.
+
+2) Linting, types & formatting
+# add these if missing
+npm i -D eslint @typescript-eslint/parser @typescript-eslint/eslint-plugin eslint-plugin-import eslint-plugin-react eslint-plugin-react-hooks eslint-plugin-jsx-a11y
+npm i -D prettier eslint-config-prettier eslint-plugin-prettier typescript
+
+# generate sensible defaults if not present
+npx eslint --init
+
+
+Run:
+
+npm run lint       # or: npx eslint "src/**/*.{ts,tsx}"
+npm run typecheck  # or: npx tsc --noEmit
+npx prettier -c .
+
+
+Fix: no any, no unused vars/imports, strict TypeScript on, consistent path aliases.
+
+3) Dead files & duplicates
+# detect copy-paste or near-duplicate code
+npx jscpd src --reporters json,console --min-lines 8
+
+# search for duplicate static html/css/js
+fd -a -e html -e css -e js | sort
+
+# show files not referenced by code or build
+npx unimported
+
+
+Common offenders in your earlier repos
+
+Legacy files like bypass-dashboard.html, index.html variants.
+
+Both tailwind.config.ts and tailwind.config.js (keep one).
+
+Both postcss.config.js and postcss.config.cjs (keep one).
+
+Multiple “start” scripts (start-windows.*) that are stale.
+
+4) Dependency hygiene & supply-chain
+npm ls --depth=1        # peer/conflict insight
+npm audit --production
+npx depcheck            # unused/missing deps
+
+
+What to fix
+
+Pin versions (no ^ for app, use exact versions).
+
+Remove unused devDeps (faster CI/cleaner attack surface).
+
+If using Tauri, ensure platform-specific binaries are pinned and not bundled into a web build.
+
+5) Build outputs & portability
+
+You have a “portable/offline” flow. Verify all of these:
+
+# size & composition of output
+npm run build
+du -sh dist
+ls -la dist
+
+# look for leftover Node-only dependencies in dist
+grep -R "require(" dist -n || true
+
+# PWA/Portable checks
+test -f dist/index.html
+grep -n "id=\"app\"" dist/index.html
+
+
+Must-haves for portable:
+
+No dynamic import() that requires a dev server.
+
+No absolute / asset paths (use relative).
+
+Service worker only if you explicitly want offline caching. If it caused blank pages, disable in portable build.
+
+6) Database / storage model
+
+If you’re using IndexedDB (local-first) and/or Drizzle (you have drizzle.config.ts in earlier work):
+
+Schema files: ensure every table/interface is defined once.
+
+Migrations: present and applied (if using Drizzle on a server/SQLite).
+
+Validation: run-time validation with Zod/Yup on all forms (don’t trust DOM inputs).
+
+IDs: use ULIDs/UUIDs instead of numeric counters when offline.
+
+Backups: confirm backup/restore exports JSON with versioned schema:
+
+{ "version": 2, "exportedAt": "2025-08-24T12:34:56Z", "data": { ... } }
+
+
+Forward-compat: have a small up-migrator that transforms old backup versions to the latest on import.
+
+7) Routing & RBAC (role-based)
+
+Ensure routes are guarded by role (admin vs operator).
+
+No direct links to admin screens without a guard.
+
+Centralize routes in one file with types for route params.
+
+404 and fallback route present in Vite/SPA config.
+
+8) Forms & workflow (per your screenshots/spec)
+
+For each module, verify data model + UI state machine:
+
+Client Enquiries
+
+Fields: company, contact, phone/email, address (optional), service categories (multi), notes, status (Pending/In-Review/Closed), follow-up date.
+
+Actions: add, edit, archive, convert to “Active Client”.
+
+List: filter/search, sort by follow-up, badges for status & SLA.
+
+Service Partners
+
+Fields: company, contact, phones/emails, address, services offered (category/sub), rating, status.
+
+Actions: add, edit, deactivate.
+
+Directory cards with quick actions (message, call, map).
+
+Active Clients
+
+Business details: GST no, agreement status, billing cycle, SOP/SLAs.
+
+Contract metadata: start/end dates, value, sites.
+
+Convert to billing.
+
+Client Billing
+
+Invoices: line items with CGST/SGST/IGST split; auto-calc totals.
+
+Status: Draft/Final/Paid/Overdue; due date & reminders.
+
+Export: PDF/CSV.
+
+Tax rounding rules consistent.
+
+Vendor Billing
+
+Track vendor invoices, payment status, approvals.
+
+Reconcile vs client invoices if needed.
+
+Service Tickets
+
+Fields: ticket id, client/site, category/sub, assignee, priority (Low/Medium/High), SLA buckets with timers (Closed=stop).
+
+SLA defaults (you asked earlier): Low=48h, Medium=24h, High=8h — make these admin-configurable and store in settings.
+
+Auto status transitions: Open → In-Progress → Resolved → Closed
+
+Escalation when SLA breached (badge + log).
+
+Analytics
+
+Derived metrics: response time, completion rate, ticket distribution, monthly revenue.
+
+Admin
+
+Users, roles, System Settings (SLA hours, tax rates, backup location, theme).
+
+Backup/Restore buttons (JSON, versioned).
+
+Import safety (preview + confirm + validation report).
+
+9) Testing
+npm i -D vitest @testing-library/react @testing-library/user-event jsdom
+npm run test
+
+
+Add tests for:
+
+SLA calculations per priority & admin override.
+
+Invoice totals & tax splits.
+
+Backup/Restore roundtrip (export → clear → import).
+
+10) Performance & accessibility
+# simple smoke Lighthouse with Vite preview
+npm run build && npx vite preview
+# then open http://localhost:4173 and run Lighthouse in Chrome
+
+
+Checklist:
+
+All interactive elements have accessible names (aria-labels).
+
+Keyboard navigation works.
+
+Use React memoization where lists are large.
+
+Likely issues to fix (based on your earlier code & errors)
+
+Tailwind plugin mismatch (overlay asking for @tailwindcss/postcss).
+Use the new PostCSS bridge plugin as shown above.
+(You saw this exact error earlier.) 
+GitHub
+
+Duplicate config files
+Keep one of each: tailwind.config.(ts|js), postcss.config.(js|cjs|ts), vite.config.(ts|js).
+
+Portable build blank screen
+Usually caused by absolute paths, service worker caching, or missing #app mount. Verify index.html has the root div and scripts are relative.
+
+Old static HTML pages (like bypass-dashboard.html) left around.
+Either remove or document them as “samples”.
+
+Backups without schema version
+Add a version field and a light migrator.
+
+No input validation
+Add Zod schemas for every form and validate before writing to IndexedDB.
+
+Suggested improvements (low effort, high impact)
+
+System Settings page (admin):
+
+SLA: Low/Med/High hours.
+
+Tax defaults.
+
+Auto-backup: on app open/close & choose folder.
+
+Theme: colorful theme toggle (e.g., “IFM Classic” vs “Vibrant Pro”).
+
+“Surprise me” element
+Add a Command Palette (⌘K / Ctrl+K) that lets you:
+
+Jump to any page.
+
+Create quick entities (new ticket/client).
+
+Run “Backup now”, “Toggle theme”, “Export report”.
+
+Colorful UI theme
+Keep your light neutral base, add a “Vibrant” variant with brand accents (blue/teal/orange), and contextual badges:
+
+Tickets: priority chips (green/amber/red).
+
+Invoices: status pills (gray/blue/green/pink).
+
+Export & Share
+One-click CSV/PDF exports with consistent filename pattern:
+invoices_YYYY-MM-DD.csv, tickets_Q3-2025.pdf.
+
+Deliverables I can prepare next
+
+A patch that:
+
+Normalizes Tailwind/PostCSS config.
+
+Adds Admin → System Settings (SLA hours, taxes, theme, backup folder).
+
+Implements Command Palette.
+
+Deduplicates configs & stale pages.
+
+Adds Zod validation to all forms.
+
+Adds tests for SLA/tax/backup.
