@@ -491,6 +491,10 @@ export class DatabaseStorage implements IStorage {
     return updated;
   }
 
+  async deleteCarRental(id: string): Promise<void> {
+    await db.delete(carRentals).where(eq(carRentals.id, id));
+  }
+
   async getCarRentalsByStatus(status: string): Promise<CarRental[]> {
     return await db
       .select()
