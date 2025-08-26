@@ -28,6 +28,7 @@ const navigationItems = [
   { path: "/vendor-billing", label: "Vendor Billing", icon: CreditCard },
   { path: "/analytics", label: "Analytics", icon: BarChart3 },
   { path: "/six-sigma", label: "Six Sigma", icon: Brain },
+  { path: "/six-sigma-compact", label: "Six Sigma Compact", icon: Brain },
 ];
 
 // Custom NavLink component with active state detection

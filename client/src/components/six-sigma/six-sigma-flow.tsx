@@ -242,7 +242,7 @@ export default function SixSigmaFlow() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `six-sigma-report-${new Date().toISOString().split('T')[0]}.txt`;
+      a.download = `TatGO-SixSigma-Report-${new Date().toISOString().split('T')[0]}.pdf`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);

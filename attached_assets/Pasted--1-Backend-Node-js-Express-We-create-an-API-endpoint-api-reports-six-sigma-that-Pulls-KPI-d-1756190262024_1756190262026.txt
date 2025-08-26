@@ -1,0 +1,155 @@
+🔹 1. Backend (Node.js/Express)
+
+We create an API endpoint /api/reports/six-sigma that:
+
+Pulls KPI data from DB (or mock data for now).
+
+Generates graphs with Chart.js / matplotlib (Python).
+
+Builds PDF with pdfkit or pdfmake.
+
+Sends PDF as response for download.
+
+// backend/routes/reports.ts
+import express, { Request, Response } from "express";
+import PDFDocument from "pdfkit";
+import fs from "fs";
+
+const router = express.Router();
+
+router.post("/six-sigma", async (req: Request, res: Response) => {
+  try {
+    // Example: fetch KPIs from DB (replace with real service)
+    const kpis = {
+      slaCompliance: 97.5,
+      csat: 4.2,
+      efficiency: 67,
+      assignmentEfficiency: 100,
+      completionRate: 80,
+    };
+
+    // Create PDF
+    const doc = new PDFDocument();
+    res.setHeader("Content-Disposition", "attachment; filename=SixSigmaReport.pdf");
+    res.setHeader("Content-Type", "application/pdf");
+    doc.pipe(res);
+
+    // Title
+    doc.fontSize(18).text("TatGO Services - Six Sigma DMAIC Report", { align: "center" });
+    doc.moveDown();
+
+    // Date
+    doc.fontSize(10).text(`Generated: ${new Date().toLocaleString()}`, { align: "center" });
+    doc.moveDown();
+
+    // KPIs
+    doc.fontSize(14).text("KPI Summary");
+    Object.entries(kpis).forEach(([k, v]) => {
+      doc.fontSize(10).text(`- ${k}: ${v}`);
+    });
+    doc.moveDown();
+
+    // DMAIC Sections
+    doc.fontSize(14).text("Define Phase").moveDown(0.5);
+    doc.fontSize(10).text("Customer requirements: on-time booking, SLA monitoring, transparent billing.");
+    doc.moveDown();
+
+    doc.fontSize(14).text("Measure Phase").moveDown(0.5);
+    doc.fontSize(10).text("Track SLA compliance, CSAT, efficiency metrics weekly.");
+    doc.moveDown();
+
+    doc.fontSize(14).text("Analyze Phase").moveDown(0.5);
+    doc.fontSize(10).text("AI identifies vendors/drivers with most SLA breaches.");
+    doc.moveDown();
+
+    doc.fontSize(14).text("Improve Phase").moveDown(0.5);
+    doc.fontSize(10).text("Implement predictive SLA, automate vendor assignment.");
+    doc.moveDown();
+
+    doc.fontSize(14).text("Control Phase").moveDown(0.5);
+    doc.fontSize(10).text("Set weekly monitoring, auto-generate reports, alert deviations.");
+    doc.moveDown();
+
+    // Close & stream
+    doc.end();
+  } catch (err) {
+    console.error("Error generating report", err);
+    res.status(500).json({ error: "Report generation failed" });
+  }
+});
+
+export default router;
+
+
+➡️ Mount it in your backend:
+
+// server.ts
+import reports from "./routes/reports";
+app.use("/api/reports", reports);
+
+🔹 2. Frontend (React Integration)
+
+Hook into your AI Sidebar report button:
+
+// In SixSigmaCompact.tsx
+const downloadReport = async () => {
+  const res = await fetch("/api/reports/six-sigma", {
+    method: "POST"
+  });
+  const blob = await res.blob();
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "TatGO_SixSigma_Report.pdf";
+  a.click();
+  window.URL.revokeObjectURL(url);
+};
+
+// Usage inside button
+<Button variant="outline" onClick={downloadReport}>
+  <FileDown className="w-4 h-4 mr-2"/> DMAIC Report
+</Button>
+
+🔹 3. Enhancements (AI-powered reports)
+
+You can extend the backend with AI recommendations:
+
+import OpenAI from "openai";
+const client = new OpenAI({ apiKey: process.env.OPENAI_KEY });
+
+async function generateImprovementSuggestions(kpis) {
+  const prompt = `
+  TatGO Six Sigma KPIs:
+  - SLA Compliance: ${kpis.slaCompliance}%
+  - CSAT: ${kpis.csat}
+  - Efficiency: ${kpis.efficiency}%
+
+  Suggest improvements for car rental operations.
+  `;
+
+  const resp = await client.chat.completions.create({
+    model: "gpt-4o-mini",
+    messages: [{ role: "user", content: prompt }]
+  });
+
+  return resp.choices[0].message.content;
+}
+
+
+Include these AI suggestions inside the PDF report under Improve Phase.
+
+🔹 4. Optional Advanced Reporting
+
+Use Chart.js (node-canvas) to generate SLA/CSAT trend graphs and embed in PDF.
+
+Schedule weekly auto-report jobs (cron + email/WhatsApp via Twilio/SendGrid).
+
+Archive reports in S3/Google Drive for audit.
+
+✅ With this setup:
+
+Clicking “DMAIC Report” in your dashboard downloads a PDF with KPIs + DMAIC sections.
+
+Backend can enhance it with AI-suggested improvements.
+
+Future: Auto-schedule weekly PDFs with trend graphs.
