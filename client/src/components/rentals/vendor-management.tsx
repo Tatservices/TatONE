@@ -80,9 +80,11 @@ export default function VendorManagement() {
     },
   });
 
-  // Fetch vendors
-  const { data: vendors = [], isLoading, error } = useQuery<Vendor[]>({
+  // Fetch vendors - Force fresh data
+  const { data: vendors = [], isLoading, error, refetch } = useQuery<Vendor[]>({
     queryKey: ["/api/vendors"],
+    staleTime: 0, // Always fetch fresh data
+    gcTime: 0, // Don't cache at all for debugging
   });
 
   // Create vendor mutation
@@ -100,7 +102,10 @@ export default function VendorManagement() {
         title: "Success",
         description: "Vendor added successfully",
       });
+      // Force immediate refresh
       queryClient.invalidateQueries({ queryKey: ["/api/vendors"] });
+      queryClient.refetchQueries({ queryKey: ["/api/vendors"] });
+      refetch(); // Also manually refetch
       setIsDialogOpen(false);
       setEditingVendor(null);
       form.reset({
@@ -141,7 +146,10 @@ export default function VendorManagement() {
         title: "Success",
         description: "Vendor updated successfully",
       });
+      // Force immediate refresh
       queryClient.invalidateQueries({ queryKey: ["/api/vendors"] });
+      queryClient.refetchQueries({ queryKey: ["/api/vendors"] });
+      refetch(); // Also manually refetch
       setIsDialogOpen(false);
       setEditingVendor(null);
       form.reset();
@@ -169,7 +177,10 @@ export default function VendorManagement() {
         title: "Success",
         description: "Vendor deleted successfully",
       });
+      // Force immediate refresh
       queryClient.invalidateQueries({ queryKey: ["/api/vendors"] });
+      queryClient.refetchQueries({ queryKey: ["/api/vendors"] });
+      refetch(); // Also manually refetch
     },
     onError: (error) => {
       toast({
@@ -277,14 +288,27 @@ export default function VendorManagement() {
           </div>
         </div>
 
-        <Button 
-          onClick={handleAddNew} 
-          className="bg-blue-600 hover:bg-blue-700"
-          data-testid="button-add-vendor"
-        >
-          <Plus className="h-4 w-4 mr-2" />
-          Add Vendor
-        </Button>
+        <div className="flex gap-2">
+          <Button 
+            onClick={handleAddNew} 
+            className="bg-blue-600 hover:bg-blue-700"
+            data-testid="button-add-vendor"
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            Add Vendor
+          </Button>
+          <Button 
+            onClick={() => {
+              console.log('Manual refresh clicked');
+              queryClient.clear();
+              refetch();
+            }} 
+            variant="outline"
+            data-testid="button-refresh-vendors"
+          >
+            🔄 Refresh
+          </Button>
+        </div>
       </div>
 
       {/* Vendors Table */}
