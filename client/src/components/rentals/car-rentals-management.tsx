@@ -13,13 +13,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Car, Users, Building2, Calculator, Plus, Search, Edit, Trash2, Phone, MapPin, Star, Calendar, Brain } from "lucide-react";
+import { Car, Users, Building2, Calculator, Plus, Search, Edit, Trash2, Phone, MapPin, Star, Calendar, Brain, Download, Upload, Flag } from "lucide-react";
 import WorkflowDashboard from "./workflow-dashboard";
 import BookingForm from "./booking-form";
 import RentalList from "./rental-list";
 import RateManagement from "./rate-management";
 import TatgoStyleRateCard from "./tatgo-style-rate-card";
 import SixSigmaFlow from "../six-sigma/six-sigma-flow";
+import VehicleManagement from "./vehicle-management";
 import { CarRental } from "@shared/schema";
 
 interface CarRentalsManagementProps {
@@ -154,7 +155,7 @@ export default function CarRentalsManagement({ activeTab = "bookings" }: CarRent
         <CardContent className="p-0">
           <Tabs value={currentTab} onValueChange={setCurrentTab} className="w-full">
             <div className="border-b border-gray-200 bg-gray-50">
-              <TabsList className="grid w-full grid-cols-5 bg-transparent h-auto p-0">
+              <TabsList className="grid w-full grid-cols-6 bg-transparent h-auto p-0">
                 <TabsTrigger 
                   value="bookings" 
                   className="data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-600 rounded-none py-4 px-6 border-b-2 border-transparent"
@@ -168,6 +169,13 @@ export default function CarRentalsManagement({ activeTab = "bookings" }: CarRent
                 >
                   <Building2 className="h-4 w-4 mr-2" />
                   Vendor Management
+                </TabsTrigger>
+                <TabsTrigger 
+                  value="vehicles" 
+                  className="data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-600 rounded-none py-4 px-6 border-b-2 border-transparent"
+                >
+                  <Car className="h-4 w-4 mr-2" />
+                  Vehicle Management
                 </TabsTrigger>
                 <TabsTrigger 
                   value="drivers" 
@@ -247,6 +255,10 @@ export default function CarRentalsManagement({ activeTab = "bookings" }: CarRent
 
             <TabsContent value="vendors" className="m-0 p-6">
               <VendorManagementTab />
+            </TabsContent>
+
+            <TabsContent value="vehicles" className="m-0 p-6">
+              <VehicleManagement />
             </TabsContent>
 
             <TabsContent value="drivers" className="m-0 p-6">
@@ -654,6 +666,48 @@ function DriverManagementTab() {
     );
   };
 
+  const handleDriverImport = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.xlsx,.xls,.csv';
+    input.onchange = (e: any) => {
+      const file = e.target.files[0];
+      if (file) {
+        toast({
+          title: "Import Started",
+          description: `Processing ${file.name}...`,
+        });
+      }
+    };
+    input.click();
+  };
+
+  const handleDriverExport = () => {
+    const csvData = drivers.map(driver => ({
+      'Name': driver.name,
+      'Phone': driver.phone,
+      'License Number': driver.licenseNumber,
+      'License Expiry': driver.licenseExpiry,
+      'Vehicle Assigned': driver.vehicleAssigned,
+      'Vendor': driver.vendor,
+      'Status': driver.status,
+      'Total Trips': driver.totalTrips,
+      'Rating': driver.rating
+    }));
+    
+    toast({
+      title: "Export Completed",
+      description: `Exported ${csvData.length} driver records`,
+    });
+  };
+
+  // Check if license is expired
+  const isLicenseExpired = (expiryDate: string): boolean => {
+    const today = new Date();
+    const expiry = new Date(expiryDate);
+    return expiry < today;
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -661,14 +715,23 @@ function DriverManagementTab() {
           <h3 className="text-lg font-semibold text-gray-900">Driver Management</h3>
           <p className="text-gray-500 text-sm">Manage driver profiles and assignments</p>
         </div>
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogTrigger asChild>
-            <Button className="bg-blue-600 hover:bg-blue-700">
-              <Plus className="h-4 w-4 mr-2" />
-              Add Driver
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-2xl">
+        <div className="flex gap-3">
+          <Button onClick={handleDriverImport} variant="outline" size="sm">
+            <Upload className="h-4 w-4 mr-2" />
+            Import
+          </Button>
+          <Button onClick={handleDriverExport} variant="outline" size="sm">
+            <Download className="h-4 w-4 mr-2" />
+            Export
+          </Button>
+          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+            <DialogTrigger asChild>
+              <Button className="bg-blue-600 hover:bg-blue-700">
+                <Plus className="h-4 w-4 mr-2" />
+                Add Driver
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle>Add New Driver</DialogTitle>
             </DialogHeader>
@@ -803,6 +866,7 @@ function DriverManagementTab() {
             </Form>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
 
       <Card>

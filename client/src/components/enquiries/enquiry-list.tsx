@@ -199,8 +199,9 @@ export default function EnquiryList() {
                       onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
-                        setSelectedEnquiry(enquiry);
-                        setIsViewDialogOpen(true);
+                        // Open in new tab/page instead of dialog
+                        const url = `/enquiries/view/${enquiry.id}`;
+                        window.open(url, '_blank');
                       }}
                     >
                       View
