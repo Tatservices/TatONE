@@ -1341,21 +1341,29 @@ export function registerRoutes(app: express.Application) {
   app.post("/api/ai/report", async (req: Request, res: Response) => {
     try {
       const PDFDocument = (await import('pdfkit')).default;
-      const { ChartJSNodeCanvas } = await import('chartjs-node-canvas');
       const dayjs = (await import('dayjs')).default;
       
-      // Chart configuration
-      const WIDTH = 800;
-      const HEIGHT = 300;
-      const chart = new ChartJSNodeCanvas({ 
-        width: WIDTH, 
-        height: HEIGHT, 
-        backgroundColour: "white",
-        chartCallback: (ChartJS: any) => {
-          ChartJS.defaults.font.size = 12;
-          ChartJS.defaults.font.family = 'Arial';
-        }
-      });
+      // Try to use chart generation, fallback to text-based reports if canvas fails
+      let chartsAvailable = false;
+      let chart: any = null;
+      
+      try {
+        const { ChartJSNodeCanvas } = await import('chartjs-node-canvas');
+        chart = new ChartJSNodeCanvas({ 
+          width: 800, 
+          height: 300, 
+          backgroundColour: "white",
+          chartCallback: (ChartJS: any) => {
+            ChartJS.defaults.font.size = 12;
+            ChartJS.defaults.font.family = 'Arial';
+          }
+        });
+        chartsAvailable = true;
+        console.log("Charts available - using enhanced PDF reports");
+      } catch (chartError) {
+        console.log("Charts not available - using simplified PDF reports:", chartError.message);
+        chartsAvailable = false;
+      }
 
       // Get real data for the report
       const carRentals = await storage.getCarRentals();
@@ -1387,107 +1395,120 @@ export function registerRoutes(app: express.Application) {
       const csatTrend = [4.1, 4.0, 4.3, 4.2, 4.1, 4.4, 4.2, avgRating];
       const assignmentTimeTrend = [14, 13, 11, 16, 12, 10, 12, 12];
 
-      // Generate charts
-      console.log("Generating SLA compliance chart...");
-      const slaChartBuffer = await chart.renderToBuffer({
-        type: 'line',
-        data: {
-          labels: weeks,
-          datasets: [
-            {
-              label: 'SLA Compliance %',
-              data: slaComplianceTrend,
-              borderColor: '#10b981',
-              backgroundColor: 'rgba(16, 185, 129, 0.1)',
-              borderWidth: 3,
-              fill: true,
-              tension: 0.4
+      // Generate charts or text-based data visualization
+      let slaChartBuffer: Buffer | null = null;
+      let csatChartBuffer: Buffer | null = null;
+      let assignmentChartBuffer: Buffer | null = null;
+      
+      if (chartsAvailable && chart) {
+        try {
+          console.log("Generating SLA compliance chart...");
+          slaChartBuffer = await chart.renderToBuffer({
+            type: 'line',
+            data: {
+              labels: weeks,
+              datasets: [
+                {
+                  label: 'SLA Compliance %',
+                  data: slaComplianceTrend,
+                  borderColor: '#10b981',
+                  backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                  borderWidth: 3,
+                  fill: true,
+                  tension: 0.4
+                },
+                {
+                  label: 'Target (98%)',
+                  data: new Array(8).fill(98),
+                  borderColor: '#ef4444',
+                  borderDash: [5, 5],
+                  borderWidth: 2,
+                  pointRadius: 0
+                }
+              ]
             },
-            {
-              label: 'Target (98%)',
-              data: new Array(8).fill(98),
-              borderColor: '#ef4444',
-              borderDash: [5, 5],
-              borderWidth: 2,
-              pointRadius: 0
+            options: {
+              responsive: false,
+              plugins: {
+                title: { display: true, text: 'SLA Compliance Trend', font: { size: 16 } },
+                legend: { position: 'top' }
+              },
+              scales: {
+                y: { beginAtZero: false, min: 94, max: 100 }
+              }
             }
-          ]
-        },
-        options: {
-          responsive: false,
-          plugins: {
-            title: { display: true, text: 'SLA Compliance Trend', font: { size: 16 } },
-            legend: { position: 'top' }
-          },
-          scales: {
-            y: { beginAtZero: false, min: 94, max: 100 }
-          }
-        }
-      });
+          });
 
-      console.log("Generating CSAT trend chart...");
-      const csatChartBuffer = await chart.renderToBuffer({
-        type: 'line',
-        data: {
-          labels: weeks,
-          datasets: [
-            {
-              label: 'CSAT Score',
-              data: csatTrend,
-              borderColor: '#3b82f6',
-              backgroundColor: 'rgba(59, 130, 246, 0.1)',
-              borderWidth: 3,
-              fill: true,
-              tension: 0.4
+          console.log("Generating CSAT trend chart...");
+          csatChartBuffer = await chart.renderToBuffer({
+            type: 'line',
+            data: {
+              labels: weeks,
+              datasets: [
+                {
+                  label: 'CSAT Score',
+                  data: csatTrend,
+                  borderColor: '#3b82f6',
+                  backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                  borderWidth: 3,
+                  fill: true,
+                  tension: 0.4
+                },
+                {
+                  label: 'Target (4.0)',
+                  data: new Array(8).fill(4.0),
+                  borderColor: '#ef4444',
+                  borderDash: [5, 5],
+                  borderWidth: 2,
+                  pointRadius: 0
+                }
+              ]
             },
-            {
-              label: 'Target (4.0)',
-              data: new Array(8).fill(4.0),
-              borderColor: '#ef4444',
-              borderDash: [5, 5],
-              borderWidth: 2,
-              pointRadius: 0
+            options: {
+              responsive: false,
+              plugins: {
+                title: { display: true, text: 'Customer Satisfaction Trend', font: { size: 16 } },
+                legend: { position: 'top' }
+              },
+              scales: {
+                y: { beginAtZero: false, min: 3.5, max: 5.0 }
+              }
             }
-          ]
-        },
-        options: {
-          responsive: false,
-          plugins: {
-            title: { display: true, text: 'Customer Satisfaction Trend', font: { size: 16 } },
-            legend: { position: 'top' }
-          },
-          scales: {
-            y: { beginAtZero: false, min: 3.5, max: 5.0 }
-          }
-        }
-      });
+          });
 
-      console.log("Generating assignment time chart...");
-      const assignmentChartBuffer = await chart.renderToBuffer({
-        type: 'bar',
-        data: {
-          labels: weeks,
-          datasets: [
-            {
-              label: 'Assignment Time (min)',
-              data: assignmentTimeTrend,
-              backgroundColor: weeks.map((_, i) => assignmentTimeTrend[i] > 15 ? '#ef4444' : '#10b981'),
-              borderColor: '#374151',
-              borderWidth: 1
+          console.log("Generating assignment time chart...");
+          assignmentChartBuffer = await chart.renderToBuffer({
+            type: 'bar',
+            data: {
+              labels: weeks,
+              datasets: [
+                {
+                  label: 'Assignment Time (min)',
+                  data: assignmentTimeTrend,
+                  backgroundColor: weeks.map((_, i) => assignmentTimeTrend[i] > 15 ? '#ef4444' : '#10b981'),
+                  borderColor: '#374151',
+                  borderWidth: 1
+                }
+              ]
+            },
+            options: {
+              responsive: false,
+              plugins: {
+                title: { display: true, text: 'Assignment Time Performance', font: { size: 16 } },
+                legend: { display: false }
+              },
+              scales: {
+                y: { beginAtZero: true, max: 20 }
+              }
             }
-          ]
-        },
-        options: {
-          responsive: false,
-          plugins: {
-            title: { display: true, text: 'Assignment Time Performance', font: { size: 16 } },
-            legend: { display: false }
-          },
-          scales: {
-            y: { beginAtZero: true, max: 20 }
-          }
+          });
+          
+          console.log("Successfully generated all charts");
+        } catch (chartError) {
+          console.log("Chart generation failed, falling back to text data:", chartError.message);
+          chartsAvailable = false;
         }
-      });
+      }
 
       // Generate AI-powered improvement suggestions
       let aiSuggestions = "• Focus on reducing assignment delays during peak hours\n• Implement automated vendor rotation for better load balancing\n• Enhance real-time communication between drivers and customers\n• Establish backup vendor network for high-demand periods";
@@ -1549,21 +1570,51 @@ Format as bullet points, each 1-2 lines. Focus on actionable improvements.`;
       doc.text(`Process Efficiency: ${Math.round((closedBookings.length / carRentals.length) * 100)}%`, 340, summaryY + 20);
       doc.y += 120;
 
-      // Charts Section
+      // Charts/Analytics Section
       doc.fontSize(16).fillColor('#1f2937').text('PERFORMANCE ANALYTICS', { align: 'center' });
       doc.moveDown(1);
 
-      doc.fontSize(12).text('SLA Compliance Trend');
-      doc.image(slaChartBuffer, { fit: [500, 200], align: 'center' });
-      doc.moveDown(1);
+      if (chartsAvailable && slaChartBuffer && csatChartBuffer && assignmentChartBuffer) {
+        // Display charts if available
+        doc.fontSize(12).text('SLA Compliance Trend');
+        doc.image(slaChartBuffer, { fit: [500, 200], align: 'center' });
+        doc.moveDown(1);
 
-      doc.fontSize(12).text('Customer Satisfaction Trend');
-      doc.image(csatChartBuffer, { fit: [500, 200], align: 'center' });
-      doc.moveDown(1);
+        doc.fontSize(12).text('Customer Satisfaction Trend');
+        doc.image(csatChartBuffer, { fit: [500, 200], align: 'center' });
+        doc.moveDown(1);
 
-      doc.fontSize(12).text('Assignment Time Performance');
-      doc.image(assignmentChartBuffer, { fit: [500, 200], align: 'center' });
-      doc.moveDown(2);
+        doc.fontSize(12).text('Assignment Time Performance');
+        doc.image(assignmentChartBuffer, { fit: [500, 200], align: 'center' });
+        doc.moveDown(2);
+      } else {
+        // Display text-based data tables if charts not available
+        doc.fontSize(14).text('SLA Compliance Trend');
+        doc.fontSize(10);
+        weeks.forEach((week, i) => {
+          doc.text(`${week}: ${slaComplianceTrend[i]}% (Target: 98%)`, { indent: 20 });
+        });
+        doc.moveDown(1);
+
+        doc.fontSize(14).text('Customer Satisfaction Trend');
+        doc.fontSize(10);
+        weeks.forEach((week, i) => {
+          doc.text(`${week}: ${csatTrend[i]} (Target: 4.0)`, { indent: 20 });
+        });
+        doc.moveDown(1);
+
+        doc.fontSize(14).text('Assignment Time Performance');
+        doc.fontSize(10);
+        weeks.forEach((week, i) => {
+          const status = assignmentTimeTrend[i] > 15 ? '⚠ Above Target' : '✓ On Target';
+          doc.text(`${week}: ${assignmentTimeTrend[i]} min ${status}`, { indent: 20 });
+        });
+        doc.moveDown(2);
+
+        // Add note about charts
+        doc.fontSize(9).fillColor('#6b7280').text('Note: Visual charts will be available once chart dependencies are fully configured.', { align: 'center' });
+        doc.moveDown(1);
+      }
 
       // DMAIC Sections with AI insights
       const addDMAICSection = (title: string, color: string, content: string[]) => {

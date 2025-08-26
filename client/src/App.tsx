@@ -1,4 +1,4 @@
-import { Switch, Route } from "wouter";
+import { Switch, Route, useLocation } from "wouter";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { queryClient } from "./lib/queryClient";
@@ -40,6 +40,7 @@ function PlaceholderPage({ title }: { title: string }) {
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
   const [commandOpen, setCommandOpen] = useState(false);
+  const [location, setLocation] = useLocation();
 
   // Global keyboard shortcuts
   useEffect(() => {
@@ -71,6 +72,13 @@ function Router() {
   if (!isAuthenticated) {
     return <LoginPage />;
   }
+
+  // Ensure users always start at dashboard after login
+  useEffect(() => {
+    if (isAuthenticated && (location === "/" || location === "" || location === "/login")) {
+      setLocation("/");
+    }
+  }, [isAuthenticated, location, setLocation]);
 
   return (
     <>
