@@ -24,6 +24,7 @@ import PartnersPage from "@/pages/partners";
 import ClientsPage from "@/pages/clients";
 import BillingPage from "@/pages/billing";
 import CarRentalsManagement from "@/components/rentals/car-rentals-management";
+import VendorManagement from "@/components/rentals/vendor-management";
 import SixSigmaFlow from "@/components/six-sigma/six-sigma-flow";
 import SixSigmaCompact from "@/components/six-sigma/six-sigma-compact";
 import HealthDashboard from "@/features/health/HealthDashboard";
@@ -133,7 +134,7 @@ function Router() {
         </Route>
         <Route path="/vendor-management">
           <ProtectedRoute>
-            <CarRentalsManagement />
+            <VendorManagement />
           </ProtectedRoute>
         </Route>
         <Route path="/six-sigma">
