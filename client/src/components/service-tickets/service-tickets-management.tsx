@@ -17,8 +17,9 @@ import AssignmentDialog from './assignment-dialog';
 import { 
   Clock, AlertTriangle, CheckCircle, XCircle, Filter, Plus, Eye, Edit, UserPlus, Check, 
   Calendar, User, ChevronDown, ChevronUp, Search, TrendingUp, TrendingDown, Minus,
-  MoreVertical, Archive, AlertCircle, FileText, Users, Building2, X, RefreshCw
+  MoreVertical, Archive, AlertCircle, FileText, Users, Building2, X, RefreshCw, Trash2
 } from 'lucide-react';
+import { useIsAdmin } from '@/lib/admin-utils';
 import { formatDistanceToNow, subDays, isAfter, isBefore } from 'date-fns';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -55,6 +56,7 @@ export default function ServiceTicketsManagement() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const prefersReducedMotion = useReducedMotion();
+  const isAdmin = useIsAdmin();
   
   // Dialog states
   const [showCreateForm, setShowCreateForm] = useState(false);
@@ -367,6 +369,33 @@ export default function ServiceTicketsManagement() {
 
   const handleCompleteTicket = (ticket: ServiceTicket) => {
     completeTicketMutation.mutate(ticket.id);
+  };
+
+  // Delete ticket mutation
+  const deleteTicketMutation = useMutation({
+    mutationFn: async (ticketId: string) => {
+      await apiRequest('DELETE', `/api/service-tickets/${ticketId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/service-tickets'] });
+      toast({
+        title: 'Success',
+        description: 'Service ticket deleted successfully!',
+      });
+    },
+    onError: () => {
+      toast({
+        title: 'Error',
+        description: 'Failed to delete service ticket',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const handleDeleteTicket = (ticket: ServiceTicket) => {
+    if (window.confirm('Are you sure you want to delete this service ticket? This action cannot be undone.')) {
+      deleteTicketMutation.mutate(ticket.id);
+    }
   };
 
   // Enhanced badge components using the StatusBadge helper
@@ -861,6 +890,19 @@ export default function ServiceTicketsManagement() {
                                   <Check className="h-4 w-4" />
                                 </Button>
                               )}
+                              {isAdmin && (
+                                <Button 
+                                  variant="ghost" 
+                                  size="sm"
+                                  onClick={() => handleDeleteTicket(ticket)}
+                                  aria-label={`Delete ticket ${ticket.ticketId || ticket.id}`}
+                                  data-testid={`button-delete-ticket-${ticket.id}`}
+                                  disabled={deleteTicketMutation.isPending}
+                                  className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              )}
                             </div>
                           </td>
                         </motion.tr>
@@ -917,6 +959,17 @@ export default function ServiceTicketsManagement() {
                                       <Button variant="default" size="sm" onClick={() => handleCompleteTicket(ticket)}>
                                         <Check className="h-4 w-4 mr-1" />
                                         Mark Complete
+                                      </Button>
+                                    )}
+                                    {isAdmin && (
+                                      <Button 
+                                        variant="destructive" 
+                                        size="sm" 
+                                        onClick={() => handleDeleteTicket(ticket)}
+                                        disabled={deleteTicketMutation.isPending}
+                                      >
+                                        <Trash2 className="h-4 w-4 mr-1" />
+                                        Delete
                                       </Button>
                                     )}
                                   </div>
