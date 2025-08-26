@@ -1,0 +1,107 @@
+1. Pending Action (Define + Measure)
+
+Goal: Ensure every booking has vendor & driver assigned quickly and correctly.
+
+System Actions:
+
+👤 Assign Vendor (blue button)
+
+🚗 Assign Driver (purple button)
+
+📍 Start Trip (orange button when ready)
+
+Six Sigma Monitoring:
+
+KPI: % bookings assigned within SLA (e.g., 15 mins)
+
+AI alert if booking remains unassigned beyond SLA
+
+Error rate tracking: duplicate bookings, wrong vehicle type
+
+2. Active Trip (Measure + Analyze)
+
+Goal: Trips run smoothly, within SLA, without customer complaints.
+
+System Actions:
+
+✅ Complete Trip (green button after drop)
+
+Six Sigma Monitoring:
+
+KPI: % trips on-time vs delayed
+
+AI tracks GPS pickup delays and ETA variance
+
+SLA risk prediction: AI warns if trip likely to breach
+
+3. Completed (Analyze + Improve)
+
+Goal: Capture quality & satisfaction before billing.
+
+System Actions:
+
+⭐ Collect Feedback (indigo button for customer feedback form)
+
+Six Sigma Monitoring:
+
+KPI: CSAT (Customer Satisfaction Score)
+
+Root cause tracking → frequent “low ratings” linked to driver/vendor
+
+Pareto chart in Analytics: 80% issues from 20% vendors/drivers
+
+4. Ready to Bill (Improve)
+
+Goal: Ensure invoices are accurate, transparent, and Six Sigma-compliant.
+
+System Actions:
+
+🧾 Generate Bill (teal button, multiple formats: PDF, GST invoice, corporate consolidated billing)
+
+Six Sigma Monitoring:
+
+KPI: Invoice accuracy % (AI compares trip → rate card → invoice)
+
+AI flags anomalies (e.g., base ₹1800 but invoice shows ₹2000)
+
+Auto-recommend corrections
+
+5. Billed & Closed (Control)
+
+Goal: Booking lifecycle ends only after compliance is validated.
+
+System Actions:
+
+✅ Mark as Closed (after payment confirmation)
+
+Six Sigma Monitoring:
+
+KPI: SLA breach % per week (should be <2%)
+
+Control chart dashboard (ongoing monitoring of booking cycle times)
+
+AI ensures closure only if: Vendor + Driver assigned ✅ | Trip completed ✅ | Feedback ✅ | Invoice ✅
+
+📊 Suggested UI/UX Enhancements
+
+Tab Dashboards (with Six Sigma KPIs at top):
+
+Pending → “Avg assignment time: 12 mins | SLA Breaches: 2%”
+
+Active → “Trips at Risk: 3 | Avg Delay: 5 mins”
+
+Completed → “Feedback Avg: 4.2 ★ | Complaints: 2%”
+
+Ready to Bill → “Invoice Accuracy: 99.2% | Pending Bills: 5”
+
+Closed → “SLA Compliance: 97% | Weekly Volume: 120 trips”
+
+AI Copilot Integration:
+
+“Show bookings likely to breach SLA today”
+
+“Which vendors are most reliable this week?”
+
+“Generate Six Sigma performance report for August”
+
+✅ This way, your workflow tabs double as Six Sigma DMAIC stages, and the AI continuously monitors errors, SLA breaches, and customer satisfaction.

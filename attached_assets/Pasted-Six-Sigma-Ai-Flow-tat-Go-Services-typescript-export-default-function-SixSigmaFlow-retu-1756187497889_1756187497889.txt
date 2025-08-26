@@ -1,0 +1,152 @@
+Six Sigma + Ai Flow (tat Go Services)
+· typescript
+
+
+export default function SixSigmaFlow() {
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-950 p-6">
+      <div className="max-w-7xl mx-auto">
+        <div className="mb-6 flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold">TatGO Six Sigma Workflow</h1>
+            <p className="text-sm opacity-70">DMAIC mapped to your tabs with live KPIs and AI assist</p>
+          </div>
+        </div>
+
+
+        {/* Flow diagram */}
+        <div className="grid lg:grid-cols-[1fr_360px] gap-6">
+          <div>
+            <div className="grid lg:grid-cols-5 gap-4">
+              {stages.map((s, i) => (
+                <div key={s.key}>
+                  <StageCard s={s} />
+                  {i < stages.length - 1 && (
+                    <div className="hidden lg:flex justify-center mt-2 text-gray-400"><ArrowRight/></div>
+                  )}
+                </div>
+              ))}
+            </div>
+
+
+            {/* Legend / Actions */}
+            <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="rounded-xl p-3 bg-white dark:bg-white/5 border border-black/5 dark:border-white/10">
+                <div className="text-sm font-semibold mb-1 flex items-center gap-2"><UserCheck size={16}/> Pending Actions</div>
+                <ul className="text-sm opacity-80 list-disc ml-5 space-y-1">
+                  <li>Assign Vendor</li>
+                  <li>Assign Driver & Vehicle</li>
+                  <li>Start Trip</li>
+                </ul>
+              </div>
+              <div className="rounded-xl p-3 bg-white dark:bg-white/5 border border-black/5 dark:border-white/10">
+                <div className="text-sm font-semibold mb-1 flex items-center gap-2"><Timer size={16}/> Active Trip</div>
+                <ul className="text-sm opacity-80 list-disc ml-5 space-y-1">
+                  <li>Monitor SLA / ETA</li>
+                  <li>Predict Breach Risk</li>
+                  <li>Complete Trip</li>
+                </ul>
+              </div>
+              <div className="rounded-xl p-3 bg-white dark:bg-white/5 border border-black/5 dark:border-white/10">
+                <div className="text-sm font-semibold mb-1 flex items-center gap-2"><Mail size={16}/> Completed</div>
+                <ul className="text-sm opacity-80 list-disc ml-5 space-y-1">
+                  <li>Collect Feedback (CSAT)</li>
+                  <li>Root Cause tagging</li>
+                </ul>
+              </div>
+              <div className="rounded-xl p-3 bg-white dark:bg-white/5 border border-black/5 dark:border-white/10">
+                <div className="text-sm font-semibold mb-1 flex items-center gap-2"><FileText size={16}/> Billing & Control</div>
+                <ul className="text-sm opacity-80 list-disc ml-5 space-y-1">
+                  <li>Generate Invoice (PDF/Excel)</li>
+                  <li>Accuracy check vs Rate Card</li>
+                  <li>Close & Archive</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+
+          {/* AI Assist Panel */}
+          <div className="rounded-2xl p-4 bg-white dark:bg-white/5 border border-black/5 dark:border-white/10">
+            <AIAssist />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+
+Awesome — I’ve added a drop-in React page to your canvas called “Six Sigma + AI Flow (TatGO Services)”.
+
+What you now have
+
+A DMAIC flow diagram mapped exactly to your tabs:
+
+Pending Action → Define/Measure
+
+Active Trip → Measure/Analyze
+
+Completed → Analyze/Improve
+
+Ready to Bill → Improve
+
+Billed & Closed → Control
+
+Per-stage live KPI blocks (mocked in the component; wire to your API).
+
+A right-side AI Assist panel that:
+
+Sends natural-language prompts to /api/ai/interpret (with sanitizing for markdown-wrapped JSON).
+
+Exports a Six Sigma report via /api/ai/report (expects a PDF blob response).
+
+One-click “Set Control Limits” helper text for managers.
+
+Where to plug it in
+
+Route it like:
+
+<Route path="/six-sigma" element={<PrivateRoute><SixSigmaFlow /></PrivateRoute>} />
+
+
+Add a sidebar item “Six Sigma” (or place it under Analytics).
+
+Backend hooks to implement
+
+POST /api/ai/interpret
+Input: { query, context: { module: "six-sigma" } }
+Output JSON: { explanation, path?, confidence?, alternatives? }
+
+POST /api/ai/report
+Input: { report: "six-sigma-dmaic", metrics, ask? }
+Output: PDF Blob (application/pdf) with charts & KPI summary.
+
+Data to feed the page (replace mocks)
+
+Pending: assignTimeMin, slaBreachesPct, backlog
+
+Active: atRisk, avgDelayMin
+
+Completed: csat, complaintsPct
+
+Ready to Bill: invoiceAccuracyPct, pendingBills
+
+Closed: slaCompliancePct, weeklyVolume
+
+Nice polish ideas
+
+Make each stage card clickable → navigate to its tab with the same filters.
+
+Color thresholds:
+
+SLA breach > 2% → warn (amber/red ring around the card).
+
+Invoice accuracy < 99% → label “Investigate”.
+
+Add a small “Why flagged?” popover to the At Risk KPI (explainability).
+
+Schedule a weekly auto-generated Six Sigma PDF to Management via email.
+
+If you want, I can also wire the AI Assist panel to your existing Command Palette Copilot so both share the same /api/ai/interpret backend and learning logs.
