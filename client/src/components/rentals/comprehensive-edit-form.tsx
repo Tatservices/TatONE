@@ -149,27 +149,23 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
     updateMutation.mutate(data);
   };
 
-  // If workflow is completed and user is not admin, show access denied
-  if (isWorkflowCompleted && !isAdmin) {
-    return (
-      <div className="p-6 text-center">
-        <div className="mb-4">
-          <User className="h-12 w-12 mx-auto text-gray-400" />
-        </div>
-        <h3 className="text-lg font-semibold text-gray-900 mb-2">Admin Access Required</h3>
-        <p className="text-gray-600 mb-4">
-          Only administrators can edit completed bookings. Please contact your admin for changes.
-        </p>
-        <Button onClick={onCancel} variant="outline">Close</Button>
-      </div>
-    );
-  }
+  // Determine if fields should be read-only
+  const isReadOnly = isWorkflowCompleted && !isAdmin;
 
   return (
     <PermissionManager booking={booking} action="edit">
       <div className="max-w-4xl mx-auto">
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            {isReadOnly && (
+              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-4">
+                <p className="text-yellow-800 text-sm flex items-center gap-2">
+                  <User className="w-4 h-4" />
+                  <strong>View Only:</strong> You can view booking details but cannot edit after driver assignment.
+                </p>
+              </div>
+            )}
+            
             <Tabs value={activeTab} onValueChange={setActiveTab}>
             <TabsList className="grid w-full grid-cols-6">
               <TabsTrigger value="booking">
@@ -215,7 +211,8 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
                         <FormItem>
                           <FormLabel>Company Name</FormLabel>
                           <FormControl>
-                            <Input {...field} />
+                            <Input
+                    disabled={isReadOnly} {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -228,7 +225,8 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
                         <FormItem>
                           <FormLabel>Customer Name</FormLabel>
                           <FormControl>
-                            <Input {...field} />
+                            <Input
+                    disabled={isReadOnly} {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -241,7 +239,8 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
                         <FormItem>
                           <FormLabel>Phone Number</FormLabel>
                           <FormControl>
-                            <Input {...field} />
+                            <Input
+                    disabled={isReadOnly} {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -254,7 +253,8 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
                         <FormItem>
                           <FormLabel>Email (Optional)</FormLabel>
                           <FormControl>
-                            <Input {...field} type="email" />
+                            <Input
+                    disabled={isReadOnly} {...field} type="email" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -267,7 +267,8 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
                         <FormItem>
                           <FormLabel>Date & Time</FormLabel>
                           <FormControl>
-                            <Input {...field} />
+                            <Input
+                    disabled={isReadOnly} {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -330,7 +331,8 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
                         <FormItem>
                           <FormLabel>Pickup Location</FormLabel>
                           <FormControl>
-                            <Input {...field} />
+                            <Input
+                    disabled={isReadOnly} {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -343,7 +345,8 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
                         <FormItem>
                           <FormLabel>Drop Location</FormLabel>
                           <FormControl>
-                            <Input {...field} />
+                            <Input
+                    disabled={isReadOnly} {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -357,7 +360,8 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
                       <FormItem>
                         <FormLabel>Special Requirements</FormLabel>
                         <FormControl>
-                          <Textarea {...field} rows={3} />
+                          <Textarea
+                    disabled={isReadOnly} {...field} rows={3} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -382,7 +386,8 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
                         <FormItem>
                           <FormLabel>Driver Name</FormLabel>
                           <FormControl>
-                            <Input {...field} />
+                            <Input
+                    disabled={isReadOnly} {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -395,7 +400,8 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
                         <FormItem>
                           <FormLabel>Driver Mobile</FormLabel>
                           <FormControl>
-                            <Input {...field} />
+                            <Input
+                    disabled={isReadOnly} {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -408,7 +414,8 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
                         <FormItem>
                           <FormLabel>Driver License</FormLabel>
                           <FormControl>
-                            <Input {...field} />
+                            <Input
+                    disabled={isReadOnly} {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -421,7 +428,8 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
                         <FormItem>
                           <FormLabel>Vehicle Registration</FormLabel>
                           <FormControl>
-                            <Input {...field} />
+                            <Input
+                    disabled={isReadOnly} {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -434,7 +442,8 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
                         <FormItem>
                           <FormLabel>Vehicle Model</FormLabel>
                           <FormControl>
-                            <Input {...field} />
+                            <Input
+                    disabled={isReadOnly} {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -447,7 +456,8 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
                         <FormItem>
                           <FormLabel>Vehicle Color</FormLabel>
                           <FormControl>
-                            <Input {...field} />
+                            <Input
+                    disabled={isReadOnly} {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -473,7 +483,8 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
                         <FormItem>
                           <FormLabel>Actual Pickup Location</FormLabel>
                           <FormControl>
-                            <Input {...field} />
+                            <Input
+                    disabled={isReadOnly} {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -486,7 +497,8 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
                         <FormItem>
                           <FormLabel>Actual Drop Location</FormLabel>
                           <FormControl>
-                            <Input {...field} />
+                            <Input
+                    disabled={isReadOnly} {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -511,7 +523,8 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
                         <FormItem>
                           <FormLabel>Odometer Start (KM)</FormLabel>
                           <FormControl>
-                            <Input {...field} type="number" />
+                            <Input
+                    disabled={isReadOnly} {...field} type="number" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -524,7 +537,8 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
                         <FormItem>
                           <FormLabel>Odometer End (KM)</FormLabel>
                           <FormControl>
-                            <Input {...field} type="number" />
+                            <Input
+                    disabled={isReadOnly} {...field} type="number" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -631,7 +645,8 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
                       <FormItem>
                         <FormLabel>Customer Feedback</FormLabel>
                         <FormControl>
-                          <Textarea {...field} rows={3} />
+                          <Textarea
+                    disabled={isReadOnly} {...field} rows={3} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -644,7 +659,8 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
                       <FormItem>
                         <FormLabel>Customer Complaints</FormLabel>
                         <FormControl>
-                          <Textarea {...field} rows={3} />
+                          <Textarea
+                    disabled={isReadOnly} {...field} rows={3} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -657,7 +673,8 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
                       <FormItem>
                         <FormLabel>Internal Notes</FormLabel>
                         <FormControl>
-                          <Textarea {...field} rows={3} />
+                          <Textarea
+                    disabled={isReadOnly} {...field} rows={3} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>

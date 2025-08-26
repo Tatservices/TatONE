@@ -18,6 +18,7 @@ import TripCompletionForm from "./trip-completion-form";
 import FeedbackForm from "./feedback-form";
 import ComprehensiveEditForm from "./comprehensive-edit-form";
 import WorkflowProgressView from "./workflow-progress-view";
+import BillPreview from "./bill-preview";
 import { generateCustomerMessage, generateDriverMessage, copyMessageToClipboard } from "./message-templates";
 
 interface WorkflowDashboardProps {
@@ -80,7 +81,7 @@ const getPriorityBadge = (priority: string) => {
   return configs[priority as keyof typeof configs] || configs.medium;
 };
 
-function BookingTableRow({ booking, onUpdate }: { booking: CarRental; onUpdate: () => void }) {
+function BookingTableRow({ booking, onUpdate, onDelete }: { booking: CarRental; onUpdate: () => void; onDelete: (id: string) => void }) {
   const statusConfig = getStatusConfig(booking.status);
   const StatusIcon = statusConfig.icon;
   const { toast } = useToast();
@@ -110,6 +111,8 @@ function BookingTableRow({ booking, onUpdate }: { booking: CarRental; onUpdate: 
       onUpdate();
     }
   });
+
+  const [showBillPreview, setShowBillPreview] = useState(false);
 
   const closeBookingMutation = useMutation({
     mutationFn: async () => {
@@ -288,7 +291,7 @@ function BookingTableRow({ booking, onUpdate }: { booking: CarRental; onUpdate: 
                   <AlertDialogFooter>
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
                     <AlertDialogAction 
-                      onClick={() => handleDeleteBooking(booking.id)}
+                      onClick={() => onDelete(booking.id)}
                       className="bg-red-600 hover:bg-red-700 text-white"
                     >
                       Delete Booking
@@ -423,16 +426,43 @@ function BookingTableRow({ booking, onUpdate }: { booking: CarRental; onUpdate: 
         <TooltipProvider key="billing-tooltip">
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button 
-                size="sm" 
-                className="bg-teal-600 hover:bg-teal-700"
-                onClick={() => generateBillMutation.mutate()}
-                disabled={generateBillMutation.isPending}
-              >
-                <Receipt className="w-4 h-4" />
-              </Button>
+              <Dialog open={showBillPreview} onOpenChange={setShowBillPreview}>
+                <DialogTrigger asChild>
+                  <Button 
+                    size="sm" 
+                    className="bg-teal-600 hover:bg-teal-700"
+                    disabled={generateBillMutation.isPending}
+                  >
+                    <Receipt className="w-4 h-4" />
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+                  <DialogHeader>
+                    <DialogTitle>Bill Preview - {booking.bookingId}</DialogTitle>
+                    <DialogDescription>
+                      Review billing details before generating invoice
+                    </DialogDescription>
+                  </DialogHeader>
+                  <BillPreview booking={booking} />
+                  <div className="flex justify-end gap-2 mt-4">
+                    <Button variant="outline" onClick={() => setShowBillPreview(false)}>
+                      Cancel
+                    </Button>
+                    <Button 
+                      onClick={() => {
+                        generateBillMutation.mutate();
+                        setShowBillPreview(false);
+                      }}
+                      disabled={generateBillMutation.isPending}
+                      className="bg-teal-600 hover:bg-teal-700"
+                    >
+                      {generateBillMutation.isPending ? "Generating..." : "Generate Bill"}
+                    </Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
             </TooltipTrigger>
-            <TooltipContent><p>Generate Bill</p></TooltipContent>
+            <TooltipContent><p>Preview & Generate Bill</p></TooltipContent>
           </Tooltip>
         </TooltipProvider>
       );
@@ -719,6 +749,7 @@ export default function WorkflowDashboard({ onCreateBooking }: WorkflowDashboard
                       onUpdate={() => {
                         // Data will refresh automatically via query invalidation
                       }}
+                      onDelete={handleDeleteBooking}
                     />
                   ))}
                 </TableBody>

@@ -31,7 +31,7 @@ export default function BillingDisplay({ booking, onEdit, readonly = false }: Bi
   };
 
   const totals = calculateTotals();
-  const hasInvoice = (booking.billingStatus === "generated" || booking.invoiceNumber);
+  const hasInvoice = (booking.billingStatus === "generated" && booking.invoiceNumber);
   
   // Debug log
   console.log("Billing Display - Has Invoice:", hasInvoice, "Billing Status:", booking.billingStatus, "Invoice Number:", booking.invoiceNumber);
