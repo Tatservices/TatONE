@@ -1,0 +1,170 @@
+A 403 on Vendor Billing → Import almost always means “the server blocked the request before it even looked at the file.” In our stack that can be caused by one of five things:
+
+no/bad Authorization header
+
+role/permission check failing (import is admin/billing-only)
+
+CORS preflight blocked (OPTIONS not allowed, origin/header not allowed)
+
+wrong Content-Type (JSON vs multipart), or you manually set the boundary
+
+you’re hitting the wrong path/method (or the route is not mounted)
+
+Below is a laser-focused fix you can drop in on both client and server + quick tests to prove it.
+
+1) Client: upload exactly as multipart/form-data (don’t set headers)
+// client/src/features/vendor-billing/import.ts
+import { apiFetch } from "@/lib/apiFetch"; // your unified client
+
+export async function importVendorBilling(file: File) {
+  const fd = new FormData();
+  fd.append("file", file);
+
+  // DO NOT set Content-Type—browser will set correct multipart boundary
+  return apiFetch("/api/vendor-billing/import", {
+    method: "POST",
+    body: fd,
+  }).then(r => r.json());
+}
+
+
+If you were doing headers: {'Content-Type':'multipart/form-data'} remove it—that breaks the boundary and causes 403/415 on many servers.
+
+2) Server: allow CORS, auth, and multipart on this route
+// server/index.ts (or routes.ts)
+import cors from "cors";
+import multer from "multer";
+import { auth } from "./auth/middleware"; // sets req.user
+import { requireRole } from "./auth/roles"; // checks RBAC
+
+const upload = multer({ limits: { fileSize: 5 * 1024 * 1024 } }); // 5MB CSV
+
+const corsOpts: cors.CorsOptions = {
+  origin: [
+    /tatifmservices\.replit\.app$/,
+    /spock\.replit\.dev$/, // your preview host
+  ],
+  credentials: true,
+  methods: ["GET","POST","PUT","PATCH","DELETE","OPTIONS"],
+  allowedHeaders: ["Authorization","Content-Type","X-Requested-With"],
+};
+
+app.use(cors(corsOpts));
+app.options("/api/vendor-billing/import", cors(corsOpts)); // handle preflight
+
+app.post(
+  "/api/vendor-billing/import",
+  auth,                                         // 401 if token missing/invalid
+  requireRole(["admin", "billing"]),            // 403 if role not allowed
+  upload.single("file"),                        // parse multipart
+  async (req, res) => {
+    if (!req.file) return res.status(400).json({ error: "file required" });
+
+    // TODO: validate CSV, parse rows, stage/commit
+    // const rows = await parseCsv(req.file.buffer)
+    // return res.json({ imported: rows.length, errors: [] })
+
+    res.json({ ok: true });
+  }
+);
+
+
+Common pitfall: if you previously gate imports only to admin, but you’re logged in as manager, you’ll get 403. Either add billing/manager to requireRole or log in as admin.
+
+3) Ensure the token actually goes out
+
+Your apiFetch should add the JWT and support CORS with cookies if you use them:
+
+// client/src/lib/apiFetch.ts
+const API_BASE = import.meta.env.VITE_API_BASE?.replace(/\/$/, "") || "";
+
+export async function apiFetch(path: string, opts: RequestInit = {}) {
+  const url = path.startsWith("http") ? path : `${API_BASE}${path}`;
+  const headers: Record<string, string> = {
+    ...(opts.headers as any),
+    Accept: "application/json",
+  };
+  const token = localStorage.getItem("tat_access_token");
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const res = await fetch(url, {
+    ...opts,
+    headers,
+    credentials: "include",
+    mode: "cors",
+  });
+
+  if (res.status === 401) throw new Error("UNAUTHORIZED");
+  if (res.status === 403) throw new Error("FORBIDDEN");
+  return res;
+}
+
+
+Smoke test in the browser console (after logging in):
+
+fetch('/api/vendor-billing/import', {
+  method: 'POST',
+  body: Object.assign(new FormData(), { file: new File(["a,b\n1,2"], "test.csv") })
+}).then(r=>r.status) // should be 200/400, NOT 403
+
+4) If you upload to object storage first (presigned flow)
+
+If your import expects a presigned URL → PUT → commit, a 403 often means the PUT didn’t include the exact headers the presign requires. Use this sequence:
+
+// Step 1: ask server for presign
+const meta = await apiFetch('/api/uploads/presign', {
+  method: 'POST',
+  body: JSON.stringify({ filename: file.name, contentType: file.type || 'text/csv' }),
+  headers: { 'Content-Type': 'application/json' },
+}).then(r=>r.json());
+
+// Step 2: PUT the file to meta.url with the same content-type
+await fetch(meta.url, { method: 'PUT', headers: { 'Content-Type': meta.contentType }, body: file });
+
+// Step 3: tell server to import from storage key
+await apiFetch('/api/vendor-billing/import/commit', {
+  method: 'POST',
+  body: JSON.stringify({ key: meta.key }),
+  headers: { 'Content-Type': 'application/json' },
+});
+
+
+Make sure you match Content-Type exactly—S3/CF will 403 if it doesn’t match the signed policy.
+
+5) Quick decision tree
+
+403 immediately (no network payload):
+→ Check RBAC on route (requireRole), and that you’re logged in as an allowed role.
+
+403 on OPTIONS preflight:
+→ Add app.options(route, cors(...)), include your origin in origin: [...], include Authorization in allowedHeaders.
+
+415/400 with server receiving request:
+→ You’re likely setting Content-Type: multipart/form-data manually. Remove it and use FormData.
+
+Still 403 only for large files:
+→ You’re not hitting the route at all (WAF/CDN), or you exceed size limit. Increase multer limit and any reverse proxy limits.
+
+6) Minimal CSV validator (optional, helps surface errors vs 403)
+// server/vendorBilling/importCsv.ts
+import Papa from "papaparse";
+
+export function validateCsv(buf: Buffer) {
+  const { data, errors } = Papa.parse(buf.toString("utf8"), { header: true, skipEmptyLines: true });
+  const rows = data as Record<string,string>[];
+  const bad = rows.filter(r => !r.InvoiceNo || !r.Amount || !r.Vendor);
+  return { rows, errors, badCount: bad.length };
+}
+
+
+Use inside the route to return 400 with details instead of a confusing 403.
+
+TL;DR – What to change right now
+
+On the client, upload with FormData and don’t set the Content-Type.
+
+On the server, add app.options CORS handler, ensure RBAC allows your role, and use multer.single('file').
+
+Confirm your apiFetch is attaching Authorization: Bearer <token>.
+
+Once you make those three changes, vendor-billing import should stop returning 403 and either succeed or give a clear 400 with validation feedback.
