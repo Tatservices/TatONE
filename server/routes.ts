@@ -1600,9 +1600,9 @@ export function registerRoutes(app: express.Application) {
   // Car Rental Workflow Routes
   app.post("/api/car-rentals/booking", async (req: Request, res: Response) => {
     try {
-      const { bookingOnlySchema } = await import("../shared/schema");
-      const validatedData = bookingOnlySchema.parse(req.body);
-      const booking = await storage.createBooking(validatedData);
+      const { insertCarRentalSchema } = await import("../shared/schema");
+      const validatedData = insertCarRentalSchema.parse(req.body);
+      const booking = await storage.createCarRental(validatedData);
       res.json(booking);
     } catch (error) {
       console.error("Create booking error:", error);

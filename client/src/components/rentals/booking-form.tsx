@@ -10,7 +10,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { VEHICLE_TYPES, BOOKING_TYPES, AC_OPTIONS, CUSTOMER_TYPES } from "@/types";
-import { bookingOnlySchema, type BookingFormData } from "@shared/schema";
+import { insertCarRentalSchema, type InsertCarRental } from "@shared/schema";
 
 interface BookingFormProps {
   onSuccess?: () => void;
@@ -27,8 +27,8 @@ export default function BookingForm({ onSuccess, onCancel }: BookingFormProps) {
     queryKey: ['/api/active-clients'],
   });
 
-  const form = useForm<BookingFormData>({
-    resolver: zodResolver(bookingOnlySchema),
+  const form = useForm<InsertCarRental>({
+    resolver: zodResolver(insertCarRentalSchema),
     defaultValues: {
       bookingId: "",
       customerType: "B2C",
@@ -74,7 +74,7 @@ export default function BookingForm({ onSuccess, onCancel }: BookingFormProps) {
   };
 
   const createBookingMutation = useMutation({
-    mutationFn: async (data: BookingFormData) => {
+    mutationFn: async (data: InsertCarRental) => {
       const response = await apiRequest("POST", "/api/car-rentals/booking", {
         ...data,
         createdBy: "system", // TODO: Get from auth context
@@ -100,7 +100,7 @@ export default function BookingForm({ onSuccess, onCancel }: BookingFormProps) {
     },
   });
 
-  const onSubmit = (data: BookingFormData) => {
+  const onSubmit = (data: InsertCarRental) => {
     createBookingMutation.mutate(data);
   };
 
@@ -140,7 +140,7 @@ export default function BookingForm({ onSuccess, onCancel }: BookingFormProps) {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Priority</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field.onChange} defaultValue={field.value || "medium"}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select priority" />
@@ -198,12 +198,12 @@ export default function BookingForm({ onSuccess, onCancel }: BookingFormProps) {
                     </FormLabel>
                     <FormControl>
                       {form.watch("customerType") === "B2B" ? (
-                        <Select onValueChange={field.onChange} value={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value || ""}>
                           <SelectTrigger>
                             <SelectValue placeholder="Select from Active Clients" />
                           </SelectTrigger>
                           <SelectContent>
-                            {activeClients.map((client: any) => (
+                            {(activeClients as any[]).map((client: any) => (
                               <SelectItem key={client.id} value={client.companyName}>
                                 {client.companyName}
                               </SelectItem>

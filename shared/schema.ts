@@ -706,7 +706,22 @@ export const insertServiceTicketSchema = createInsertSchema(serviceTickets).omit
   updatedAt: true,
 });
 
-export const insertCarRentalSchema = createInsertSchema(carRentals).omit({
+export const insertCarRentalSchema = createInsertSchema(carRentals, {
+  customerType: z.enum(["B2B", "B2C"]),
+  companyName: z.string().optional(),
+  customerName: z.string().min(1, "Customer name is required"),
+  customerPhone: z.string().min(1, "Customer phone is required"),
+  customerEmail: z.string().email().optional().or(z.literal("")),
+  bookingType: z.string().min(1, "Booking type is required"),
+  dateTime: z.string().min(1, "Date & time is required"),
+  pickupLocation: z.string().min(1, "Pickup location is required"),
+  pickupLocationMap: z.string().optional(),
+  dropLocation: z.string().min(1, "Drop location is required"),
+  vehicleType: z.string().min(1, "Vehicle type is required"),
+  acOption: z.string().min(1, "AC option is required"),
+  specialRequirements: z.string().optional(),
+  priority: z.string().optional(),
+}).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
@@ -715,6 +730,15 @@ export const insertCarRentalSchema = createInsertSchema(carRentals).omit({
   tripStartTime: true,
   tripEndTime: true,
   feedbackDate: true,
+}).refine((data) => {
+  // B2B requires company name, B2C makes it optional
+  if (data.customerType === "B2B" && (!data.companyName || data.companyName.trim() === "")) {
+    return false;
+  }
+  return true;
+}, {
+  message: "Company name is required for B2B bookings",
+  path: ["companyName"],
 });
 
 export const insertBookingAssignmentSchema = createInsertSchema(bookingAssignments).omit({
