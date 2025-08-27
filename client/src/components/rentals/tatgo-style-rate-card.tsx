@@ -53,7 +53,6 @@ interface RateRow {
 }
 
 export default function TatgoStyleRateCard() {
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [rateRows, setRateRows] = useState<RateRow[]>([{
     id: '1',
     serviceType: 'Local',
@@ -201,20 +200,11 @@ export default function TatgoStyleRateCard() {
   };
 
   return (
-    <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-      <DialogTrigger asChild>
-        <Button className="bg-blue-600 hover:bg-blue-700">
-          <Plus className="h-4 w-4 mr-2" />
-          Add Rate Card
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="max-w-7xl max-h-[95vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>TatGO Style Rate Card</DialogTitle>
-          <DialogDescription>
-            Create rate cards with TatGO's tabular format for different vehicle types and services.
-          </DialogDescription>
-        </DialogHeader>
+    <div>
+      <div className="mb-6">
+        <h3 className="text-lg font-semibold mb-2">TatGO Style Rate Card</h3>
+        <p className="text-sm text-gray-600">Create rate cards with TatGO's tabular format for different vehicle types and services.</p>
+      </div>
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
@@ -458,9 +448,6 @@ export default function TatgoStyleRateCard() {
 
             {/* Action Buttons */}
             <div className="flex justify-end space-x-4">
-              <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
-                Cancel
-              </Button>
               <Button 
                 type="submit" 
                 className="bg-blue-600 hover:bg-blue-700"
@@ -472,7 +459,6 @@ export default function TatgoStyleRateCard() {
             </div>
           </form>
         </Form>
-      </DialogContent>
-    </Dialog>
+    </div>
   );
 }
