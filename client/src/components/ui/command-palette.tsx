@@ -39,7 +39,7 @@ const navigationItems = [
   { label: "Client Billing", path: "/billing", icon: Receipt, category: "navigation" },
   { label: "Vendor Billing", path: "/vendor-billing", icon: FileText, category: "navigation" },
   { label: "Service Tickets", path: "/tickets", icon: Ticket, category: "navigation" },
-  { label: "Car Rentals", path: "/car-rentals", icon: Car, category: "navigation" },
+  { label: "TatGO Services", path: "/car-rentals", icon: Car, category: "navigation" },
   { label: "Analytics", path: "/analytics", icon: BarChart3, category: "navigation" },
   { label: "Admin", path: "/admin", icon: Shield, category: "navigation" },
   { label: "System Health", path: "/health", icon: BarChart3, category: "navigation" },
