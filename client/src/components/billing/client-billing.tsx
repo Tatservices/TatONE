@@ -303,6 +303,7 @@ export default function ClientBilling() {
             variant="outline"
             onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
             className="flex items-center gap-2"
+            title="Show more filter options"
           >
             <Filter className="h-4 w-4" />
             {showAdvancedFilters ? 'Hide Filters' : 'More Filters'}
@@ -348,6 +349,7 @@ export default function ClientBilling() {
                   description: "Downloading filtered billing data",
                 });
               }}
+              title="Export filtered data to Excel"
             >
               <Download className="h-4 w-4 mr-2" />
               Export Filtered
@@ -364,6 +366,7 @@ export default function ClientBilling() {
                 setShowAdvancedFilters(false);
               }}
               className="text-blue-600 hover:text-blue-700"
+              title="Clear all active filters"
             >
               Clear All Filters
             </Button>
@@ -393,6 +396,7 @@ export default function ClientBilling() {
                   variant="outline"
                   className="flex items-center gap-2"
                   data-testid="button-import-client-billing"
+                  title="Import billing data from Excel file"
                 >
                   <Upload className="h-4 w-4" />
                   Import
@@ -416,6 +420,7 @@ export default function ClientBilling() {
               }}
               className="flex items-center gap-2"
               data-testid="button-export-client-billing"
+              title="Export all billing data to Excel"
             >
               <Download className="h-4 w-4" />
               Export

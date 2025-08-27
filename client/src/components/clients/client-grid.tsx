@@ -429,7 +429,7 @@ export default function ClientGrid() {
                           size="sm" 
                           className="h-8 w-8 p-0 bg-green-600 hover:bg-green-700"
                           onClick={() => {
-                            window.location.href = `/client-billing?client=${encodeURIComponent(client.companyName)}`;
+                            window.location.href = `/billing?client=${encodeURIComponent(client.companyName)}`;
                           }}
                           title="Manage client billing"
                           data-testid={`button-billing-${client.id}`}
