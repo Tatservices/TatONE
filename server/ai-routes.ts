@@ -813,7 +813,7 @@ Feedback history: ${JSON.stringify(feedbackHistory.slice(-3))}`
   // Advanced AI Copilot Endpoints
   
   // Intent interpretation endpoint
-  app.post("/api/ai/interpret", async (req: Request, res: Response) => {
+  app.post("/api/ai/copilot/interpret", async (req: Request, res: Response) => {
     try {
       const { query, context } = req.body;
       if (!query || typeof query !== 'string') {
@@ -829,7 +829,7 @@ Feedback history: ${JSON.stringify(feedbackHistory.slice(-3))}`
   });
 
   // Action execution endpoint with preview
-  app.post("/api/ai/execute", async (req: Request, res: Response) => {
+  app.post("/api/ai/copilot/execute", async (req: Request, res: Response) => {
     try {
       const { intent, preview_only = true } = req.body;
       const userId = req.headers['user-id'] as string || 'anonymous';
@@ -847,7 +847,7 @@ Feedback history: ${JSON.stringify(feedbackHistory.slice(-3))}`
   });
 
   // Confirmation endpoint for executing previewed actions
-  app.post("/api/ai/confirm", async (req: Request, res: Response) => {
+  app.post("/api/ai/copilot/confirm", async (req: Request, res: Response) => {
     try {
       const { intent, approved } = req.body;
       const userId = req.headers['user-id'] as string || 'anonymous';
@@ -870,7 +870,7 @@ Feedback history: ${JSON.stringify(feedbackHistory.slice(-3))}`
   });
 
   // Audit trail endpoint
-  app.get("/api/ai/audit", async (req: Request, res: Response) => {
+  app.get("/api/ai/copilot/audit", async (req: Request, res: Response) => {
     try {
       const userId = req.query.user_id as string;
       const limit = parseInt(req.query.limit as string) || 50;
