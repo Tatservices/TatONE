@@ -15,7 +15,15 @@ import {
   Shield,
   User,
   Sparkles,
-  Loader2
+  Loader2,
+  BookOpen,
+  MapPin,
+  Clock,
+  Target,
+  Zap,
+  TrendingUp,
+  CheckCircle,
+  Brain
 } from "lucide-react";
 
 interface CommandPaletteProps {
@@ -118,6 +126,179 @@ function getRecentFeedback(limit = 10) {
   return logs.slice(-limit);
 }
 
+// Proactive AI Suggestions Component
+function ProactiveAISuggestions({ onSuggest }: { onSuggest: (suggestion: string) => void }) {
+  const [location] = useLocation();
+  
+  const getContextualSuggestions = () => {
+    const currentPath = location || "/";
+    
+    // Context-aware process learning suggestions
+    const suggestions = {
+      "/": [
+        {
+          title: "🎯 Learn Booking Workflow",
+          description: "Master the complete booking process from enquiry to billing",
+          suggestion: "Teach me the complete booking workflow step by step",
+          icon: BookOpen,
+          category: "Process Learning"
+        },
+        {
+          title: "⏰ Understand SLA Management",
+          description: "Learn how to monitor and manage service level agreements",
+          suggestion: "Explain SLA monitoring and management process",
+          icon: Clock,
+          category: "Process Learning"
+        }
+      ],
+      "/enquiries": [
+        {
+          title: "📝 Master Enquiry Process", 
+          description: "Learn how to convert enquiries into successful bookings",
+          suggestion: "Teach me how to process client enquiries effectively",
+          icon: Target,
+          category: "Workflow Guidance"
+        },
+        {
+          title: "💡 Booking Creation Tips",
+          description: "Best practices for creating bookings from enquiries",
+          suggestion: "Show me the best way to create a booking from this enquiry",
+          icon: Zap,
+          category: "Best Practices"
+        }
+      ],
+      "/tickets": [
+        {
+          title: "🎫 Service Ticket Lifecycle",
+          description: "Understand ticket creation, assignment, and resolution",
+          suggestion: "Walk me through the complete service ticket process",
+          icon: TrendingUp,
+          category: "Process Learning"
+        },
+        {
+          title: "🤝 Partner Assignment Guide",
+          description: "Learn how to assign tickets to service partners effectively",
+          suggestion: "Teach me how to assign tickets to the right service partners",
+          icon: CheckCircle,
+          category: "Workflow Guidance"
+        }
+      ],
+      "/car-rentals": [
+        {
+          title: "🚗 Booking Workflow Deep-Dive",
+          description: "Complete guide to car rental booking management",
+          suggestion: "Explain the entire car rental booking workflow in detail", 
+          icon: Car,
+          category: "Process Learning"
+        },
+        {
+          title: "🧠 AI Billing Optimization",
+          description: "Learn how automated billing and cost optimization works",
+          suggestion: "Teach me about AI-powered billing and cost optimization",
+          icon: Brain,
+          category: "Advanced Features"
+        }
+      ],
+      "/clients": [
+        {
+          title: "📊 Client Management Best Practices",
+          description: "Optimize client relationships and service delivery",
+          suggestion: "Show me best practices for managing active clients",
+          icon: Users,
+          category: "Best Practices"
+        }
+      ],
+      "/analytics": [
+        {
+          title: "📈 Analytics Mastery",
+          description: "Understand KPIs, metrics, and business intelligence",
+          suggestion: "Help me interpret these analytics and KPIs effectively",
+          icon: BarChart3,
+          category: "Business Intelligence"
+        }
+      ]
+    };
+    
+    return suggestions[currentPath] || suggestions["/"];
+  };
+  
+  const contextualSuggestions = getContextualSuggestions();
+  
+  return (
+    <div className="space-y-4">
+      {/* Header */}
+      <div className="text-center">
+        <div className="flex items-center justify-center gap-2 mb-2">
+          <Brain className="h-5 w-5 text-blue-500" />
+          <span className="text-sm font-medium text-blue-600">AI Process Learning</span>
+        </div>
+        <p className="text-xs text-gray-500">
+          Let me guide you through workflows and best practices
+        </p>
+      </div>
+      
+      {/* Contextual Suggestions */}
+      <div className="grid gap-2">
+        {contextualSuggestions.map((item, index) => (
+          <button
+            key={index}
+            onClick={() => onSuggest(item.suggestion)}
+            className="p-3 text-left border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-950/30 hover:border-blue-300 dark:hover:border-blue-700 transition-all group"
+          >
+            <div className="flex items-start gap-3">
+              <item.icon className="h-4 w-4 text-blue-500 mt-0.5 group-hover:text-blue-600" />
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 mb-1">
+                  <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
+                    {item.title}
+                  </p>
+                  <span className="text-xs px-2 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded-full whitespace-nowrap">
+                    {item.category}
+                  </span>
+                </div>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  {item.description}
+                </p>
+              </div>
+            </div>
+          </button>
+        ))}
+      </div>
+      
+      {/* Quick Learning Shortcuts */}
+      <div className="border-t border-gray-200 dark:border-gray-700 pt-3 mt-4">
+        <p className="text-xs text-gray-500 mb-2">Quick Learning Shortcuts:</p>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            onClick={() => onSuggest("What should I do when a new enquiry comes in?")}
+            className="text-xs px-3 py-2 bg-green-50 dark:bg-green-950/30 text-green-700 dark:text-green-300 rounded-lg hover:bg-green-100 dark:hover:bg-green-900/40 transition-colors"
+          >
+            💡 New Enquiry
+          </button>
+          <button
+            onClick={() => onSuggest("How do I track SLA compliance?")} 
+            className="text-xs px-3 py-2 bg-orange-50 dark:bg-orange-950/30 text-orange-700 dark:text-orange-300 rounded-lg hover:bg-orange-100 dark:hover:bg-orange-900/40 transition-colors"
+          >
+            ⏰ SLA Tracking
+          </button>
+          <button
+            onClick={() => onSuggest("Walk me through creating a car rental booking")}
+            className="text-xs px-3 py-2 bg-purple-50 dark:bg-purple-950/30 text-purple-700 dark:text-purple-300 rounded-lg hover:bg-purple-100 dark:hover:bg-purple-900/40 transition-colors"
+          >
+            🚗 Booking Guide
+          </button>
+          <button
+            onClick={() => onSuggest("Show me all pending tasks that need attention")}
+            className="text-xs px-3 py-2 bg-blue-50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/40 transition-colors"
+          >
+            📋 Pending Tasks
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // AI Copilot Panel Component
 function AICopilotPanel({ query, onNavigate, onSuggestionReceived, onClose }: { 
   query: string; 
@@ -195,16 +376,36 @@ function AICopilotPanel({ query, onNavigate, onSuggestionReceived, onClose }: {
 
   return (
     <div className="p-4 space-y-3 min-h-[200px]">
-      {!query.trim() && (
-        <div className="text-center py-8">
-          <Sparkles className="h-8 w-8 mx-auto mb-3 text-blue-500 opacity-50" />
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            Ask me anything about your facility management system
-          </p>
-          <p className="text-xs text-gray-400 dark:text-gray-500 mt-2">
-            Try: "Show me pending tickets" or "Create new enquiry"
-          </p>
-        </div>
+      {!query.trim() && !loading && !result && (
+        <ProactiveAISuggestions onSuggest={(suggestion) => {
+          // Auto-execute proactive suggestions
+          setLoading(true);
+          fetch("/api/ai/interpret", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ 
+              query: suggestion, 
+              feedbackHistory: getRecentFeedback(),
+              user: { role: "user", id: "current-user" },
+              proactive: true
+            })
+          })
+            .then(res => res.json())
+            .then(data => {
+              setResult(data);
+              if (data.path && onSuggestionReceived) {
+                onSuggestionReceived(suggestion, data.path);
+              }
+            })
+            .catch(error => {
+              console.error('AI request failed:', error);
+              setResult({ 
+                explanation: "I'm having trouble processing that request right now. Try using the quick search instead.",
+                confidence: 0.1
+              });
+            })
+            .finally(() => setLoading(false));
+        }} />
       )}
       
       {loading && (

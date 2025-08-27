@@ -1,5 +1,257 @@
 import express, { type Request, type Response } from "express";
 
+// Process Learning Response Generator
+function generateProcessGuidance(query: string, user: any) {
+  const q = query.toLowerCase();
+  
+  // Booking Workflow Process
+  if (/booking.*workflow|complete.*booking|booking.*process|step.*step.*booking/.test(q)) {
+    return {
+      action: "Booking Workflow Guide",
+      path: "/car-rentals",
+      explanation: "📚 **Complete Booking Workflow - Step by Step Guide**\n\n" +
+        "**Step 1: Enquiry Receipt** 📝\n" +
+        "• Client enquiry comes through web form, phone, or email\n" +
+        "• System auto-generates enquiry ID and timestamps\n" +
+        "• Details captured: pickup/drop locations, date/time, vehicle type, special requirements\n\n" +
+        
+        "**Step 2: Enquiry Processing** 🎯\n" +
+        "• Review client requirements and route feasibility\n" +
+        "• Quote generation based on distance, time, and vehicle type\n" +
+        "• Send quote to client via email/WhatsApp\n" +
+        "• Status: 'quoted' → 'confirmed' when client accepts\n\n" +
+        
+        "**Step 3: Booking Creation** ✅\n" +
+        "• Convert confirmed enquiry into active booking\n" +
+        "• Auto-assignment of booking ID\n" +
+        "• System triggers vendor allocation workflow\n\n" +
+        
+        "**Step 4: Vendor Assignment** 🚐\n" +
+        "• System searches available vendors by location/vehicle type\n" +
+        "• Manual assignment or auto-assignment based on rules\n" +
+        "• Vendor receives booking notification with client details\n" +
+        "• Vendor confirms availability and assigns driver\n\n" +
+        
+        "**Step 5: Driver & Vehicle Assignment** 👨‍✈️\n" +
+        "• Vendor assigns specific driver and vehicle\n" +
+        "• Driver details sent to client: name, mobile, license, vehicle details\n" +
+        "• Driver receives trip sheet with pickup/drop instructions\n\n" +
+        
+        "**Step 6: Trip Execution** 🛣️\n" +
+        "• Driver arrives at pickup location\n" +
+        "• Trip start logged with odometer reading\n" +
+        "• Real-time tracking (if enabled)\n" +
+        "• Trip completion with final odometer reading\n" +
+        "• Customer feedback collection\n\n" +
+        
+        "**Step 7: Billing & Invoice** 💰\n" +
+        "• AI-powered cost calculation based on actual KMs/hours\n" +
+        "• Invoice generation with GST\n" +
+        "• Payment tracking and reconciliation\n" +
+        "• Vendor payment processing\n\n" +
+        
+        "**🔄 Continuous Monitoring:**\n" +
+        "• SLA tracking at each step\n" +
+        "• Automated alerts for delays\n" +
+        "• Customer satisfaction scores\n" +
+        "• Performance analytics\n\n" +
+        
+        "Click the button above to see this workflow in action! 🚀",
+      confidence: 0.95,
+      alternatives: [
+        { action: "View Active Bookings", path: "/car-rentals", explanation: "See current booking statuses" },
+        { action: "SLA Dashboard", path: "/analytics", explanation: "Monitor booking SLA performance" }
+      ]
+    };
+  }
+  
+  // SLA Management Process
+  if (/sla.*management|sla.*monitoring|sla.*process|track.*sla/.test(q)) {
+    return {
+      action: "SLA Management Guide",
+      path: "/tickets",
+      explanation: "⏰ **SLA Management - Complete Process Guide**\n\n" +
+        "**Understanding SLA Levels:**\n" +
+        "• 🟢 **On Track**: Within 80% of SLA time\n" +
+        "• 🟡 **At Risk**: 80-95% of SLA time used\n" +
+        "• 🔴 **Critical**: 95-100% of SLA time used\n" +
+        "• 🚨 **Breached**: SLA time exceeded\n\n" +
+        
+        "**Step 1: SLA Definition** 📋\n" +
+        "• Service tickets: 24 hours for standard, 4 hours for urgent\n" +
+        "• Bookings: 2 hours for vendor assignment, 1 hour for driver assignment\n" +
+        "• Billing: 48 hours for invoice generation\n" +
+        "• Customer queries: 2 hours for first response\n\n" +
+        
+        "**Step 2: Real-time Monitoring** 📊\n" +
+        "• System calculates remaining time for each task\n" +
+        "• Color-coded status indicators across all modules\n" +
+        "• Dashboard shows SLA performance metrics\n" +
+        "• Automatic escalation triggers\n\n" +
+        
+        "**Step 3: Proactive Alerts** 🚨\n" +
+        "• Email notifications at 80% SLA threshold\n" +
+        "• WhatsApp alerts for critical items (95%)\n" +
+        "• Manager escalation for breached SLAs\n" +
+        "• Daily SLA summary reports\n\n" +
+        
+        "**Step 4: Breach Management** 🔧\n" +
+        "• Automatic breach logging with timestamp\n" +
+        "• Root cause analysis prompts\n" +
+        "• Corrective action tracking\n" +
+        "• Customer communication templates\n\n" +
+        
+        "**Step 5: Performance Analytics** 📈\n" +
+        "• SLA compliance rates by service type\n" +
+        "• Team performance comparisons\n" +
+        "• Trend analysis and improvement opportunities\n" +
+        "• Custom SLA reports\n\n" +
+        
+        "**Best Practices:**\n" +
+        "✅ Check SLA dashboard twice daily\n" +
+        "✅ Prioritize 'At Risk' items first\n" +
+        "✅ Communicate proactively with clients\n" +
+        "✅ Document all breach reasons\n" +
+        "✅ Review and optimize SLA targets monthly\n\n" +
+        
+        "Ready to master SLA management? 🎯",
+      confidence: 0.92,
+      alternatives: [
+        { action: "SLA Dashboard", path: "/analytics", explanation: "View current SLA performance" },
+        { action: "Service Tickets", path: "/tickets", explanation: "Manage active service tickets" }
+      ]
+    };
+  }
+  
+  // Service Ticket Process
+  if (/ticket.*process|service.*ticket|ticket.*lifecycle/.test(q)) {
+    return {
+      action: "Service Ticket Process Guide",
+      path: "/tickets",
+      explanation: "🎫 **Service Ticket Lifecycle - Complete Guide**\n\n" +
+        "**Step 1: Ticket Creation** 📝\n" +
+        "• Customer reports issue via phone, email, or portal\n" +
+        "• System auto-generates unique ticket ID\n" +
+        "• Priority assignment: Low, Medium, High, Critical\n" +
+        "• SLA timer starts based on priority level\n\n" +
+        
+        "**Step 2: Initial Assessment** 🔍\n" +
+        "• Technical team reviews issue description\n" +
+        "• Categorization: Technical, Billing, Service, Complaint\n" +
+        "• Resource requirement assessment\n" +
+        "• Preliminary resolution estimate\n\n" +
+        
+        "**Step 3: Partner Assignment** 🤝\n" +
+        "• System suggests best-fit service partners\n" +
+        "• Consider: location, expertise, availability, ratings\n" +
+        "• Partner notification with ticket details\n" +
+        "• Partner acceptance and timeline commitment\n\n" +
+        
+        "**Step 4: Work Execution** ⚡\n" +
+        "• Partner dispatches technician to site\n" +
+        "• Real-time status updates in system\n" +
+        "• Progress photos and work documentation\n" +
+        "• Customer interaction and feedback\n\n" +
+        
+        "**Step 5: Quality Check** ✅\n" +
+        "• Partner marks ticket as 'Resolved'\n" +
+        "• Customer satisfaction survey sent\n" +
+        "• Internal quality review process\n" +
+        "• Documentation and closure verification\n\n" +
+        
+        "**Step 6: Billing & Closure** 💰\n" +
+        "• Partner submits work completion invoice\n" +
+        "• Internal approval workflow\n" +
+        "• Client billing (if chargeable)\n" +
+        "• Final ticket closure and archiving\n\n" +
+        
+        "**SLA Monitoring Throughout:**\n" +
+        "• ⏱️ Response time tracking\n" +
+        "• 🎯 Resolution time monitoring\n" +
+        "• 📊 Quality score measurement\n" +
+        "• 🚨 Escalation triggers\n\n" +
+        
+        "**Key Performance Indicators:**\n" +
+        "• First Call Resolution Rate: >80%\n" +
+        "• Customer Satisfaction: >4.5/5\n" +
+        "• SLA Compliance: >95%\n" +
+        "• Average Resolution Time: <24 hours\n\n" +
+        
+        "Master the art of service excellence! 🌟",
+      confidence: 0.94,
+      alternatives: [
+        { action: "Create New Ticket", path: "/tickets?action=create", explanation: "Start the process with a new ticket" },
+        { action: "View Partner Performance", path: "/partners", explanation: "Check service partner ratings" }
+      ]
+    };
+  }
+  
+  // New Enquiry Process  
+  if (/new.*enquiry|enquiry.*process|handle.*enquiry/.test(q)) {
+    return {
+      action: "Enquiry Processing Guide",
+      path: "/enquiries", 
+      explanation: "📞 **New Enquiry Processing - Step-by-Step Guide**\n\n" +
+        "**Step 1: Enquiry Reception** 📨\n" +
+        "• Enquiry received via website, phone, email, or walk-in\n" +
+        "• Immediate auto-acknowledgment to client\n" +
+        "• System assigns unique enquiry ID\n" +
+        "• Basic client information capture\n\n" +
+        
+        "**Step 2: Requirement Analysis** 🔍\n" +
+        "• Service type identification (Transport, Facility Management, etc.)\n" +
+        "• Detailed requirement gathering\n" +
+        "• Location and timeline confirmation\n" +
+        "• Special requirements and constraints\n\n" +
+        
+        "**Step 3: Feasibility Assessment** ⚖️\n" +
+        "• Resource availability check\n" +
+        "• Partner network capability review\n" +
+        "• Cost estimation and pricing\n" +
+        "• Service level agreement definition\n\n" +
+        
+        "**Step 4: Quote Preparation** 💼\n" +
+        "• Detailed cost breakdown\n" +
+        "• Service scope and deliverables\n" +
+        "• Timeline and milestone definitions\n" +
+        "• Terms and conditions\n\n" +
+        
+        "**Step 5: Client Communication** 📧\n" +
+        "• Professional quote presentation\n" +
+        "• Clarification of any queries\n" +
+        "• Negotiation and final pricing\n" +
+        "• Service agreement finalization\n\n" +
+        
+        "**Step 6: Conversion to Booking** ✅\n" +
+        "• Quote acceptance confirmation\n" +
+        "• Active client onboarding\n" +
+        "• Service delivery planning\n" +
+        "• Booking/project initiation\n\n" +
+        
+        "**Follow-up Protocol:**\n" +
+        "• 📞 24 hours: Initial follow-up call\n" +
+        "• 📧 72 hours: Email reminder with quote\n" +
+        "• 📱 1 week: WhatsApp check-in\n" +
+        "• 📊 2 weeks: Mark as 'Lost' or continue nurturing\n\n" +
+        
+        "**Success Metrics:**\n" +
+        "• Response Time: <2 hours\n" +
+        "• Quote Turnaround: <24 hours\n" +
+        "• Conversion Rate: >25%\n" +
+        "• Customer Satisfaction: >4.0/5\n\n" +
+        
+        "Transform enquiries into successful partnerships! 🤝",
+      confidence: 0.91,
+      alternatives: [
+        { action: "View Recent Enquiries", path: "/enquiries", explanation: "Check latest enquiry status" },
+        { action: "Client Conversion Analytics", path: "/analytics", explanation: "Analyze conversion performance" }
+      ]
+    };
+  }
+  
+  return null;
+}
+
 export function registerAIRoutes(app: express.Application) {
   // AI Copilot endpoint for natural language queries
   app.post("/api/ai/interpret", async (req: Request, res: Response) => {
@@ -70,6 +322,16 @@ export function registerAIRoutes(app: express.Application) {
           explanation: "User management and system administration",
           confidence: 0.85
         });
+      }
+
+      // Enhanced AI learning and process guidance
+      const isProcessLearning = /teach|learn|explain|guide|walk.*through|step.*step|process|workflow|how.*to/.test(q);
+      
+      if (isProcessLearning) {
+        const processResponse = generateProcessGuidance(q, user);
+        if (processResponse) {
+          return res.json(processResponse);
+        }
       }
 
       // Import OpenAI dynamically for fallback
