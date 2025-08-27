@@ -119,13 +119,15 @@ function getRecentFeedback(limit = 10) {
 }
 
 // AI Copilot Panel Component
-function AICopilotPanel({ query, onNavigate, onSuggestionReceived }: { 
+function AICopilotPanel({ query, onNavigate, onSuggestionReceived, onClose }: { 
   query: string; 
   onNavigate: (path: string) => void;
   onSuggestionReceived?: (query: string, path: string) => void;
+  onClose?: () => void;
 }) {
   const [loading, setLoading] = useState(false);
   const [feedbackSubmitted, setFeedbackSubmitted] = useState<string | null>(null);
+  const [showFollowUp, setShowFollowUp] = useState(false);
   const [result, setResult] = useState<{ 
     action?: string; 
     path?: string; 
@@ -262,7 +264,10 @@ function AICopilotPanel({ query, onNavigate, onSuggestionReceived }: {
                       if (feedbackSubmitted) return;
                       setFeedbackSubmitted("correct");
                       saveFeedback(query, result.path!, "correct", result.path!, () => {
-                        setTimeout(() => setFeedbackSubmitted(null), 1500);
+                        // Auto-redirect after positive feedback
+                        setTimeout(() => {
+                          onNavigate(result.path!);
+                        }, 800);
                       });
                     }}
                     disabled={!!feedbackSubmitted}
@@ -273,7 +278,7 @@ function AICopilotPanel({ query, onNavigate, onSuggestionReceived }: {
                     }`}
                     data-testid="feedback-correct"
                   >
-                    {feedbackSubmitted === "correct" ? "✅ Thanks!" : "✅ Helpful"}
+                    {feedbackSubmitted === "correct" ? "✅ Redirecting..." : "✅ Helpful"}
                   </Button>
                   <Button
                     variant="outline"
@@ -282,7 +287,11 @@ function AICopilotPanel({ query, onNavigate, onSuggestionReceived }: {
                       if (feedbackSubmitted) return;
                       setFeedbackSubmitted("wrong");
                       saveFeedback(query, result.path!, "wrong", result.path!, () => {
-                        setTimeout(() => setFeedbackSubmitted(null), 1500);
+                        // Show follow-up options after negative feedback
+                        setTimeout(() => {
+                          setShowFollowUp(true);
+                          setFeedbackSubmitted(null);
+                        }, 1000);
                       });
                     }}
                     disabled={!!feedbackSubmitted}
@@ -304,7 +313,11 @@ function AICopilotPanel({ query, onNavigate, onSuggestionReceived }: {
                       if (feedbackSubmitted) return;
                       setFeedbackSubmitted("not_helpful");
                       saveFeedback(query, result.path!, "not_helpful", result.path!, () => {
-                        setTimeout(() => setFeedbackSubmitted(null), 1500);
+                        // Show follow-up options after negative feedback
+                        setTimeout(() => {
+                          setShowFollowUp(true);
+                          setFeedbackSubmitted(null);
+                        }, 1000);
                       });
                     }}
                     disabled={!!feedbackSubmitted}
@@ -324,7 +337,10 @@ function AICopilotPanel({ query, onNavigate, onSuggestionReceived }: {
                       if (feedbackSubmitted) return;
                       setFeedbackSubmitted("dismissed");
                       saveFeedback(query, result.path!, "dismissed", "manual_dismiss", () => {
-                        setTimeout(() => setFeedbackSubmitted(null), 1500);
+                        // Auto-close after dismissal
+                        setTimeout(() => {
+                          onNavigate(""); // This will trigger the close handler
+                        }, 600);
                       });
                     }}
                     disabled={!!feedbackSubmitted}
@@ -335,7 +351,7 @@ function AICopilotPanel({ query, onNavigate, onSuggestionReceived }: {
                     }`}
                     data-testid="feedback-dismiss"
                   >
-                    {feedbackSubmitted === "dismissed" ? "🚫 Dismissed" : "🚫 Dismiss"}
+                    {feedbackSubmitted === "dismissed" ? "🚫 Closing..." : "🚫 Dismiss"}
                   </Button>
                 </div>
               </div>
@@ -365,6 +381,68 @@ function AICopilotPanel({ query, onNavigate, onSuggestionReceived }: {
               ))}
             </div>
           )}
+        </div>
+      )}
+      
+      {/* Smart Follow-up after negative feedback */}
+      {showFollowUp && (
+        <div className="mt-4 p-4 bg-blue-50 dark:bg-blue-950/30 rounded-lg border border-blue-200 dark:border-blue-800">
+          <div className="flex items-center gap-2 mb-3">
+            <Sparkles className="h-4 w-4 text-blue-600" />
+            <p className="text-sm font-medium text-blue-800 dark:text-blue-200">
+              Anything else I can help with?
+            </p>
+          </div>
+          
+          <div className="space-y-2">
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setShowFollowUp(false);
+                  // Clear query to show fresh AI interface
+                  setResult(null);
+                }}
+                className="text-xs bg-blue-100 hover:bg-blue-150 text-blue-700 border-blue-300"
+              >
+                💭 Try Another Query
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  onNavigate("/");
+                }}
+                className="text-xs bg-green-100 hover:bg-green-150 text-green-700 border-green-300"
+              >
+                🏠 Go to Dashboard
+              </Button>
+            </div>
+            
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  onNavigate("/enquiries");
+                }}
+                className="text-xs bg-purple-100 hover:bg-purple-150 text-purple-700 border-purple-300"
+              >
+                📝 View Enquiries
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  if (onClose) onClose();
+                }}
+                className="text-xs bg-gray-100 hover:bg-gray-150 text-gray-700 border-gray-300"
+              >
+                ✖️ Close
+              </Button>
+            </div>
+          </div>
         </div>
       )}
     </div>
@@ -605,10 +683,16 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                 <AICopilotPanel 
                   query={query} 
                   onNavigate={(path) => {
-                    navigate(path);
-                    handleClose();
+                    if (path) {
+                      navigate(path);
+                      handleClose();
+                    } else {
+                      // Empty path means close
+                      handleClose();
+                    }
                   }}
                   onSuggestionReceived={(query, path) => setLastAiSuggestion({ query, path })}
+                  onClose={handleClose}
                 />
                 <div className="px-4 pb-3 text-[11px] text-gray-500 border-t border-gray-200 dark:border-gray-700 pt-2">
                   💡 Feedback improves suggestions over time. Logs stored in localStorage.
