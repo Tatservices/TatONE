@@ -11,6 +11,38 @@ import healthRoutes from "./routes/health";
 import analyticsRoutes from "./routes/analytics";
 import { ObjectStorageService } from "./objectStorage";
 
+// Robust date parsing utility
+function parseDate(value: any): string | null {
+  if (!value) return null;
+  
+  try {
+    // If it's already a Date object
+    if (value instanceof Date) {
+      return isNaN(value.getTime()) ? null : value.toISOString();
+    }
+    
+    // If it's a string, try to parse it
+    if (typeof value === 'string') {
+      const trimmed = value.trim();
+      if (!trimmed) return null;
+      
+      const date = new Date(trimmed);
+      return isNaN(date.getTime()) ? null : date.toISOString();
+    }
+    
+    // If it's a number (Excel date serial number)
+    if (typeof value === 'number') {
+      const date = new Date(value);
+      return isNaN(date.getTime()) ? null : date.toISOString();
+    }
+    
+    return null;
+  } catch (error) {
+    console.error('Error parsing date:', value, error);
+    return null;
+  }
+}
+
 // Auth middleware to require authentication
 function requireAuth(req: express.Request, res: express.Response, next: express.NextFunction) {
   if (!req.user) {
@@ -1460,8 +1492,8 @@ export function registerRoutes(app: express.Application) {
             invoiceNumber: row["Invoice Number"] ? String(row["Invoice Number"]).trim() : '',
             amount: parseFloat(String(row["Amount"] || '0').replace(/[^\d.-]/g, '') || '0'),
             status: row["Status"] ? String(row["Status"]).toLowerCase().trim() : 'pending',
-            invoiceDate: row["Invoice Date"] ? new Date(row["Invoice Date"]).toISOString() : null,
-            paymentDue: row["Payment Due Date"] ? new Date(row["Payment Due Date"]).toISOString() : null,
+            invoiceDate: parseDate(row["Invoice Date"]),
+            paymentDue: parseDate(row["Payment Due Date"]),
             serviceType: row["Service Type"] ? String(row["Service Type"]).trim() : '',
             billingPeriod: row["Billing Period"] ? String(row["Billing Period"]).trim() : '',
             description: row["Description"] ? String(row["Description"]).trim() : ''
@@ -1693,8 +1725,8 @@ export function registerRoutes(app: express.Application) {
             invoiceNumber: row["Invoice Number"] ? String(row["Invoice Number"]).trim() : '',
             amount: parseFloat(String(row["Amount"] || '0').replace(/[^\d.-]/g, '') || '0'),
             status: row["Status"] ? String(row["Status"]).toLowerCase().trim() : 'pending',
-            issueDate: row["Issue Date"] ? new Date(row["Issue Date"]).toISOString() : null,
-            dueDate: row["Due Date"] ? new Date(row["Due Date"]).toISOString() : null,
+            issueDate: parseDate(row["Issue Date"]),
+            dueDate: parseDate(row["Due Date"]),
             serviceType: row["Service Type"] ? String(row["Service Type"]).trim() : '',
             billingPeriod: row["Billing Period"] ? String(row["Billing Period"]).trim() : ''
           };
