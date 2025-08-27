@@ -277,6 +277,17 @@ export default function Dashboard() {
 
     // Activities
     const [activities, setActivities] = useState<{ ts: string; text: string }[]>([]);
+    
+    // Fetch recent activities from API
+    const { data: dashboardData } = useQuery({
+      queryKey: ["/api/dashboard"],
+      queryFn: async () => {
+        const response = await fetch("/api/dashboard");
+        if (!response.ok) throw new Error("Failed to fetch dashboard data");
+        return response.json();
+      },
+      refetchInterval: 30000 // Refresh every 30 seconds
+    });
 
     // Helpers
     const inr = (n: number) =>
@@ -496,16 +507,59 @@ export default function Dashboard() {
         <div className="bg-white rounded-2xl shadow-lg p-6">
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-lg font-semibold text-gray-700">Recent Activities</h2>
-            <Button variant="outline" size="sm" className="text-xs">View All Activities</Button>
+            <Button variant="outline" size="sm" className="text-xs" title="View all system activities">View All Activities</Button>
           </div>
           <div className="space-y-4">
-            <div className="text-center py-8">
-              <div className="text-gray-400 mb-2">
-                <Activity className="h-12 w-12 mx-auto" />
+            {dashboardData?.activities?.length > 0 ? (
+              dashboardData.activities.map((activity: any, index: number) => {
+                const IconComponent = {
+                  FileText,
+                  Users,
+                  Building2,
+                  Activity
+                }[activity.icon] || Activity;
+                
+                const colorClasses = {
+                  blue: 'bg-blue-100 text-blue-600',
+                  green: 'bg-green-100 text-green-600', 
+                  purple: 'bg-purple-100 text-purple-600',
+                  orange: 'bg-orange-100 text-orange-600'
+                }[activity.color] || 'bg-gray-100 text-gray-600';
+                
+                return (
+                  <motion.div
+                    key={activity.id}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: index * 0.1 }}
+                    className="flex items-start space-x-3 p-3 rounded-lg hover:bg-gray-50 transition-colors"
+                  >
+                    <div className={`p-2 rounded-lg ${colorClasses}`}>
+                      <IconComponent className="h-4 w-4" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-gray-900 truncate">
+                        {activity.title}
+                      </p>
+                      <p className="text-xs text-gray-500 truncate">
+                        {activity.description}
+                      </p>
+                      <p className="text-xs text-gray-400 mt-1">
+                        {new Date(activity.timestamp).toLocaleString()}
+                      </p>
+                    </div>
+                  </motion.div>
+                );
+              })
+            ) : (
+              <div className="text-center py-8">
+                <div className="text-gray-400 mb-2">
+                  <Activity className="h-12 w-12 mx-auto" />
+                </div>
+                <p className="text-gray-500 text-sm">No recent activities</p>
+                <p className="text-gray-400 text-xs mt-1">Activities will appear here as you use the system</p>
               </div>
-              <p className="text-gray-500 text-sm">No recent activities</p>
-              <p className="text-gray-400 text-xs mt-1">Activities will appear here as you use the system</p>
-            </div>
+            )}
           </div>
         </div>
       </div>

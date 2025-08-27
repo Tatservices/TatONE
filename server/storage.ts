@@ -42,6 +42,7 @@ export interface IStorage {
   updateEnquiry(id: string, enquiry: Partial<InsertEnquiry>): Promise<Enquiry>;
   deleteEnquiry(id: string): Promise<void>;
   searchEnquiries(query: string): Promise<Enquiry[]>;
+  getRecentEnquiries(limit: number): Promise<Enquiry[]>;
 
   // Service Partners
   getServicePartners(): Promise<ServicePartner[]>;
@@ -50,6 +51,7 @@ export interface IStorage {
   updateServicePartner(id: string, partner: Partial<InsertServicePartner>): Promise<ServicePartner>;
   deleteServicePartner(id: string): Promise<void>;
   searchServicePartners(query: string): Promise<ServicePartner[]>;
+  getRecentPartners(limit: number): Promise<ServicePartner[]>;
 
   // Active Clients
   getActiveClients(): Promise<ActiveClient[]>;
@@ -58,6 +60,7 @@ export interface IStorage {
   updateActiveClient(id: string, client: Partial<InsertActiveClient>): Promise<ActiveClient>;
   deleteActiveClient(id: string): Promise<void>;
   searchActiveClients(query: string): Promise<ActiveClient[]>;
+  getRecentClients(limit: number): Promise<ActiveClient[]>;
 
   // Service Tickets
   getServiceTickets(): Promise<ServiceTicket[]>;
@@ -323,6 +326,12 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(enquiries.createdAt));
   }
 
+  async getRecentEnquiries(limit: number): Promise<Enquiry[]> {
+    return await db.select().from(enquiries)
+      .orderBy(desc(enquiries.createdAt))
+      .limit(limit);
+  }
+
   // Service Partners
   async getServicePartners(): Promise<ServicePartner[]> {
     return await db.select().from(servicePartners).orderBy(desc(servicePartners.createdAt));
@@ -371,6 +380,12 @@ export class DatabaseStorage implements IStorage {
         )
       )
       .orderBy(desc(servicePartners.createdAt));
+  }
+
+  async getRecentPartners(limit: number): Promise<ServicePartner[]> {
+    return await db.select().from(servicePartners)
+      .orderBy(desc(servicePartners.createdAt))
+      .limit(limit);
   }
 
   // Active Clients
@@ -434,6 +449,12 @@ export class DatabaseStorage implements IStorage {
         )
       )
       .orderBy(desc(activeClients.createdAt));
+  }
+
+  async getRecentClients(limit: number): Promise<ActiveClient[]> {
+    return await db.select().from(activeClients)
+      .orderBy(desc(activeClients.createdAt))
+      .limit(limit);
   }
 
   // Service Tickets

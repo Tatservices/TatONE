@@ -1428,8 +1428,58 @@ export function registerRoutes(app: express.Application) {
   // Dashboard routes
   app.get("/api/dashboard", async (req: Request, res: Response) => {
     try {
-      // Return basic dashboard data - you can customize this
-      res.json({ message: "Dashboard data" });
+      // Generate recent activities from actual system data
+      const activities = [];
+      
+      // Fetch recent enquiries (last 10)
+      const recentEnquiries = await storage.getRecentEnquiries(5);
+      recentEnquiries.forEach(enquiry => {
+        activities.push({
+          id: `enquiry-${enquiry.id}`,
+          type: 'enquiry',
+          title: `New enquiry from ${enquiry.companyName}`,
+          description: `${enquiry.contactPerson} submitted enquiry for ${enquiry.serviceCategories?.length || 0} services`,
+          timestamp: enquiry.createdAt || new Date().toISOString(),
+          icon: 'FileText',
+          color: 'blue'
+        });
+      });
+      
+      // Fetch recent clients (last 5)
+      const recentClients = await storage.getRecentClients(3);
+      recentClients.forEach(client => {
+        activities.push({
+          id: `client-${client.id}`,
+          type: 'client',
+          title: `New client added: ${client.companyName}`,
+          description: `Active client ${client.contactPerson} was added to the system`,
+          timestamp: client.createdAt || new Date().toISOString(),
+          icon: 'Users',
+          color: 'green'
+        });
+      });
+      
+      // Fetch recent service partners (last 3)
+      const recentPartners = await storage.getRecentPartners(2);
+      recentPartners.forEach(partner => {
+        activities.push({
+          id: `partner-${partner.id}`,
+          type: 'partner',
+          title: `Service partner registered: ${partner.companyName}`,
+          description: `${partner.contactPerson} (${partner.serviceTypes?.join(', ') || 'Multiple services'})`,
+          timestamp: partner.createdAt || new Date().toISOString(),
+          icon: 'Building2',
+          color: 'purple'
+        });
+      });
+      
+      // Sort activities by timestamp (most recent first)
+      activities.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+      
+      res.json({ 
+        message: "Dashboard data",
+        activities: activities.slice(0, 8) // Return top 8 activities
+      });
     } catch (error) {
       console.error("Dashboard error:", error);
       res.status(500).json({ message: "Internal server error" });
