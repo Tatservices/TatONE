@@ -160,10 +160,13 @@ export default function SettingsPage() {
   };
 
   const handleSaveNotifications = () => {
+    console.log("🔔 Saving notification preferences:", notifications);
+    
     // API call to save notification preferences
     toast({
       title: "Notifications Updated",
-      description: "Your notification preferences have been saved.",
+      description: "Your notification preferences have been saved successfully.",
+      duration: 3000,
     });
   };
 
@@ -445,56 +448,64 @@ export default function SettingsPage() {
                       </div>
                     </div>
                     
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <Label>Push Notifications</Label>
-                        <p className="text-sm text-gray-600">Browser push notifications</p>
+                    <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <Label className="text-base font-medium">Push Notifications</Label>
+                          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">Browser push notifications</p>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={notifications.pushNotifications}
+                          onChange={(e) => setNotifications({ ...notifications, pushNotifications: e.target.checked })}
+                          className="h-5 w-5 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                        />
                       </div>
-                      <input
-                        type="checkbox"
-                        checked={notifications.pushNotifications}
-                        onChange={(e) => setNotifications({ ...notifications, pushNotifications: e.target.checked })}
-                        className="h-4 w-4"
-                      />
                     </div>
                     
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <Label>Weekly Reports</Label>
-                        <p className="text-sm text-gray-600">Receive weekly summary reports</p>
+                    <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <Label className="text-base font-medium">Weekly Reports</Label>
+                          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">Receive weekly summary reports</p>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={notifications.weeklyReports}
+                          onChange={(e) => setNotifications({ ...notifications, weeklyReports: e.target.checked })}
+                          className="h-5 w-5 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                        />
                       </div>
-                      <input
-                        type="checkbox"
-                        checked={notifications.weeklyReports}
-                        onChange={(e) => setNotifications({ ...notifications, weeklyReports: e.target.checked })}
-                        className="h-4 w-4"
-                      />
                     </div>
                     
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <Label>System Alerts</Label>
-                        <p className="text-sm text-gray-600">Important system notifications</p>
+                    <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <Label className="text-base font-medium">System Alerts</Label>
+                          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">Important system notifications</p>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={notifications.systemAlerts}
+                          onChange={(e) => setNotifications({ ...notifications, systemAlerts: e.target.checked })}
+                          className="h-5 w-5 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                        />
                       </div>
-                      <input
-                        type="checkbox"
-                        checked={notifications.systemAlerts}
-                        onChange={(e) => setNotifications({ ...notifications, systemAlerts: e.target.checked })}
-                        className="h-4 w-4"
-                      />
                     </div>
                     
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <Label>Maintenance Updates</Label>
-                        <p className="text-sm text-gray-600">Planned maintenance notifications</p>
+                    <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <Label className="text-base font-medium">Maintenance Updates</Label>
+                          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">Planned maintenance notifications</p>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={notifications.maintenanceUpdates}
+                          onChange={(e) => setNotifications({ ...notifications, maintenanceUpdates: e.target.checked })}
+                          className="h-5 w-5 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                        />
                       </div>
-                      <input
-                        type="checkbox"
-                        checked={notifications.maintenanceUpdates}
-                        onChange={(e) => setNotifications({ ...notifications, maintenanceUpdates: e.target.checked })}
-                        className="h-4 w-4"
-                      />
                     </div>
                   </div>
                   
