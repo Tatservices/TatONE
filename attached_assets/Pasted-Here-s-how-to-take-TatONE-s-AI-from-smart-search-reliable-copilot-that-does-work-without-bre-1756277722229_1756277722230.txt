@@ -1,0 +1,328 @@
+Here’s how to take TatONE’s AI from “smart search” → “reliable copilot that does work” — without breaking safety or UX.
+
+What to add next (high-impact)
+
+Intent → Action with Guardrails (aka “safe actions”)
+
+Map natural text to a small set of executable actions with required slots.
+
+Always show a preview (diff/summary) and ask for confirm before any write.
+
+Log every AI action to an audit trail.
+
+Slot-filling + validation
+
+When slots are missing/ambiguous, AI asks crisp questions:
+“I need a pickup time (IST) and vehicle type (Sedan/SUV/Crysta).”
+
+Validate: email/phone, date ranges, AC/Non-AC, rate plan exists, driver/vehicle availability.
+
+Deterministic routing by confidence
+
+confidence ≥ 0.8 → take user to screen with pre-filled form (no auto-save).
+
+0.5–0.79 → show top 2 interpretations + “Which one?”
+
+< 0.5 → fall back to Quick Search only.
+
+On-platform RAG (no hallucinations)
+
+Index your menus, fields, vehicle types, rate plans, FAQs, SOPs as vectors.
+
+Retrieval is scoped by role (Admin/Manager/Agent) and by tenant/org.
+
+Alias dictionary + industry taxonomy
+
+Map “cab / taxi / car / vehicle”, “ETS / employee transport”, “outstation = OS trip”, etc.
+
+Store as a JSON that the interpreter consults before calling a model.
+
+AI Hints inside forms
+
+When a user types “Crysta 8hrs tomorrow 10am PTS→Hotel” in a single field, parse → populate all fields, highlight what was inferred.
+
+Explainability chip
+
+Small “Why?” popover: “Matched ‘sedan booking’ → RatePlan(HB-SEDAN-H4) for Client(People10); availability found for 10:00–14:00.”
+
+Continuous learning loop
+
+One-click feedback: ✅ Helpful / ❌ Wrong.
+
+Store {query, normalized_intent, choice, verdict} → nightly job updates synonyms and negative examples.
+
+Safety rails for billing & data
+
+“Dry-run bill” first; show line items + business rules used (DA/Night, extra KM, toll).
+
+Admin-only “override”, always needs a reason.
+
+Observability
+
+Metrics: hit rate, disambiguation rate, auto-fill success, cancel-after-preview, per-intent latency, per-role satisfaction.
+
+Minimal wiring (TypeScript sketches)
+Intent schema
+// ai/intents.ts
+export type Intent =
+  | { kind: "CREATE_BOOKING"
+      , company: string, customerName: string, phone: string
+      , datetimeISO: string, vehicleType: "SEDAN"|"SUV"|"CRYSTA"|"TT"|"BUS"
+      , route: { pickup: string, drop: string }
+      , bookingType: "H4"|"H8"|"H12"|"AIR_PICK"|"AIR_DROP"|"OUTSTATION"|"ETS_ADHOC"|"ETS_PND"|"CUSTOM"
+      , ac: boolean
+    }
+  | { kind: "ASSIGN_DRIVER"; bookingId: string; driverId?: string; vehicleId?: string; vendorId?: string }
+  | { kind: "CLOSE_TRIP"; bookingId: string; openKm: number; closeKm: number
+      , openTime: string; closeTime: string; toll?: number; parking?: number }
+  | { kind: "GENERATE_BILL"; bookingId: string; dryRun: boolean };
+
+export type IntentResult =
+  | { ok: true; preview?: any; redirect?: string; confidence: number; explanation: string }
+  | { ok: false; needs: Array<{field: string; prompt: string}>; confidence: number; explanation: string };
+
+Interpreter entrypoint
+// ai/interpret.ts
+import { Intent } from "./intents";
+import { normalize, findSynonym, parseDateTime, validateSlots } from "./nlp";
+
+export async function interpret(query: string, ctx: { role: string, orgId: string }): Promise<Intent | {needs: any[]}> {
+  const q = normalize(query, findSynonym);
+  // rule-first quick paths (deterministic)
+  if (q.startsWith("book")) return ruleBasedCreateBooking(q);
+  if (q.includes("assign driver")) return parseAssign(q);
+  // otherwise hit LLM with RAG context (menus, fields, rate plans)
+  return await llmWithContext(q, ctx);
+}
+
+Safe action executor
+// ai/execute.ts
+import { z } from "zod";
+import { apiFetch } from "@/lib/apiFetch";
+import { audit } from "@/lib/audit";
+
+export async function execute(intent, user) {
+  const preview = await simulate(intent); // NEVER write on first pass
+  return {
+    preview,
+    confirm: async (approved: boolean) => {
+      if (!approved) return { ok: false };
+      const res = await commit(intent); // real API writes
+      await audit(user, intent, res);
+      return { ok: true, redirect: res.redirect };
+    }
+  };
+}
+
+async function simulate(intent) {
+  if (intent.kind === "GENERATE_BILL") {
+    const r = await apiFetch(`/api/billing/preview/${intent.bookingId}`);
+    return r.json(); // line items, rules applied, totals
+  }
+  // …other simulations
+}
+
+UI hook (confidence & preview)
+// features/copilot/useCopilot.ts
+export function useCopilot() {
+  const [state, set] = useState({ loading:false, result:null });
+  return {
+    async ask(q:string) {
+      set({ loading:true, result:null });
+      const r = await fetch("/api/ai/interpret", { method:"POST", body: JSON.stringify({ q }) }).then(r=>r.json());
+      set({ loading:false, result:r });
+    },
+    confirm: async () => { /* calls execute(...).confirm(true) and routes */ },
+  };
+}
+
+Content packs you should give the AI (RAG)
+
+Ontology JSON: menus, fields, statuses, booking types, vehicle types, AC options, vendor/driver/vehicle states.
+
+Rate rules: H4/H8/H12 thresholds, DA/Night windows, Outstation 300 km/day cap, ETS logic, custom package.
+
+SOPs: assignment SLAs, billing overrides policy, message templates.
+
+Client/Vendor aliases: “People10 = P10”, “PTS = Peenya Toll Station”, etc.
+
+Store these in /ai/knowledge/*.md|.json and embed them (or load as structured context) for the model.
+
+Prompts (keep them short & structured)
+
+System prompt (excerpt):
+
+You are TatONE’s copilot. Your job is to convert natural language into one of the supported intents and fill slots from text.
+If you are not ≥80% confident, ask for the missing fields.
+NEVER create or modify data without user confirmation.
+Use TatONE terminology and rate rules in the attached knowledge.
+
+User prompt template:
+
+User: {query}
+
+You must return a single JSON object: {intent, slots, confidence, explanation, missing}
+
+QA & success metrics (add to your test plan)
+
+Hit-rate: % queries resolved without human search. Target ≥70%.
+
+Disambiguation-rate: % queries needing one follow-up ≤25%.
+
+Action-conversion: % previews that users confirm ≥60%.
+
+Error-rate: failed writes <1%.
+
+Billing parity: AI bill preview vs manual calc must match 100% on golden set.
+
+Example queries TatONE should ace
+
+“book crysta 8hrs tomorrow 10am PTS to hotel for Smitha 9611233337 People10 (AC)”
+
+“assign driver Manju and KA02MJ4264 to 250826T432”
+
+“close trip 250826T432 12:05→16:10 km 12100→12168 toll 180 parking 100”
+
+“generate bill for 250826T432 (preview)”
+
+“show pending vendor assignments today”
+
+“which bookings risk SLA this evening?”
+
+If you want, I can compress this into a tiny starter package in your repo (/ai) with the intent schema, interpreter stubs, and a small knowledge JSON so your team can wire it up fast.
+
+You said:
+Yes
+ChatGPT said:
+
+Perfect 👍 — let’s wire this into TatONE in a structured way so your dev team (or you on Replit) can start testing it straight away.
+
+Here’s the starter AI integration package you can drop into your repo under /ai:
+
+📂 File structure
+/ai
+  ├── intents.ts          # All supported intents + slot definitions
+  ├── interpret.ts        # Rule-first + LLM fallback interpreter
+  ├── execute.ts          # Safe action executor (preview + confirm)
+  ├── knowledge.json      # TatONE ontology: menus, fields, vehicle types, booking types
+  ├── system-prompt.md    # Copilot system instructions
+
+🟦 intents.ts
+// ai/intents.ts
+export type VehicleType =
+  | "HATCHBACK" | "SEDAN" | "SUV" | "CRYSTA"
+  | "TEMPO_TRAVELLER" | "MINI_BUS" | "BUS" | "CUSTOM";
+
+export type BookingType =
+  | "H4" | "H8" | "H12"
+  | "AIR_PICK" | "AIR_DROP"
+  | "OUTSTATION" | "ETS_ADHOC" | "ETS_PND"
+  | "CUSTOM";
+
+export type Intent =
+  | { kind: "CREATE_BOOKING"
+      , company: string, customerName: string, phone: string
+      , datetimeISO: string
+      , vehicleType: VehicleType
+      , route: { pickup: string, drop: string }
+      , bookingType: BookingType
+      , ac: boolean }
+  | { kind: "ASSIGN_DRIVER"
+      , bookingId: string
+      , driverId?: string
+      , vehicleId?: string
+      , vendorId?: string }
+  | { kind: "CLOSE_TRIP"
+      , bookingId: string
+      , openKm: number, closeKm: number
+      , openTime: string, closeTime: string
+      , toll?: number, parking?: number }
+  | { kind: "GENERATE_BILL"
+      , bookingId: string
+      , dryRun: boolean };
+
+🟦 interpret.ts
+// ai/interpret.ts
+import { Intent } from "./intents";
+import { knowledge } from "./knowledge.json";
+
+export async function interpret(query: string): Promise<{ intent?: Intent, needs?: any[], confidence: number, explanation: string }> {
+  const q = query.toLowerCase();
+
+  // Rule-first mapping for speed
+  if (q.includes("book")) {
+    return {
+      intent: { kind: "CREATE_BOOKING", company:"?", customerName:"?", phone:"?", datetimeISO:"?", vehicleType:"SEDAN", route:{pickup:"?", drop:"?"}, bookingType:"H4", ac:true },
+      needs: ["company", "customerName", "phone", "datetimeISO", "pickup", "drop"],
+      confidence: 0.7,
+      explanation: "Detected booking request, slots need filling."
+    };
+  }
+
+  if (q.includes("assign driver")) {
+    return {
+      intent: { kind: "ASSIGN_DRIVER", bookingId:"?", driverId:"?", vehicleId:"?" },
+      needs: ["bookingId", "driverId", "vehicleId"],
+      confidence: 0.8,
+      explanation: "Driver assignment detected."
+    };
+  }
+
+  // TODO: Add LLM fallback with RAG knowledge for complex cases
+  return { confidence: 0.3, explanation: "No intent confidently matched." };
+}
+
+🟦 execute.ts
+// ai/execute.ts
+import { Intent } from "./intents";
+import { apiFetch } from "@/lib/apiFetch";
+
+export async function execute(intent: Intent, previewOnly = true) {
+  switch(intent.kind) {
+    case "CREATE_BOOKING":
+      if (previewOnly) return { preview: intent, message: "Booking preview only" };
+      return apiFetch("/api/bookings", { method:"POST", body: JSON.stringify(intent) });
+
+    case "ASSIGN_DRIVER":
+      if (previewOnly) return { preview: intent, message: "Assign driver preview" };
+      return apiFetch(`/api/bookings/${intent.bookingId}/assign`, { method:"POST", body: JSON.stringify(intent) });
+
+    case "CLOSE_TRIP":
+      if (previewOnly) return { preview: intent, message: "Close trip preview" };
+      return apiFetch(`/api/trips/${intent.bookingId}/close`, { method:"POST", body: JSON.stringify(intent) });
+
+    case "GENERATE_BILL":
+      return apiFetch(`/api/billing/${intent.bookingId}${intent.dryRun ? "/preview" : ""}`, { method:"GET" });
+  }
+}
+
+🟦 knowledge.json
+{
+  "menus": ["Dashboard", "TatGo Services", "Client Enquiries", "Service Partners", "Active Clients", "Client Billing", "Vendor Billing", "Service Tickets", "Analytics", "Admin"],
+  "fields": ["Company Name", "Contact Person", "Phone", "Booking ID", "Driver", "Vehicle", "Date", "Pickup Location", "Drop Location"],
+  "statuses": ["Pending", "In Progress", "Completed", "Confirmed"],
+  "vehicleTypes": ["HATCHBACK", "SEDAN", "SUV", "CRYSTA", "TEMPO_TRAVELLER", "MINI_BUS", "BUS", "CUSTOM"],
+  "bookingTypes": ["H4", "H8", "H12", "AIR_PICK", "AIR_DROP", "OUTSTATION", "ETS_ADHOC", "ETS_PND", "CUSTOM"],
+  "services": ["Facility Management", "Housekeeping", "Security", "Transportation", "Catering"]
+}
+
+🟦 system-prompt.md
+You are TatONE AI Copilot.  
+Your job is to convert natural language queries into supported intents (JSON).  
+If unsure, ask clarifying questions.  
+NEVER write to the database without preview confirmation.  
+Always use TatONE terminology (menus, fields, vehicle types, booking types, services).  
+If user says "book crysta 8hrs tomorrow 10am PTS to hotel for Smitha 9611233337 People10 (AC)" → parse into CREATE_BOOKING intent with proper slots.
+
+
+✅ With this package, your dev team can start testing AI → workflow safely:
+
+Interpret queries into structured intents.
+
+Preview the intent before committing.
+
+Audit all actions.
+
+Extend easily by adding synonyms/rules in knowledge.json.
+
+Do you want me to also prepare a test sheet template (CSV/Excel) with sample queries → expected intent JSON → expected preview? That way your QA/testing team can run batch AI validation just like you do for workflow testing.
