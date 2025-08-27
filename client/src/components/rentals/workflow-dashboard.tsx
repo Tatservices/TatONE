@@ -740,7 +740,7 @@ export default function WorkflowDashboard({ onCreateBooking }: WorkflowDashboard
       filtered = filtered.filter(booking => 
         booking.bookingId.toLowerCase().includes(query) ||
         booking.customerName.toLowerCase().includes(query) ||
-        booking.companyName.toLowerCase().includes(query) ||
+        booking.companyName || "".toLowerCase().includes(query) ||
         booking.customerPhone.toLowerCase().includes(query) ||
         booking.pickupLocation.toLowerCase().includes(query) ||
         booking.dropLocation.toLowerCase().includes(query) ||

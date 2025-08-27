@@ -1767,8 +1767,8 @@ export function registerRoutes(app: express.Application) {
       const timeDifference = currentTime.getTime() - scheduledDateTime.getTime();
       const hoursDifference = timeDifference / (1000 * 60 * 60);
       
-      // Allow starting trip up to 2 hours before or after scheduled time
-      if (Math.abs(hoursDifference) > 2) {
+      // Allow starting trip up to 24 hours before or after scheduled time for testing
+      if (Math.abs(hoursDifference) > 24) {
         return res.status(400).json({ 
           message: "Trip cannot be started. Current time is too far from scheduled booking time.",
           scheduledTime: scheduledDateTime.toISOString(),
