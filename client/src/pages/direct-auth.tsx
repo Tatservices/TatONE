@@ -61,6 +61,7 @@ export default function DirectAuth() {
           </label>
           <input
             type="text"
+            data-testid="login-username"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             style={{
@@ -79,6 +80,7 @@ export default function DirectAuth() {
           </label>
           <input
             type="password"
+            data-testid="login-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             style={{
@@ -93,6 +95,7 @@ export default function DirectAuth() {
         
         <button
           onClick={handleDirectAuth}
+          data-testid="login-submit"
           style={{
             width: '100%',
             padding: '0.75rem',

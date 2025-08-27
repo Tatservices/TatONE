@@ -41,13 +41,13 @@ interface NavLinkProps {
   activeClassName?: string;
 }
 
-function NavLink({ to, children, className = "", activeClassName = "" }: NavLinkProps) {
+function NavLink({ to, children, className = "", activeClassName = "", ...props }: NavLinkProps & React.ComponentProps<'div'>) {
   const [location] = useLocation();
   const isActive = location === to || (to !== "/" && location.startsWith(to));
   
   return (
     <Link href={to}>
-      <div className={cn(className, isActive && activeClassName)}>
+      <div {...props} className={cn(className, isActive && activeClassName)}>
         {children}
       </div>
     </Link>
@@ -70,6 +70,7 @@ export default function Navigation(props: NavigationProps) {
               <NavLink
                 key={item.path}
                 to={item.path}
+                data-testid={`nav-${item.label.toLowerCase().replace(/\s+/g,'-')}`}
                 className={cn(
                   "flex items-center px-4 py-3 rounded-lg text-sm font-medium transition-all duration-200 whitespace-nowrap relative cursor-pointer",
                   "text-blue-100 hover:text-white hover:bg-white/10"
@@ -89,6 +90,7 @@ export default function Navigation(props: NavigationProps) {
           {isAdmin && (
             <NavLink
               to="/admin"
+              data-testid="nav-admin"
               className="flex items-center px-4 py-3 rounded-lg text-sm font-medium text-blue-100 hover:text-white hover:bg-white/10 transition-all duration-200 whitespace-nowrap cursor-pointer"
               activeClassName="bg-white/20 text-white shadow-lg backdrop-blur-sm"
             >

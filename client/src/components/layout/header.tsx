@@ -77,6 +77,7 @@ export default function Header() {
             />
             <Button 
               onClick={handleExport}
+              data-testid="btn-export"
               className="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-semibold flex items-center text-sm px-6 py-3 rounded-xl shadow-xl transform transition hover:scale-105 backdrop-blur-sm border border-orange-400/20"
               size="sm"
             >
@@ -85,6 +86,7 @@ export default function Header() {
             </Button>
             <Button 
               onClick={handleImport}
+              data-testid="btn-import"
               className="bg-white/10 backdrop-blur-sm border-2 border-orange-400 text-orange-200 hover:bg-orange-500 hover:text-white font-semibold flex items-center text-sm px-6 py-3 rounded-xl shadow-xl transform transition hover:scale-105"
               size="sm"
             >
@@ -103,7 +105,7 @@ export default function Header() {
             {user && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="relative h-14 w-14 rounded-xl border-2 border-orange-400 hover:border-orange-300 transition-all duration-300 bg-white/10 backdrop-blur-sm shadow-xl hover:shadow-2xl">
+                  <Button variant="ghost" data-testid="btn-profile" className="relative h-14 w-14 rounded-xl border-2 border-orange-400 hover:border-orange-300 transition-all duration-300 bg-white/10 backdrop-blur-sm shadow-xl hover:shadow-2xl">
                     <Avatar className="h-12 w-12">
                       <AvatarFallback className="bg-gradient-to-br from-orange-500 to-amber-500 text-white font-black text-lg">
                         {user.username.substring(0, 2).toUpperCase()}

@@ -1,0 +1,191 @@
+verify routing and button functionality end-to-end without guesswork. Below is a drop-in Playwright test suite plus a few tiny code tweaks (data-testids) so we can automatically click through every menu, confirm the correct page loads, and sanity-click key buttons (Export/Import/Notifications, etc.) while watching for console errors.
+
+0) One-time setup
+# install once
+npm i -D @playwright/test
+npx playwright install
+
+
+Add to package.json:
+
+{
+  "scripts": {
+    "test:e2e": "playwright test --reporter=list"
+  }
+}
+
+1) Add stable test IDs (tiny changes)
+Sidebar/Nav (where you render your <NavLink> list)
+<NavLink
+  key={item.to}
+  to={item.to}
+  data-testid={`nav-${item.label.toLowerCase().replace(/\s+/g,'-')}`}
+  className={({ isActive }) =>
+    `flex items-center gap-2 px-3 py-2 rounded hover:bg-blue-600 ${isActive ? "bg-blue-700" : ""}`
+  }
+>
+  <item.icon size={16} /> {!collapsed && item.label}
+</NavLink>
+
+Header buttons (Export / Import / Bell / Profile)
+
+If you used my TatOneHeader earlier, add:
+
+<button data-testid="btn-export" ...>Export</button>
+<button data-testid="btn-import" ...>Import</button>
+<button data-testid="btn-bell" ... aria-label="Notifications">...</button>
+<button data-testid="btn-profile" ...>admin</button>
+
+Login inputs
+<input data-testid="login-username" ... />
+<input data-testid="login-password" ... />
+<button data-testid="login-submit">Login</button>
+
+2) Route manifest (what we expect to work)
+// tests/routeManifest.ts
+export const routes = [
+  { path: "/",                 testid: "nav-dashboard",        expectText: /Dashboard|Workflow Progress/i },
+  { path: "/client-enquiries", testid: "nav-client-enquiries", expectText: /Client Enquiries/i },
+  { path: "/service-partners", testid: "nav-service-partners", expectText: /Service Partners/i },
+  { path: "/active-clients",   testid: "nav-active-clients",   expectText: /Active Clients/i },
+  { path: "/client-billing",   testid: "nav-client-billing",   expectText: /Client Billing/i },
+  { path: "/vendor-billing",   testid: "nav-vendor-billing",   expectText: /Vendor Billing/i },
+  { path: "/service-tickets",  testid: "nav-service-tickets",  expectText: /Service Tickets|SLA/i },
+  { path: "/car-rentals",      testid: "nav-car-rentals",      expectText: /Car Rentals/i },
+  { path: "/analytics",        testid: "nav-analytics",        expectText: /Analytics/i },
+  { path: "/admin",            testid: "nav-admin",            expectText: /Admin/i },
+  { path: "/profile",          testid: "nav-profile",          expectText: /Profile/i }
+];
+
+3) Playwright tests
+3.1 login helper
+// tests/utils.ts
+import { Page, expect } from "@playwright/test";
+
+export async function login(page: Page) {
+  await page.goto("https://tatifmservices.replit.app/");
+  await page.getByTestId("login-username").fill("admin");
+  await page.getByTestId("login-password").fill("TATAdmin@2025!");
+  await page.getByTestId("login-submit").click();
+  // wait for dashboard to appear
+  await expect(page.getByText(/Dashboard|Workflow Progress/i)).toBeVisible({ timeout: 10000 });
+}
+
+3.2 navigation coverage
+// tests/navigation.spec.ts
+import { test, expect } from "@playwright/test";
+import { routes } from "./routeManifest";
+import { login } from "./utils";
+
+test.describe("Navigation & routing", () => {
+  test("all sidebar items route correctly", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", e => errors.push("pageerror: " + e.message));
+    page.on("console", msg => {
+      if (["error"].includes(msg.type())) errors.push(`console:${msg.text()}`);
+    });
+
+    await login(page);
+
+    for (const r of routes) {
+      // Click via sidebar
+      await page.getByTestId(r.testid).click();
+      await expect(page).toHaveURL(new RegExp(`${r.path.replace(/\//g, "\\/")}$`));
+      await expect(page.getByText(r.expectText)).toBeVisible();
+    }
+
+    // Basic sanity checks: no JS errors during nav
+    expect(errors, errors.join("\n")).toHaveLength(0);
+  });
+});
+
+3.3 header buttons & guards
+// tests/header-buttons.spec.ts
+import { test, expect } from "@playwright/test";
+import { login } from "./utils";
+
+test("header buttons render and respond without errors", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", e => errors.push("pageerror: " + e.message));
+  page.on("console", msg => { if (msg.type()==="error") errors.push(msg.text()); });
+
+  await login(page);
+
+  await expect(page.getByTestId("btn-export")).toBeVisible();
+  await expect(page.getByTestId("btn-import")).toBeVisible();
+  await expect(page.getByTestId("btn-bell")).toBeVisible();
+  await expect(page.getByTestId("btn-profile")).toBeVisible();
+
+  // Clicks should not throw errors even if no-op
+  await page.getByTestId("btn-export").click();
+  await page.getByTestId("btn-import").click();
+  await page.getByTestId("btn-bell").click();
+  await page.getByTestId("btn-profile").click();
+
+  expect(errors, errors.join("\n")).toHaveLength(0);
+});
+
+3.4 deep route direct-load (guard check)
+
+Ensures PrivateRoute protects pages and they also load when refreshed.
+
+// tests/deep-routes.spec.ts
+import { test, expect } from "@playwright/test";
+import { routes } from "./routeManifest";
+import { login } from "./utils";
+
+test("protected routes load directly after login (no 404/blank)", async ({ page }) => {
+  await login(page);
+  for (const r of routes) {
+    await page.goto(`https://tatifmservices.replit.app${r.path}`);
+    await expect(page.getByText(r.expectText)).toBeVisible();
+  }
+});
+
+test("unauthenticated user is redirected to login", async ({ page }) => {
+  await page.goto("https://tatifmservices.replit.app/service-tickets");
+  await expect(page.getByTestId("login-submit")).toBeVisible();
+});
+
+4) Optional: “click all buttons on page” smoke
+
+Useful to catch hidden onClick errors (excluding destructive or logout).
+
+// tests/smoke-buttons.spec.ts
+import { test, expect } from "@playwright/test";
+import { login } from "./utils";
+
+test("smoke-click common buttons without console errors", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("console", msg => { if (msg.type()==="error") errors.push(msg.text()); });
+
+  await login(page);
+  const selectors = ["button", "[role=button]"];
+  for (const sel of selectors) {
+    const elems = await page.$$(sel);
+    for (const el of elems) {
+      const label = (await el.textContent() || "").toLowerCase();
+      if (label.includes("logout") || label.includes("delete")) continue;
+      try { await el.click({ trial: true }).catch(()=>{}); } catch {}
+    }
+  }
+  expect(errors, errors.join("\n")).toHaveLength(0);
+});
+
+5) Run the suite
+npm run test:e2e
+
+
+You’ll get failures with a stack trace + screenshot/video for anything miswired (wrong path, missing text, JS error).
+
+The errors[] collectors ensure we fail the test if any console error appears while clicking or navigating.
+
+What this gives you
+
+Objective pass/fail for every sidebar route.
+
+Proof that PrivateRoute works (redirect when unauthenticated).
+
+Signal if any button throws (even if the handler is currently a no-op).
+
+Zero manual checking going forward—just run the suite before each deploy.
