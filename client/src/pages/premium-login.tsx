@@ -109,8 +109,8 @@ export default function PremiumLoginPage() {
             <h2 className="text-2xl lg:text-3xl font-semibold text-slate-900 dark:text-white">
               Operate faster with <span className="font-semibold"><span className="text-[#1E40AF]">Tat</span><span className="text-[#16A34A]">ONE</span></span>
             </h2>
-            <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400 tracking-wide uppercase">
-              Operations · Network · Excellence
+            <p className="mt-1 text-sm font-bold text-slate-700 dark:text-slate-200 tracking-wider" style={{fontVariant: 'small-caps'}}>
+              <span className="bg-gradient-to-r from-[#1E40AF] to-[#16A34A] bg-clip-text text-transparent">Operations · Network · Excellence</span>
             </p>
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 max-w-xl">
               Seamless booking and facility management with built-in billing, compliance, and analytics — 
