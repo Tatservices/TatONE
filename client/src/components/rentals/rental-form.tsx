@@ -10,23 +10,36 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { generateCustomerMessage, generateDriverMessage, copyToClipboard } from "@/lib/utils";
-import { VEHICLE_TYPES, BOOKING_TYPES, AC_OPTIONS } from "@/types";
+import { VEHICLE_TYPES, BOOKING_TYPES, AC_OPTIONS, CUSTOMER_TYPES } from "@/types";
 import { CarRental } from "@shared/schema";
 
 const rentalSchema = z.object({
   bookingId: z.string().min(1, "Booking ID is required"),
-  companyName: z.string().min(1, "Company name is required"),
+  customerType: z.enum(CUSTOMER_TYPES),
+  companyName: z.string().optional(), // Will be validated conditionally
   customerName: z.string().min(1, "Customer name is required"),
   customerPhone: z.string().min(1, "Customer phone is required"),
+  customerEmail: z.string().email().optional().or(z.literal("")),
   bookingType: z.enum(BOOKING_TYPES),
   dateTime: z.string().min(1, "Date & time is required"),
   vehicleType: z.enum(VEHICLE_TYPES),
   acOption: z.enum(AC_OPTIONS),
-  vehicleRegNo: z.string().min(1, "Vehicle registration number is required"),
   pickupLocation: z.string().min(1, "Pickup location is required"),
   dropLocation: z.string().min(1, "Drop location is required"),
-  driverName: z.string().min(1, "Driver name is required"),
-  driverMobile: z.string().min(1, "Driver mobile is required"),
+  specialRequirements: z.string().optional(),
+  // Driver and vehicle details will be assigned later in workflow
+  driverName: z.string().optional(),
+  driverMobile: z.string().optional(),
+  vehicleRegNo: z.string().optional(),
+}).refine((data) => {
+  // B2B requires company name, B2C makes it optional
+  if (data.customerType === "B2B" && (!data.companyName || data.companyName.trim() === "")) {
+    return false;
+  }
+  return true;
+}, {
+  message: "Company name is required for B2B bookings",
+  path: ["companyName"],
 });
 
 type RentalFormData = z.infer<typeof rentalSchema>;
@@ -42,22 +55,30 @@ export default function RentalForm({ editingRental, onCancel }: RentalFormProps)
   const queryClient = useQueryClient();
   const isEditing = !!editingRental;
 
+  // Fetch active clients for B2B bookings
+  const { data: activeClients = [] } = useQuery({
+    queryKey: ['/api/active-clients'],
+  });
+
   const form = useForm<RentalFormData>({
     resolver: zodResolver(rentalSchema),
     defaultValues: {
       bookingId: editingRental?.bookingId || "",
+      customerType: "B2C", // Default to B2C
       companyName: editingRental?.companyName || "",
       customerName: editingRental?.customerName || "",
       customerPhone: editingRental?.customerPhone || "",
-      bookingType: (editingRental?.bookingType as any) || "Local",
+      customerEmail: editingRental?.customerEmail || "",
+      bookingType: (editingRental?.bookingType as any) || "Hourly – 4hrs/40kms",
       dateTime: editingRental?.dateTime || "",
       vehicleType: (editingRental?.vehicleType as any) || "Hatchback",
       acOption: (editingRental?.acOption as any) || "AC",
-      vehicleRegNo: editingRental?.vehicleRegNo || "",
       pickupLocation: editingRental?.pickupLocation || "",
       dropLocation: editingRental?.dropLocation || "",
+      specialRequirements: editingRental?.specialRequirements || "",
       driverName: editingRental?.driverName || "",
       driverMobile: editingRental?.driverMobile || "",
+      vehicleRegNo: editingRental?.vehicleRegNo || "",
     },
   });
 
@@ -71,16 +92,19 @@ export default function RentalForm({ editingRental, onCancel }: RentalFormProps)
       if (editingRental) {
         form.reset({
           bookingId: editingRental.bookingId,
+          customerType: editingRental.companyName ? "B2B" : "B2C", // Infer customer type
           companyName: editingRental.companyName,
           customerName: editingRental.customerName,
           customerPhone: editingRental.customerPhone,
+          customerEmail: editingRental.customerEmail,
           bookingType: editingRental.bookingType as any,
           dateTime: editingRental.dateTime,
           vehicleType: editingRental.vehicleType as any,
           acOption: (editingRental.acOption as any) || "AC",
-          vehicleRegNo: editingRental.vehicleRegNo,
           pickupLocation: editingRental.pickupLocation,
           dropLocation: editingRental.dropLocation,
+          specialRequirements: editingRental.specialRequirements,
+          vehicleRegNo: editingRental.vehicleRegNo,
           driverName: editingRental.driverName,
           driverMobile: editingRental.driverMobile,
         });
@@ -256,26 +280,72 @@ export default function RentalForm({ editingRental, onCancel }: RentalFormProps)
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Customer Type Selection */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <FormField
+              control={form.control}
+              name="customerType"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Customer Type *</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger className="tat-form-input">
+                        <SelectValue placeholder="Select customer type" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="B2B">B2B (Business)</SelectItem>
+                      <SelectItem value="B2C">B2C (Individual)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            {/* B2B Company Selection or B2C Manual Entry */}
             <FormField
               control={form.control}
               name="companyName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Company Name</FormLabel>
+                  <FormLabel>
+                    Company Name {form.watch("customerType") === "B2B" && "*"}
+                  </FormLabel>
                   <FormControl>
-                    <Input placeholder="Enter company name" className="tat-form-input" {...field} />
+                    {form.watch("customerType") === "B2B" ? (
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <SelectTrigger className="tat-form-input">
+                          <SelectValue placeholder="Select from Active Clients" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {activeClients.map((client: any) => (
+                            <SelectItem key={client.id} value={client.companyName}>
+                              {client.companyName}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <Input 
+                        placeholder="Enter company name (optional)" 
+                        className="tat-form-input" 
+                        {...field} 
+                      />
+                    )}
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
+            
             <FormField
               control={form.control}
               name="customerName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Customer Name</FormLabel>
+                  <FormLabel>Customer Name *</FormLabel>
                   <FormControl>
                     <Input placeholder="Enter customer name" className="tat-form-input" {...field} />
                   </FormControl>
@@ -291,7 +361,7 @@ export default function RentalForm({ editingRental, onCancel }: RentalFormProps)
               name="customerPhone"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Customer Phone</FormLabel>
+                  <FormLabel>Customer Phone *</FormLabel>
                   <FormControl>
                     <Input type="tel" placeholder="Enter phone number" className="tat-form-input" {...field} />
                   </FormControl>
@@ -301,16 +371,33 @@ export default function RentalForm({ editingRental, onCancel }: RentalFormProps)
             />
             <FormField
               control={form.control}
+              name="customerEmail"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Customer Email</FormLabel>
+                  <FormControl>
+                    <Input type="email" placeholder="Enter email address" className="tat-form-input" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+
+          {/* Trip Details */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <FormField
+              control={form.control}
               name="bookingType"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Booking Type</FormLabel>
+                  <FormLabel>Booking Type *</FormLabel>
                   <Select onValueChange={(value) => {
                     field.onChange(value);
                     if (!isEditing) {
                       generateNewBookingId(value);
                     }
-                  }} defaultValue={field.value}>
+                  }} value={field.value}>
                     <FormControl>
                       <SelectTrigger className="tat-form-input">
                         <SelectValue placeholder="Select Type" />
@@ -319,7 +406,7 @@ export default function RentalForm({ editingRental, onCancel }: RentalFormProps)
                     <SelectContent>
                       {BOOKING_TYPES.map((type) => (
                         <SelectItem key={type} value={type}>
-                          {type.charAt(0).toUpperCase() + type.slice(1).replace('-', ' ')}
+                          {type}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -328,15 +415,12 @@ export default function RentalForm({ editingRental, onCancel }: RentalFormProps)
                 </FormItem>
               )}
             />
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <FormField
               control={form.control}
               name="dateTime"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Date & Time</FormLabel>
+                  <FormLabel>Date & Time *</FormLabel>
                   <FormControl>
                     <Input type="datetime-local" className="tat-form-input" {...field} />
                   </FormControl>
@@ -344,13 +428,17 @@ export default function RentalForm({ editingRental, onCancel }: RentalFormProps)
                 </FormItem>
               )}
             />
+          </div>
+
+          {/* Vehicle Details */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <FormField
               control={form.control}
               name="vehicleType"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Vehicle Type</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <FormLabel>Vehicle Type *</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger className="tat-form-input">
                         <SelectValue placeholder="Select Vehicle Type" />
@@ -373,8 +461,8 @@ export default function RentalForm({ editingRental, onCancel }: RentalFormProps)
               name="acOption"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>AC Option</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <FormLabel>AC Option *</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger className="tat-form-input">
                         <SelectValue placeholder="Select AC Option" />
@@ -394,27 +482,14 @@ export default function RentalForm({ editingRental, onCancel }: RentalFormProps)
             />
           </div>
 
-          <FormField
-            control={form.control}
-            name="vehicleRegNo"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Vehicle Registration Number</FormLabel>
-                <FormControl>
-                  <Input placeholder="Enter vehicle reg number" className="tat-form-input" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
+          {/* Location Details */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <FormField
               control={form.control}
               name="pickupLocation"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Pickup Location</FormLabel>
+                  <FormLabel>Pickup Location *</FormLabel>
                   <FormControl>
                     <Input placeholder="Enter pickup location" className="tat-form-input" {...field} />
                   </FormControl>
@@ -427,7 +502,7 @@ export default function RentalForm({ editingRental, onCancel }: RentalFormProps)
               name="dropLocation"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Drop Location</FormLabel>
+                  <FormLabel>Drop Location *</FormLabel>
                   <FormControl>
                     <Input placeholder="Enter drop location" className="tat-form-input" {...field} />
                   </FormControl>
@@ -437,34 +512,70 @@ export default function RentalForm({ editingRental, onCancel }: RentalFormProps)
             />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <FormField
-              control={form.control}
-              name="driverName"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Driver Name</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Enter driver name" className="tat-form-input" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="driverMobile"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Driver Mobile</FormLabel>
-                  <FormControl>
-                    <Input type="tel" placeholder="Enter driver mobile" className="tat-form-input" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
+          {/* Special Requirements */}
+          <FormField
+            control={form.control}
+            name="specialRequirements"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Special Requirements</FormLabel>
+                <FormControl>
+                  <Input placeholder="Any special requirements or notes" className="tat-form-input" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {/* Vehicle and Driver Assignment - Optional (Assigned later in workflow) */}
+          {isEditing && (
+            <>
+              <div className="border-t pt-6">
+                <h4 className="text-md font-medium text-gray-900 mb-4">Vehicle & Driver Assignment</h4>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <FormField
+                    control={form.control}
+                    name="vehicleRegNo"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Vehicle Registration</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Assign vehicle reg number" className="tat-form-input" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="driverName"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Driver Name</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Assign driver name" className="tat-form-input" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="driverMobile"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Driver Mobile</FormLabel>
+                        <FormControl>
+                          <Input type="tel" placeholder="Assign driver mobile" className="tat-form-input" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </div>
+            </>
+          )}
 
           <div className="flex space-x-3">
             <Button type="button" variant="outline" onClick={onCancel || (() => form.reset())}>

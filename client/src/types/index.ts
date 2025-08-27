@@ -65,17 +65,15 @@ export const SERVICE_CATEGORIES = {
 // TatGo Service Types (updated to booking types)
 export const TATGO_SERVICE_TYPES = [
   "Select Service",
-  "Local Booking",
-  "Outstation Booking", 
+  "Hourly – 4hrs/40kms",
+  "Hourly – 8hrs/80kms", 
+  "Hourly – 12hrs/120kms",
+  "Outstation Trip",
   "Airport Pickup",
   "Airport Drop",
-  "Airport Escort",
-  "4 Hrs / 80 Km",
-  "8 Hrs / 80 Km", 
-  "12 Hrs / 120 Km",
-  "ETS",
-  "ETS - Ex",
-  "Custom Entry"
+  "ETS – Adhoc",
+  "ETS – Pickup & Drop",
+  "Custom"
 ] as const;
 
 export const ENQUIRY_MODES = [
@@ -109,12 +107,14 @@ export const BILLING_TYPES = [
 ] as const;
 
 export const VEHICLE_TYPES = [
-  "Sedan",
-  "Hatchback", 
+  "Hatchback",
+  "Sedan", 
   "SUV",
-  "MPV",
-  "TT",
-  "BUS"
+  "Crysta",
+  "Tempo Traveller",
+  "Mini Bus",
+  "Bus",
+  "Custom"
 ] as const;
 
 export const AC_OPTIONS = [
@@ -123,17 +123,15 @@ export const AC_OPTIONS = [
 ] as const;
 
 export const BOOKING_TYPES = [
-  "Local",
-  "Outstation",
+  "Hourly – 4hrs/40kms",
+  "Hourly – 8hrs/80kms", 
+  "Hourly – 12hrs/120kms",
+  "Outstation Trip",
   "Airport Pickup",
-  "Airport Drop", 
-  "Airport Escort",
-  "4 Hrs / 80 Km",
-  "8 Hrs / 80 Km",
-  "12 Hrs / 120 Km",
-  "ETS",
-  "ETS - Ex",
-  "Custom Entry"
+  "Airport Drop",
+  "ETS – Adhoc",
+  "ETS – Pickup & Drop",
+  "Custom"
 ] as const;
 
 export const TICKET_PRIORITIES = [
@@ -152,7 +150,27 @@ export const TICKET_STATUSES = [
 
 export const RENTAL_STATUSES = [
   "pending",
-  "assigned", 
-  "confirmed",
+  "vendor_assigned",
+  "driver_assigned", 
+  "in_progress",
+  "completed",
+  "feedback_pending",
+  "billing_pending",
+  "closed",
   "cancelled"
+] as const;
+
+// Customer Types for B2B vs B2C logic
+export const CUSTOMER_TYPES = [
+  "B2B",
+  "B2C"
+] as const;
+
+// Booking workflow statuses
+export const BOOKING_WORKFLOW_STATUSES = [
+  "Pending Assignment",
+  "Active Trip", 
+  "Completed Trip",
+  "Ready to Bill",
+  "Billed & Closed"
 ] as const;

@@ -217,7 +217,8 @@ export const carRentals = pgTable("car_rentals", {
   bookingId: varchar("booking_id").unique().notNull(),
   
   // Customer Information (Required at booking)
-  companyName: text("company_name").notNull(),
+  customerType: text("customer_type").notNull().default("B2C"), // B2B or B2C
+  companyName: text("company_name"), // Required for B2B, optional for B2C
   customerName: text("customer_name").notNull(),
   customerPhone: text("customer_phone").notNull(),
   customerEmail: text("customer_email"),
