@@ -58,8 +58,8 @@ const quickActions = [
 
 const allCommands = [...navigationItems, ...systemActions, ...quickActions];
 
-// Feedback logging utility - now saves to server
-function saveFeedback(query: string, aiPath: string, feedback: "correct" | "wrong", userAction?: string) {
+// Feedback logging utility - now saves to server with enhanced rejection tracking
+function saveFeedback(query: string, aiPath: string, feedback: "correct" | "wrong" | "not_helpful" | "dismissed", userAction?: string) {
   // Save to localStorage for immediate access
   const logs = JSON.parse(localStorage.getItem("ai_feedback") || "[]");
   const entry = { 
@@ -86,6 +86,11 @@ function saveFeedback(query: string, aiPath: string, feedback: "correct" | "wron
   }).catch(err => console.log("Failed to save feedback to server:", err));
 }
 
+// Track when AI suggestions are dismissed without action
+function trackDismissedSuggestion(query: string, aiPath: string, reason: string) {
+  saveFeedback(query, aiPath, "dismissed", `dismissed_${reason}`);
+}
+
 // Get recent feedback for AI context
 function getRecentFeedback(limit = 10) {
   const logs = JSON.parse(localStorage.getItem("ai_feedback") || "[]");
@@ -93,7 +98,11 @@ function getRecentFeedback(limit = 10) {
 }
 
 // AI Copilot Panel Component
-function AICopilotPanel({ query, onNavigate }: { query: string; onNavigate: (path: string) => void }) {
+function AICopilotPanel({ query, onNavigate, onSuggestionReceived }: { 
+  query: string; 
+  onNavigate: (path: string) => void;
+  onSuggestionReceived?: (query: string, path: string) => void;
+}) {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<{ 
     action?: string; 
@@ -137,6 +146,11 @@ function AICopilotPanel({ query, onNavigate }: { query: string; onNavigate: (pat
             }
           }
           setResult(data);
+          
+          // Track received suggestion for dismissal detection
+          if (data.path && onSuggestionReceived) {
+            onSuggestionReceived(query, data.path);
+          }
         })
         .catch(error => {
           console.error('AI request failed:', error);
@@ -212,26 +226,51 @@ function AICopilotPanel({ query, onNavigate }: { query: string; onNavigate: (pat
                 {result.action}
               </Button>
               
-              {/* Feedback buttons */}
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => saveFeedback(query, result.path!, "wrong")}
-                  className="flex-1 text-xs"
-                  data-testid="feedback-wrong"
-                >
-                  Wrong Suggestion
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => saveFeedback(query, result.path!, "correct")}
-                  className="flex-1 text-xs"
-                  data-testid="feedback-correct"
-                >
-                  👍 Helpful
-                </Button>
+              {/* Enhanced Feedback buttons with rejection tracking */}
+              <div className="space-y-2">
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => saveFeedback(query, result.path!, "correct")}
+                    className="flex-1 text-xs bg-green-50 hover:bg-green-100 text-green-700 border-green-200"
+                    data-testid="feedback-correct"
+                  >
+                    ✅ Helpful
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => saveFeedback(query, result.path!, "wrong")}
+                    className="flex-1 text-xs bg-red-50 hover:bg-red-100 text-red-700 border-red-200"
+                    data-testid="feedback-wrong"
+                  >
+                    ❌ Wrong
+                  </Button>
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => saveFeedback(query, result.path!, "not_helpful")}
+                    className="flex-1 text-xs bg-orange-50 hover:bg-orange-100 text-orange-700 border-orange-200"
+                    data-testid="feedback-not-helpful"
+                  >
+                    🤔 Not Helpful
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      saveFeedback(query, result.path!, "dismissed", "manual_dismiss");
+                      // Could close the panel or clear the query here
+                    }}
+                    className="flex-1 text-xs bg-gray-50 hover:bg-gray-100 text-gray-700 border-gray-200"
+                    data-testid="feedback-dismiss"
+                  >
+                    🚫 Dismiss
+                  </Button>
+                </div>
               </div>
             </div>
           )}
@@ -270,6 +309,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const [tab, setTab] = useState<"search" | "ai">("search");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [, navigate] = useLocation();
+  const [lastAiSuggestion, setLastAiSuggestion] = useState<{ query: string; path: string } | null>(null);
 
   const filteredItems = allCommands.filter(item =>
     item.label.toLowerCase().includes(query.toLowerCase())
@@ -288,6 +328,17 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     } else if (item.action) {
       executeAction(item.action);
     }
+    onClose();
+    setQuery("");
+  };
+
+  // Enhanced close handler with dismissal tracking
+  const handleClose = () => {
+    // Track if user had AI suggestion but closed without acting
+    if (tab === "ai" && lastAiSuggestion && query.trim()) {
+      trackDismissedSuggestion(lastAiSuggestion.query, lastAiSuggestion.path, "closed_without_action");
+    }
+    setLastAiSuggestion(null);
     onClose();
     setQuery("");
   };
@@ -371,7 +422,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-[100] bg-black/30 backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-[100] bg-black/30 backdrop-blur-sm" onClick={handleClose}>
       <div className="mx-auto mt-24 w-full max-w-xl px-4" onClick={(e) => e.stopPropagation()}>
         <div className="rounded-2xl overflow-hidden shadow-2xl bg-white dark:bg-neutral-800 border border-gray-200 dark:border-gray-700">
           {/* Tabs */}
@@ -486,7 +537,11 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
               <>
                 <AICopilotPanel 
                   query={query} 
-                  onNavigate={(path) => { handleSelect(path); }} 
+                  onNavigate={(path) => {
+                    navigate(path);
+                    handleClose();
+                  }}
+                  onSuggestionReceived={(query, path) => setLastAiSuggestion({ query, path })}
                 />
                 <div className="px-4 pb-3 text-[11px] text-gray-500 border-t border-gray-200 dark:border-gray-700 pt-2">
                   💡 Feedback improves suggestions over time. Logs stored in localStorage.
