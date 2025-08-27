@@ -1381,6 +1381,101 @@ export function registerRoutes(app: express.Application) {
     }
   });
 
+  // Vendor Billing Import
+  app.post("/api/vendor-billing/import", async (req: Request, res: Response) => {
+    try {
+      const { fileUrl, fileName } = req.body;
+      
+      if (!fileUrl) {
+        return res.status(400).json({ error: "File URL is required" });
+      }
+
+      // Fetch the uploaded file
+      const fileResponse = await fetch(fileUrl);
+      if (!fileResponse.ok) {
+        throw new Error("Failed to fetch uploaded file");
+      }
+      
+      const fileBuffer = await fileResponse.arrayBuffer();
+      const buffer = Buffer.from(fileBuffer);
+
+      // Parse the Excel file
+      const workbook = XLSX.read(buffer, { type: 'buffer' });
+      const sheetName = workbook.SheetNames[0];
+      const worksheet = workbook.Sheets[sheetName];
+      const data = XLSX.utils.sheet_to_json(worksheet);
+
+      if (!data || data.length === 0) {
+        return res.status(400).json({ error: "No data found in the uploaded file" });
+      }
+
+      const results = { success: 0, errors: [], warnings: [] };
+      const validRecords = [];
+
+      // Process each row
+      for (let i = 0; i < data.length; i++) {
+        const row: any = data[i];
+        const rowNum = i + 2; // Account for header row
+        
+        try {
+          // Map Excel columns to database fields
+          const record = {
+            vendorName: row["Vendor Name"]?.toString().trim(),
+            invoiceNumber: row["Invoice Number"]?.toString().trim(),
+            amount: parseFloat(row["Amount"]?.toString().replace(/[^\d.-]/g, '') || '0'),
+            status: row["Status"]?.toString().toLowerCase().trim() || 'pending',
+            invoiceDate: row["Invoice Date"] ? new Date(row["Invoice Date"]).toISOString() : null,
+            paymentDue: row["Payment Due Date"] ? new Date(row["Payment Due Date"]).toISOString() : null,
+            serviceType: row["Service Type"]?.toString().trim(),
+            billingPeriod: row["Billing Period"]?.toString().trim(),
+            description: row["Description"]?.toString().trim()
+          };
+
+          // Validate required fields
+          const errors = [];
+          if (!record.vendorName) errors.push("Vendor Name is required");
+          if (!record.invoiceNumber) errors.push("Invoice Number is required");
+          if (!record.amount || record.amount <= 0) errors.push("Valid amount is required");
+          if (!['pending', 'approved', 'paid'].includes(record.status)) {
+            record.status = 'pending'; // Default to pending for invalid status
+            results.warnings.push(`Row ${rowNum}: Invalid status, defaulted to 'pending'`);
+          }
+
+          if (errors.length > 0) {
+            results.errors.push(`Row ${rowNum}: ${errors.join(', ')}`);
+            continue;
+          }
+
+          // Check for duplicates
+          const isDuplicate = await checkForDuplicate(record, 'vendor-billing');
+          if (isDuplicate) {
+            results.errors.push(`Row ${rowNum}: Invoice Number "${record.invoiceNumber}" already exists`);
+            continue;
+          }
+
+          validRecords.push(record);
+        } catch (error) {
+          results.errors.push(`Row ${rowNum}: ${error instanceof Error ? error.message : 'Unknown error'}`);
+        }
+      }
+
+      // Import valid records
+      for (const record of validRecords) {
+        try {
+          await storage.createVendorBilling(record);
+          results.success++;
+        } catch (error) {
+          results.errors.push(`Failed to import record: ${error instanceof Error ? error.message : 'Unknown error'}`);
+        }
+      }
+
+      res.json(results);
+    } catch (error) {
+      console.error("Vendor billing import error:", error);
+      res.status(500).json({ error: "Failed to process import file" });
+    }
+  });
+
   // Vendor Billing Export
   app.get("/api/vendor-billing/export", async (req: Request, res: Response) => {
     try {
@@ -1493,6 +1588,100 @@ export function registerRoutes(app: express.Application) {
     } catch (error) {
       console.error("Dashboard stats error:", error);
       res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Client Billing Import
+  app.post("/api/client-billing/import", async (req: Request, res: Response) => {
+    try {
+      const { fileUrl, fileName } = req.body;
+      
+      if (!fileUrl) {
+        return res.status(400).json({ error: "File URL is required" });
+      }
+
+      // Fetch the uploaded file
+      const fileResponse = await fetch(fileUrl);
+      if (!fileResponse.ok) {
+        throw new Error("Failed to fetch uploaded file");
+      }
+      
+      const fileBuffer = await fileResponse.arrayBuffer();
+      const buffer = Buffer.from(fileBuffer);
+
+      // Parse the Excel file
+      const workbook = XLSX.read(buffer, { type: 'buffer' });
+      const sheetName = workbook.SheetNames[0];
+      const worksheet = workbook.Sheets[sheetName];
+      const data = XLSX.utils.sheet_to_json(worksheet);
+
+      if (!data || data.length === 0) {
+        return res.status(400).json({ error: "No data found in the uploaded file" });
+      }
+
+      const results = { success: 0, errors: [], warnings: [] };
+      const validRecords = [];
+
+      // Process each row
+      for (let i = 0; i < data.length; i++) {
+        const row: any = data[i];
+        const rowNum = i + 2; // Account for header row
+        
+        try {
+          // Map Excel columns to database fields
+          const record = {
+            clientName: row["Client Name"]?.toString().trim(),
+            invoiceNumber: row["Invoice Number"]?.toString().trim(),
+            amount: parseFloat(row["Amount"]?.toString().replace(/[^\d.-]/g, '') || '0'),
+            status: row["Status"]?.toString().toLowerCase().trim() || 'pending',
+            issueDate: row["Issue Date"] ? new Date(row["Issue Date"]).toISOString() : null,
+            dueDate: row["Due Date"] ? new Date(row["Due Date"]).toISOString() : null,
+            serviceType: row["Service Type"]?.toString().trim(),
+            billingPeriod: row["Billing Period"]?.toString().trim()
+          };
+
+          // Validate required fields
+          const errors = [];
+          if (!record.clientName) errors.push("Client Name is required");
+          if (!record.invoiceNumber) errors.push("Invoice Number is required");
+          if (!record.amount || record.amount <= 0) errors.push("Valid amount is required");
+          if (!['pending', 'paid', 'overdue'].includes(record.status)) {
+            record.status = 'pending'; // Default to pending for invalid status
+            results.warnings.push(`Row ${rowNum}: Invalid status, defaulted to 'pending'`);
+          }
+
+          if (errors.length > 0) {
+            results.errors.push(`Row ${rowNum}: ${errors.join(', ')}`);
+            continue;
+          }
+
+          // Check for duplicates
+          const isDuplicate = await checkForDuplicate(record, 'client-billing');
+          if (isDuplicate) {
+            results.errors.push(`Row ${rowNum}: Invoice Number "${record.invoiceNumber}" already exists`);
+            continue;
+          }
+
+          validRecords.push(record);
+        } catch (error) {
+          results.errors.push(`Row ${rowNum}: ${error instanceof Error ? error.message : 'Unknown error'}`);
+        }
+      }
+
+      // Import valid records
+      for (const record of validRecords) {
+        try {
+          await storage.createClientBilling(record);
+          results.success++;
+        } catch (error) {
+          results.errors.push(`Failed to import record: ${error instanceof Error ? error.message : 'Unknown error'}`);
+        }
+      }
+
+      res.json(results);
+    } catch (error) {
+      console.error("Client billing import error:", error);
+      res.status(500).json({ error: "Failed to process import file" });
     }
   });
 
