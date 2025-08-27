@@ -440,12 +440,41 @@ export default function ClientBilling() {
             </Dialog>
             <Button
               variant="outline"
-              onClick={() => {
-                toast({
-                  title: "Export Started",
-                  description: "Downloading client billing data...",
-                });
-                // TODO: Implement export functionality
+              onClick={async () => {
+                try {
+                  const token = localStorage.getItem('tat_access_token');
+                  const response = await fetch('/api/client-billing/export', {
+                    method: 'GET',
+                    headers: {
+                      'Authorization': `Bearer ${token}`
+                    }
+                  });
+                  
+                  if (!response.ok) {
+                    throw new Error(`Export failed: ${response.status}`);
+                  }
+                  
+                  const blob = await response.blob();
+                  const url = window.URL.createObjectURL(blob);
+                  const link = document.createElement('a');
+                  link.href = url;
+                  link.download = 'client-billing-export.xlsx';
+                  document.body.appendChild(link);
+                  link.click();
+                  document.body.removeChild(link);
+                  window.URL.revokeObjectURL(url);
+                  
+                  toast({
+                    title: "Export Successful",
+                    description: "Client billing data downloaded successfully",
+                  });
+                } catch (error) {
+                  toast({
+                    title: "Export Failed",
+                    description: error instanceof Error ? error.message : "Failed to export data",
+                    variant: "destructive",
+                  });
+                }
               }}
               className="flex items-center gap-2"
               data-testid="button-export-client-billing"
