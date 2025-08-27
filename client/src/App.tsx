@@ -13,6 +13,7 @@ import Dashboard from "@/pages/dashboard";
 import GSTInvoicePage from "@/pages/gst-invoice";
 import AdminManagement from "@/pages/admin-management";
 import LoginPage from "@/pages/login";
+import PremiumLoginPage from "@/pages/premium-login";
 import DirectAuth from "@/pages/direct-auth";
 import DashboardDirect from "@/pages/dashboard-direct";
 // import TestAuth from "@/pages/test-auth"; // Removed for production
@@ -52,7 +53,7 @@ function Router() {
 
   // Handle redirect to dashboard after login - must be at top level
   useEffect(() => {
-    if (isAuthenticated && (location === "/login")) {
+    if (isAuthenticated && (location === "/login" || location === "/premium-login")) {
       setLocation("/");
     }
   }, [isAuthenticated, location, setLocation]);
@@ -69,7 +70,7 @@ function Router() {
   }
 
   if (!isAuthenticated) {
-    return <LoginPage />;
+    return <PremiumLoginPage />;
   }
 
   return (
