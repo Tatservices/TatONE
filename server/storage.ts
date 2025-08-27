@@ -662,7 +662,7 @@ export class DatabaseStorage implements IStorage {
       .set({
         billingStatus: "generated",
         invoiceNumber: billingData.invoiceNumber,
-        status: "billing_pending",
+        status: "closed", // Mark as closed after billing is complete
         updatedAt: sql`now()`,
       })
       .where(eq(carRentals.id, id))
@@ -1319,9 +1319,9 @@ export class DatabaseStorage implements IStorage {
 
   async generateBilling(bookingId: string): Promise<Billing> {
     // This is a placeholder - the deterministic billing engine will be implemented here
-    const bookingData = await this.getBooking(bookingId);
+    const bookingData = await this.getCarRental(bookingId);
     if (!bookingData) {
-      throw new Error("Booking not found");
+      throw new Error("Car rental booking not found");
     }
 
     // Basic billing calculation (to be enhanced with proper rate engine)

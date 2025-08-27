@@ -70,7 +70,20 @@ const editSchema = z.object({
 export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: ComprehensiveEditFormProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState("booking");
+  
+  // Auto-select appropriate tab based on booking status
+  const getInitialTab = () => {
+    if (booking.status === "closed" && booking.billingStatus === "generated") {
+      return "billing"; // Show billing if trip is closed and billed
+    } else if (booking.feedbackStatus === "received" || ["billing_pending", "closed"].includes(booking.status)) {
+      return "billing"; // Show billing if feedback received or in billing stage
+    } else if (booking.status === "completed") {
+      return "feedback"; // Show feedback if trip completed but no feedback yet
+    }
+    return "booking"; // Default to booking tab
+  };
+  
+  const [activeTab, setActiveTab] = useState(getInitialTab());
 
   // Always call hooks before any conditional returns
   const form = useForm({
