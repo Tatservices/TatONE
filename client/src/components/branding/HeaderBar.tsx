@@ -43,7 +43,7 @@ export default function HeaderBar() {
           <div>
             <div className="flex items-baseline gap-3">
               <span className="text-3xl font-black leading-none tracking-wide">
-                Tat<span className="text-[#16A34A] font-extrabold" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>ONE</span>
+                Tat<span className="text-[#F59E0B] font-extrabold" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>ONE</span>
               </span>
               <span className="text-lg font-semibold opacity-95" style={{ fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, system-ui, sans-serif', letterSpacing: '-0.025em' }}>
                 One Unified Platform
