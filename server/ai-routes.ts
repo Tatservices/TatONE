@@ -252,6 +252,49 @@ function generateProcessGuidance(query: string, user: any) {
   return null;
 }
 
+// TAT Business Context for AI
+const TAT_BUSINESS_CONTEXT = {
+  company: {
+    name: "TAT INTEGRATED FACILITY MANAGEMENT SERVICES PRIVATE LIMITED",
+    brand: "TatONE",
+    tagline: "Operations · Network · Excellence",
+    website: "www.tatservices.in",
+    email: "tatifmservices@gmail.com",
+    address: "#25, 1st Floor, 100ft Ring Road, Hoskerehalli, Banashankari 3rd Stage, Bangalore 560085, Karnataka",
+    cin: "U79110KA2025PTC201464",
+    gst: "29AALCT8092M1ZB",
+    pan: "AALCT8092M"
+  },
+  mission: "To provide integrated facility management solutions that enhance operational efficiency, build sustainable networks, and deliver excellence across all service verticals.",
+  services: {
+    core: [
+      "Integrated Facility Management",
+      "Corporate Transportation Services", 
+      "Security Services",
+      "Housekeeping & Maintenance",
+      "Catering Services",
+      "Technology Solutions"
+    ],
+    transportation: {
+      description: "Comprehensive corporate transportation solutions under TatGO brand",
+      types: ["Employee Transportation", "Executive Cars", "Event Transportation", "Outstation Travel"],
+      coverage: "Pan-India presence with local expertise"
+    },
+    facilities: {
+      description: "End-to-end facility management services for corporate clients",
+      specialties: ["Multi-site management", "Vendor coordination", "SLA compliance", "Cost optimization"]
+    }
+  },
+  industries: ["IT & Software", "Banking & Finance", "Healthcare", "Manufacturing", "Education", "Government"],
+  competitive_advantages: [
+    "Technology-driven operations with real-time tracking",
+    "Integrated service delivery model",
+    "Strong vendor network across India", 
+    "24/7 customer support and SLA monitoring",
+    "Transparent billing and cost management"
+  ]
+};
+
 // App-specific terminology database for context-aware AI
 const APP_TERMINOLOGY = {
   // Main Navigation Items
@@ -285,22 +328,49 @@ const APP_TERMINOLOGY = {
     { term: "status", keywords: ["status", "current status", "booking status", "ticket status"] }
   ],
   
+  // Vehicle Types
+  vehicles: [
+    { term: "sedan", keywords: ["sedan", "car", "regular car", "4-seater"] },
+    { term: "suv", keywords: ["suv", "sports utility vehicle", "big car", "7-seater"] },
+    { term: "hatchback", keywords: ["hatchback", "small car", "compact car"] },
+    { term: "tempo traveller", keywords: ["tempo", "tempo traveller", "mini bus", "12-seater", "tempo traveler"] },
+    { term: "bus", keywords: ["bus", "coach", "large vehicle", "passenger bus"] },
+    { term: "luxury car", keywords: ["luxury", "premium car", "executive car", "high-end car"] },
+    { term: "ets", keywords: ["ets", "employee transport", "staff transport", "office transport"] }
+  ],
+  
+  // Service Categories (Expanded)
+  services: [
+    { term: "facility management", keywords: ["facility management", "fm services", "facility services", "facilities"] },
+    { term: "housekeeping", keywords: ["housekeeping", "cleaning", "janitorial", "maintenance", "upkeep"] },
+    { term: "security", keywords: ["security", "security services", "guards", "surveillance", "protection"] },
+    { term: "transportation", keywords: ["transportation", "transport", "cab services", "car rental", "mobility"] },
+    { term: "catering", keywords: ["catering", "food services", "canteen", "pantry", "dining"] },
+    { term: "ets", keywords: ["ets", "employee transport service", "staff bus", "office transport"] },
+    { term: "corporate transport", keywords: ["corporate transport", "business travel", "executive transport"] },
+    { term: "event transport", keywords: ["event transport", "conference transport", "meeting transport"] },
+    { term: "outstation", keywords: ["outstation", "long distance", "intercity", "out of city"] }
+  ],
+  
   // Status Values
   statuses: [
     { term: "pending", keywords: ["pending", "waiting", "in queue", "not started"] },
     { term: "in progress", keywords: ["in progress", "ongoing", "working", "processing"] },
     { term: "completed", keywords: ["completed", "finished", "done", "resolved", "closed"] },
     { term: "cancelled", keywords: ["cancelled", "canceled", "terminated", "aborted"] },
-    { term: "confirmed", keywords: ["confirmed", "approved", "accepted", "verified"] }
+    { term: "confirmed", keywords: ["confirmed", "approved", "accepted", "verified"] },
+    { term: "assigned", keywords: ["assigned", "allocated", "designated"] },
+    { term: "dispatched", keywords: ["dispatched", "sent", "deployed"] }
   ],
   
-  // Service Categories
-  services: [
-    { term: "facility management", keywords: ["facility management", "fm services", "facility services"] },
-    { term: "housekeeping", keywords: ["housekeeping", "cleaning", "janitorial", "maintenance"] },
-    { term: "security", keywords: ["security", "security services", "guards", "surveillance"] },
-    { term: "transportation", keywords: ["transportation", "transport", "cab services", "car rental"] },
-    { term: "catering", keywords: ["catering", "food services", "canteen", "pantry"] }
+  // Industry Terms
+  industries: [
+    { term: "it services", keywords: ["it", "information technology", "software", "tech company"] },
+    { term: "banking", keywords: ["bank", "banking", "financial services", "finance"] },
+    { term: "healthcare", keywords: ["healthcare", "hospital", "medical", "pharma"] },
+    { term: "manufacturing", keywords: ["manufacturing", "factory", "production", "industry"] },
+    { term: "education", keywords: ["education", "school", "college", "university", "institute"] },
+    { term: "government", keywords: ["government", "public sector", "administration", "ministry"] }
   ]
 };
 
@@ -323,6 +393,32 @@ function findBestTermMatch(query: string): { term: string; path: string; confide
     }
   }
   
+  // Check vehicle types (high priority for transportation)
+  for (const vehicle of APP_TERMINOLOGY.vehicles) {
+    for (const keyword of vehicle.keywords) {
+      if (q.includes(keyword) || keyword.includes(q)) {
+        const score = calculateMatchScore(q, keyword, 0.9); // High base score for vehicles
+        if (score > highestScore) {
+          highestScore = score;
+          bestMatch = { term: vehicle.term, path: "/car-rentals", confidence: score, category: 'vehicle' };
+        }
+      }
+    }
+  }
+  
+  // Check service categories (medium-high priority)
+  for (const service of APP_TERMINOLOGY.services) {
+    for (const keyword of service.keywords) {
+      if (q.includes(keyword) || keyword.includes(q)) {
+        const score = calculateMatchScore(q, keyword, 0.85); // Medium-high base score for services
+        if (score > highestScore) {
+          highestScore = score;
+          bestMatch = { term: service.term, path: "/enquiries", confidence: score, category: 'service' };
+        }
+      }
+    }
+  }
+  
   // Check field names (medium priority)
   for (const field of APP_TERMINOLOGY.fields) {
     for (const keyword of field.keywords) {
@@ -336,20 +432,67 @@ function findBestTermMatch(query: string): { term: string; path: string; confide
     }
   }
   
-  // Check service categories (medium priority)
-  for (const service of APP_TERMINOLOGY.services) {
-    for (const keyword of service.keywords) {
+  // Check status values (medium priority)
+  for (const status of APP_TERMINOLOGY.statuses) {
+    for (const keyword of status.keywords) {
       if (q.includes(keyword) || keyword.includes(q)) {
-        const score = calculateMatchScore(q, keyword, 0.75); // Medium base score for services
+        const score = calculateMatchScore(q, keyword, 0.75); // Medium base score for statuses
         if (score > highestScore) {
           highestScore = score;
-          bestMatch = { term: service.term, path: "/enquiries", confidence: score, category: 'service' };
+          bestMatch = { term: status.term, path: "/", confidence: score, category: 'status' };
+        }
+      }
+    }
+  }
+  
+  // Check industry terms (lower priority)
+  for (const industry of APP_TERMINOLOGY.industries) {
+    for (const keyword of industry.keywords) {
+      if (q.includes(keyword) || keyword.includes(q)) {
+        const score = calculateMatchScore(q, keyword, 0.7); // Lower base score for industries
+        if (score > highestScore) {
+          highestScore = score;
+          bestMatch = { term: industry.term, path: "/enquiries", confidence: score, category: 'industry' };
         }
       }
     }
   }
   
   return highestScore > 0.6 ? bestMatch : null;
+}
+
+// Business context and information provider
+function generateBusinessContext(query: string): string {
+  const q = query.toLowerCase();
+  
+  // About TAT/Company information
+  if (/about.*tat|company.*info|what.*is.*tat|tat.*services|who.*are.*you/.test(q)) {
+    return `**About ${TAT_BUSINESS_CONTEXT.company.brand}**\n\n` +
+      `${TAT_BUSINESS_CONTEXT.company.name} is a comprehensive facility management company operating under the brand "${TAT_BUSINESS_CONTEXT.company.brand}" with the mantra "${TAT_BUSINESS_CONTEXT.company.tagline}".\n\n` +
+      `**Our Mission:** ${TAT_BUSINESS_CONTEXT.mission}\n\n` +
+      `**Core Services:**\n${TAT_BUSINESS_CONTEXT.services.core.map(s => `• ${s}`).join('\n')}\n\n` +
+      `**Industries Served:** ${TAT_BUSINESS_CONTEXT.industries.join(', ')}\n\n` +
+      `**Contact:** ${TAT_BUSINESS_CONTEXT.company.email} | ${TAT_BUSINESS_CONTEXT.company.website}`;
+  }
+  
+  // Transportation services
+  if (/transport|tatgo|cab|car.*rental|mobility/.test(q)) {
+    return `**TAT Transportation Services (TatGO)**\n\n` +
+      `${TAT_BUSINESS_CONTEXT.services.transportation.description}\n\n` +
+      `**Service Types:**\n${TAT_BUSINESS_CONTEXT.services.transportation.types.map(t => `• ${t}`).join('\n')}\n\n` +
+      `**Coverage:** ${TAT_BUSINESS_CONTEXT.services.transportation.coverage}\n\n` +
+      `**Key Features:**\n• Real-time GPS tracking\n• Professional drivers\n• 24/7 customer support\n• Transparent billing`;
+  }
+  
+  // Facility management services
+  if (/facility.*management|fm.*services|facilities/.test(q)) {
+    return `**TAT Facility Management Services**\n\n` +
+      `${TAT_BUSINESS_CONTEXT.services.facilities.description}\n\n` +
+      `**Specialties:**\n${TAT_BUSINESS_CONTEXT.services.facilities.specialties.map(s => `• ${s}`).join('\n')}\n\n` +
+      `**Competitive Advantages:**\n${TAT_BUSINESS_CONTEXT.competitive_advantages.map(a => `• ${a}`).join('\n')}`;
+  }
+  
+  return "";
 }
 
 // Calculate match score based on various factors
@@ -402,7 +545,19 @@ export function registerAIRoutes(app: express.Application) {
 
       const q = query.toLowerCase();
 
-      // FIRST: Check app-specific terminology before anything else
+      // FIRST: Check if query is about business context/information
+      const businessContext = generateBusinessContext(query);
+      if (businessContext) {
+        return res.json({
+          action: "Business Information",
+          path: "/",
+          explanation: businessContext,
+          confidence: 0.95,
+          business_context: true
+        });
+      }
+
+      // SECOND: Check app-specific terminology before anything else
       const termMatch = findBestTermMatch(query);
       if (termMatch && termMatch.confidence > 0.75) {
         let explanation = "";
@@ -413,6 +568,16 @@ export function registerAIRoutes(app: express.Application) {
           case 'navigation':
             action = `Navigate to ${termMatch.term}`;
             explanation = `Taking you to ${termMatch.term} based on your query about "${query}"`;
+            break;
+          case 'vehicle':
+            action = "Vehicle Management";
+            path = "/car-rentals";
+            explanation = `Found vehicle type "${termMatch.term}" - taking you to Car Rentals to manage ${termMatch.term} bookings`;
+            break;
+          case 'service':
+            action = "Service Management";
+            path = "/enquiries";
+            explanation = `Found service "${termMatch.term}" - taking you to Client Enquiries to manage this service type`;
             break;
           case 'field':
             // For field queries, suggest the most relevant page
@@ -434,10 +599,15 @@ export function registerAIRoutes(app: express.Application) {
               explanation = `Found field "${termMatch.term}" - showing you the dashboard for overview`;
             }
             break;
-          case 'service':
+          case 'status':
+            action = "Status Information";
+            path = "/";
+            explanation = `Showing dashboard to check items with status "${termMatch.term}" across all modules`;
+            break;
+          case 'industry':
+            action = "Industry Services";
             path = "/enquiries";
-            action = "Client Enquiries";
-            explanation = `Found service "${termMatch.term}" - taking you to Client Enquiries to manage this service type`;
+            explanation = `Found industry "${termMatch.term}" - taking you to Client Enquiries to manage services for this industry`;
             break;
         }
         
