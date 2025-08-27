@@ -68,36 +68,36 @@ export default function PremiumLoginPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-sky-50 dark:from-[#0b1730] dark:to-[#0c1530]">
-      {/* Top bar */}
-      <div className="flex items-center justify-between px-6 py-4">
-        <div className="flex items-center gap-3">
-          <img src={logoImage} alt="TAT IFM" className="h-24 w-24 rounded-full ring-2 ring-white shadow object-contain" />
+      {/* Compact Top bar */}
+      <div className="flex items-center justify-between px-6 py-2">
+        <div className="flex items-center gap-2">
+          <img src={logoImage} alt="TAT IFM" className="h-16 w-16 rounded-full ring-2 ring-white shadow object-contain" />
           <div className="leading-tight">
             <p className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-300">Welcome to</p>
-            <h1 className="font-semibold text-slate-900 dark:text-white">
+            <h1 className="text-sm font-semibold text-slate-900 dark:text-white">
               TAT Integrated Facility Management
             </h1>
           </div>
         </div>
         <Button variant="ghost" size="icon" aria-label="Toggle theme" onClick={toggleTheme}>
-          {dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+          {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         </Button>
       </div>
 
       {/* Split layout */}
-      <div className="mx-auto max-w-7xl px-4 pb-10">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <div className="mx-auto max-w-7xl px-4 pb-4">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Left value panel */}
           <motion.section
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35 }}
-            className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-white/70 to-white/40 dark:from-white/5 dark:to-white/10 backdrop-blur-xl border border-white/60 dark:border-white/10 p-8"
+            className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-white/70 to-white/40 dark:from-white/5 dark:to-white/10 backdrop-blur-xl border border-white/60 dark:border-white/10 p-6"
           >
             <div className="absolute -top-24 -left-24 h-72 w-72 rounded-full bg-gradient-to-br from-blue-200/40 to-indigo-200/40 blur-3xl dark:from-blue-600/20 dark:to-indigo-600/20" />
             <div className="absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-gradient-to-tl from-blue-100/50 to-indigo-100/50 blur-3xl dark:from-blue-700/10 dark:to-indigo-700/10" />
 
-            <div className="flex items-center gap-2 mb-4">
+            <div className="flex items-center gap-2 mb-3">
               <Badge variant="secondary" className="bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-200">
                 <Sparkles className="h-4 w-4 mr-1" /> Enterprise Platform
               </Badge>
@@ -106,16 +106,16 @@ export default function PremiumLoginPage() {
               </Badge>
             </div>
 
-            <h2 className="text-3xl lg:text-4xl font-semibold text-slate-900 dark:text-white">
+            <h2 className="text-2xl lg:text-3xl font-semibold text-slate-900 dark:text-white">
               Operate faster with <span className="bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">TAT IFM</span>
             </h2>
-            <p className="mt-3 text-slate-600 dark:text-slate-300 max-w-xl">
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 max-w-xl">
               Seamless booking and facility management with built-in billing, compliance, and analytics — 
               <span className="font-medium">everything you need to run smarter operations.</span>
             </p>
 
             {/* Feature grid */}
-            <div className="mt-6 grid sm:grid-cols-2 gap-4">
+            <div className="mt-4 grid sm:grid-cols-2 gap-3">
               <Feature icon={Workflow} title="Smart Workflows" text="From booking request to billing — all in one smooth workflow." />
               <Feature icon={BarChart3} title="Analytics" text="Real-time dashboards to track revenue, SLAs, and performance." />
               <Feature icon={GaugeCircle} title="Six Sigma" text="DMAIC insights to continuously improve service quality." />
@@ -123,14 +123,14 @@ export default function PremiumLoginPage() {
             </div>
 
             {/* Mini KPI strip */}
-            <div className="mt-6 grid grid-cols-3 gap-3">
+            <div className="mt-4 grid grid-cols-3 gap-3">
               <KPI label="System Allocation" value="61.6%" />
               <KPI label="SLA Compliance" value="97.9%" />
               <KPI label="Invoice Accuracy" value="99.2%" />
             </div>
 
             {/* Footer: trust bar */}
-            <Separator className="my-6" />
+            <Separator className="my-4" />
             <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
               <div className="flex items-center gap-1"><Building2 className="h-4 w-4" /> CIN: U79110KA2025PTC201464</div>
               <div className="flex items-center gap-1"><Globe className="h-4 w-4" /> Bangalore, Karnataka</div>
@@ -143,10 +143,10 @@ export default function PremiumLoginPage() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.05, duration: 0.35 }}
-            className="flex items-center"
+            className="flex items-start"
           >
             <div className="w-full">
-              <div className="rounded-3xl p-6 md:p-8 bg-white dark:bg-[#0b1220] border border-slate-200/70 dark:border-white/10 shadow-xl">
+              <div className="rounded-3xl p-5 md:p-6 bg-white dark:bg-[#0b1220] border border-slate-200/70 dark:border-white/10 shadow-xl">
                 <div className="flex items-center gap-3">
           <img src={logoImage} alt="TAT IFM" className="h-20 w-20 rounded-full object-contain" />
                   <div>
@@ -155,7 +155,7 @@ export default function PremiumLoginPage() {
                   </div>
                 </div>
 
-                <form onSubmit={onSubmit} className="mt-6 space-y-4">
+                <form onSubmit={onSubmit} className="mt-4 space-y-3">
                   <div>
                     <Label htmlFor="username">Username</Label>
                     <div className="relative mt-1">
@@ -257,7 +257,7 @@ export default function PremiumLoginPage() {
                 </form>
 
                 {/* mini menu */}
-                <div className="mt-6 grid grid-cols-2 gap-2 text-xs">
+                <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
                   <InfoText label="Platform features" />
                   <InfoText label="Help center" />
                   <InfoText label="System status" />
@@ -266,7 +266,7 @@ export default function PremiumLoginPage() {
               </div>
 
               {/* CTA strip */}
-              <div className="mt-3 flex items-center justify-between text-sm text-slate-600 dark:text-slate-300">
+              <div className="mt-2 flex items-center justify-between text-sm text-slate-600 dark:text-slate-300">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                   ISO-ready processes • SLA controls • Audit logs
@@ -284,7 +284,7 @@ export default function PremiumLoginPage() {
       </div>
 
       {/* Footer */}
-      <div className="px-6 pb-6 text-[11px] text-slate-500 dark:text-slate-400">
+      <div className="px-6 pb-2 text-[11px] text-slate-500 dark:text-slate-400">
         © {new Date().getFullYear()} TAT Integrated Facility Management Services Pvt Ltd •
         #25, 1st Floor, 100ft Ring Road, Hoskerehalli, Banashankari 3rd Stage, Bangalore 560085 •
         GSTIN: 29AALCT8092M1ZB • PAN: AALCT8092M
