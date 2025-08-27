@@ -34,7 +34,11 @@ export default function EnquiriesPage() {
                 New Enquiry
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+            <DialogContent 
+              className="sm:max-w-4xl w-[min(92vw,920px)] max-h-[85vh] overflow-y-auto rounded-2xl
+                         border-0 shadow-2xl z-[70] bg-white dark:bg-neutral-900"
+              aria-describedby={undefined}
+            >
               <DialogHeader>
                 <DialogTitle>Create New Client Enquiry</DialogTitle>
                 <DialogDescription>

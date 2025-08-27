@@ -299,7 +299,11 @@ export default function EnquiryList() {
 
       {/* View Dialog */}
       <Dialog open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen}>
-        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+        <DialogContent 
+          className="sm:max-w-2xl w-[min(92vw,680px)] max-h-[80vh] overflow-y-auto rounded-2xl
+                     border-0 shadow-2xl z-[70] bg-white dark:bg-neutral-900"
+          aria-describedby={undefined}
+        >
           <DialogHeader>
             <DialogTitle>Enquiry Details</DialogTitle>
           </DialogHeader>
@@ -377,7 +381,11 @@ export default function EnquiryList() {
 
       {/* Edit Dialog */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+        <DialogContent 
+          className="sm:max-w-4xl w-[min(92vw,920px)] max-h-[80vh] overflow-y-auto rounded-2xl
+                     border-0 shadow-2xl z-[70] bg-white dark:bg-neutral-900"
+          aria-describedby={undefined}
+        >
           <DialogHeader>
             <DialogTitle>Edit Enquiry</DialogTitle>
           </DialogHeader>
@@ -395,7 +403,11 @@ export default function EnquiryList() {
 
       {/* Follow-up Dialog */}
       <Dialog open={isFollowUpDialogOpen} onOpenChange={setIsFollowUpDialogOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent 
+          className="sm:max-w-md w-[min(92vw,480px)] max-h-[80vh] overflow-y-auto rounded-2xl
+                     border-0 shadow-2xl z-[70] bg-white dark:bg-neutral-900"
+          aria-describedby={undefined}
+        >
           <DialogHeader>
             <DialogTitle>Schedule Follow-up</DialogTitle>
           </DialogHeader>

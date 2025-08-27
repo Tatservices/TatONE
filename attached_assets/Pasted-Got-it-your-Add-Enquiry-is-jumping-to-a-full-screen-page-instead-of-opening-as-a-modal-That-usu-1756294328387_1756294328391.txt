@@ -1,0 +1,206 @@
+Got it — your “Add Enquiry” is jumping to a full-screen page instead of opening as a modal. That usually happens for one of these reasons:
+
+1. The trigger is an <a href="/…"> so the browser navigates instead of toggling UI
+
+
+2. The “modal” is actually a routed page (e.g. /enquiries/new) instead of a controlled dialog
+
+
+3. The dialog content styles stretch to 100vw/100vh (so it looks like a page)
+
+
+4. The dialog mounts outside your app shell without the right classes/z-index
+
+
+
+Below is a drop-in pattern that fixes all four. It keeps your SPA URL, opens a proper shadcn/Radix dialog, and supports deep-linking via a query param (so you can open the modal from links or bookmarks).
+
+
+---
+
+Fix (recommended): “Modal as Route” + shadcn Dialog
+
+1) Add a small URL helper
+
+// client/src/lib/url.ts
+export const openModalParam = (name: string) => {
+  const sp = new URLSearchParams(window.location.search);
+  sp.set('modal', name);
+  history.pushState(null, '', `${location.pathname}?${sp.toString()}`);
+};
+
+export const closeModalParam = () => {
+  const sp = new URLSearchParams(window.location.search);
+  sp.delete('modal');
+  history.pushState(null, '', `${location.pathname}?${sp.toString()}`);
+};
+
+export const currentModal = () => new URLSearchParams(location.search).get('modal');
+
+2) Replace your “Add Enquiry” trigger with a controlled button
+
+// inside ClientEnquiries page header
+import { Button } from "@/components/ui/button";
+import { openModalParam } from "@/lib/url";
+
+<Button
+  type="button"
+  onClick={() => openModalParam("new-enquiry")}
+  className="bg-primary"
+>
+  + Add Enquiry
+</Button>
+
+3) Render the dialog when ?modal=new-enquiry is present
+
+// client/src/features/enquiries/NewEnquiryModal.tsx
+import { useEffect, useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { currentModal, closeModalParam } from "@/lib/url";
+
+export function NewEnquiryModal() {
+  const [open, setOpen] = useState(currentModal() === "new-enquiry");
+
+  // keep URL and UI in sync (back/forward buttons included)
+  useEffect(() => {
+    const onPop = () => setOpen(currentModal() === "new-enquiry");
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  useEffect(() => {
+    if (!open && currentModal() === "new-enquiry") closeModalParam();
+  }, [open]);
+
+  return (
+    <Dialog open={open} onOpenChange={(v) => setOpen(v)}>
+      <DialogContent
+        // prevent full-screen look
+        className="sm:max-w-2xl w-[min(92vw,880px)] max-h-[85vh] overflow-y-auto rounded-2xl
+                   border-0 shadow-2xl z-[70] bg-white dark:bg-neutral-900"
+        aria-describedby={undefined}  // fixes Radix warning
+      >
+        <DialogHeader>
+          <DialogTitle>New Client Enquiry</DialogTitle>
+        </DialogHeader>
+
+        <form
+          className="grid gap-4 sm:grid-cols-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            // TODO: call your createEnquiry mutation
+            closeModalParam();
+            setOpen(false);
+          }}
+        >
+          <div className="sm:col-span-1">
+            <label className="text-sm font-medium">Company</label>
+            <Input required name="company" placeholder="Company name" />
+          </div>
+          <div className="sm:col-span-1">
+            <label className="text-sm font-medium">Contact Person</label>
+            <Input required name="contactPerson" placeholder="Full name" />
+          </div>
+          <div className="sm:col-span-1">
+            <label className="text-sm font-medium">Phone</label>
+            <Input required name="phone" inputMode="tel" placeholder="10-digit mobile" />
+          </div>
+          <div className="sm:col-span-1">
+            <label className="text-sm font-medium">Email</label>
+            <Input name="email" type="email" placeholder="name@company.com" />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="text-sm font-medium">Requested Services</label>
+            <Input name="services" placeholder="e.g., Housekeeping, Security" />
+          </div>
+
+          <DialogFooter className="sm:col-span-2 gap-2">
+            <Button type="button" variant="outline" onClick={() => { closeModalParam(); setOpen(false); }}>
+              Cancel
+            </Button>
+            <Button type="submit" className="bg-blue-600 hover:bg-blue-700">
+              Save Enquiry
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+4) Mount the modal once on the Enquiries page
+
+// client/src/pages/ClientEnquiries.tsx
+import { NewEnquiryModal } from "@/features/enquiries/NewEnquiryModal";
+
+export default function ClientEnquiries() {
+  // … your counters, table, etc.
+  return (
+    <>
+      {/* page content… */}
+      <NewEnquiryModal /> {/* stays mounted; opens via ?modal=new-enquiry */}
+    </>
+  );
+}
+
+
+---
+
+If you prefer a simple non-URL modal
+
+Make sure the trigger isn’t a link:
+
+<Button type="button" onClick={() => setOpen(true)}>+ Add Enquiry</Button>
+
+and set safe sizing on the dialog:
+
+<DialogContent className="sm:max-w-2xl w-[min(92vw,880px)] max-h-[85vh] overflow-y-auto z-[70]" />
+
+
+---
+
+Why it looked like a “new page”
+
+Your trigger was likely an <a> (hard navigation).
+Fix: replace with <Button type="button"> or e.preventDefault().
+
+Dialog content lacked a max width/height (Radix content is just a div).
+Fix: add sm:max-w-2xl w-[min(92vw,880px)] max-h-[85vh] overflow-y-auto.
+
+Portal stacking: header/sidebar overlapped, making it feel embedded.
+Fix: add z-[70] on DialogContent and keep your header below (e.g., header z-[40]).
+
+
+
+---
+
+QA checklist (quick)
+
+Trigger is a button (not <a>), type="button" (so it won’t submit outer forms)
+
+Dialog has aria-describedby={undefined} to silence Radix warnings
+
+Overlay/Content have high z-index (z-[70+])
+
+Body scroll is locked while dialog is open (Radix handles this)
+
+ESC & backdrop click close the dialog; back/forward work if you use the query-param pattern
+
+On save, call your mutation → invalidateQueries(['enquiries']) (TanStack Query) → close modal
+
+
+
+---
+
+Bonus: open from the row “Edit” button
+
+Use the same pattern with another param, e.g. ?modal=edit-enquiry&id=NET041111.
+Read both via currentModal() and new URLSearchParams(location.search).get('id').
+
+
+---
+
+This will stop the full-screen navigation and give you a polished, route-aware modal that feels native in your app shell.
+
