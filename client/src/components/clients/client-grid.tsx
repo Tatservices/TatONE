@@ -407,6 +407,7 @@ export default function ClientGrid() {
                             setSelectedClient(client);
                             setIsViewDialogOpen(true);
                           }}
+                          title="View client details"
                           data-testid={`button-view-${client.id}`}
                         >
                           <Eye className="h-4 w-4" />
@@ -419,6 +420,7 @@ export default function ClientGrid() {
                             setSelectedClient(client);
                             setIsEditDialogOpen(true);
                           }}
+                          title="Edit client information"
                           data-testid={`button-edit-${client.id}`}
                         >
                           <Edit className="h-4 w-4" />
@@ -427,8 +429,9 @@ export default function ClientGrid() {
                           size="sm" 
                           className="h-8 w-8 p-0 bg-green-600 hover:bg-green-700"
                           onClick={() => {
-                            window.location.href = '/client-billing';
+                            window.location.href = `/client-billing?client=${encodeURIComponent(client.companyName)}`;
                           }}
+                          title="Manage client billing"
                           data-testid={`button-billing-${client.id}`}
                         >
                           <Receipt className="h-4 w-4" />
@@ -438,8 +441,9 @@ export default function ClientGrid() {
                           variant="outline"
                           className="h-8 w-8 p-0 text-purple-600 border-purple-600 hover:bg-purple-50"
                           onClick={() => {
-                            window.location.href = '/service-partners';
+                            window.location.href = `/service-partners?client=${encodeURIComponent(client.companyName)}`;
                           }}
+                          title="Assign service partners"
                           data-testid={`button-assignment-${client.id}`}
                         >
                           <UserCheck className="h-4 w-4" />
@@ -455,6 +459,7 @@ export default function ClientGrid() {
                               }
                             }}
                             disabled={deleteClientMutation.isPending}
+                            title="Delete client"
                             data-testid={`button-delete-${client.id}`}
                           >
                             <Trash2 className="h-4 w-4" />

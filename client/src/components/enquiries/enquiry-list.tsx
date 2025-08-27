@@ -228,7 +228,7 @@ export default function EnquiryList() {
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 w-8 p-0">
+                        <Button variant="ghost" className="h-8 w-8 p-0" title="More actions">
                           <MoreHorizontal className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
@@ -238,6 +238,7 @@ export default function EnquiryList() {
                             setSelectedEnquiry(enquiry);
                             setIsViewDialogOpen(true);
                           }}
+                          title="View enquiry details"
                         >
                           <Eye className="mr-2 h-4 w-4" />
                           View Details
@@ -247,6 +248,7 @@ export default function EnquiryList() {
                             setSelectedEnquiry(enquiry);
                             setIsEditDialogOpen(true);
                           }}
+                          title="Edit enquiry information"
                         >
                           <Edit className="mr-2 h-4 w-4" />
                           Edit Enquiry
@@ -259,6 +261,7 @@ export default function EnquiryList() {
                             setIsFollowUpDialogOpen(true);
                           }}
                           disabled={enquiry.status === "converted"}
+                          title="Schedule a follow-up call"
                         >
                           <Calendar className="mr-2 h-4 w-4" />
                           Schedule Follow-up
@@ -270,6 +273,7 @@ export default function EnquiryList() {
                             }
                           }}
                           disabled={convertToClientMutation.isPending || enquiry.status === "converted"}
+                          title="Convert to active client"
                         >
                           <UserCheck className="mr-2 h-4 w-4" />
                           Convert to Client
@@ -283,6 +287,7 @@ export default function EnquiryList() {
                           }}
                           disabled={deleteEnquiryMutation.isPending}
                           className="text-red-600"
+                          title="Delete enquiry permanently"
                         >
                           <Trash2 className="mr-2 h-4 w-4" />
                           Delete Enquiry

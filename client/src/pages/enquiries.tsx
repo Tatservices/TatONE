@@ -27,13 +27,18 @@ export default function EnquiriesPage() {
             </p>
           </div>
           
+          <Button 
+            className="bg-blue-600 hover:bg-blue-700 text-white" 
+            data-testid="button-create-enquiry"
+            onClick={() => setIsCreateDialogOpen(true)}
+            type="button"
+            title="Create a new client enquiry"
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            New Enquiry
+          </Button>
+
           <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-            <DialogTrigger asChild>
-              <Button className="bg-blue-600 hover:bg-blue-700 text-white" data-testid="button-create-enquiry">
-                <Plus className="h-4 w-4 mr-2" />
-                New Enquiry
-              </Button>
-            </DialogTrigger>
             <DialogContent 
               className="sm:max-w-4xl w-[min(92vw,920px)] max-h-[85vh] overflow-y-auto rounded-2xl
                          border-0 shadow-2xl z-[70] bg-white dark:bg-neutral-900"
