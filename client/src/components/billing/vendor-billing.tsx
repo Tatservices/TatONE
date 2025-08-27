@@ -67,12 +67,41 @@ export default function VendorBilling() {
             </Dialog>
             <Button
               variant="outline"
-              onClick={() => {
-                toast({
-                  title: "Export Started",
-                  description: "Downloading vendor billing data...",
-                });
-                // TODO: Implement export functionality
+              onClick={async () => {
+                try {
+                  const token = localStorage.getItem('tat_access_token');
+                  const response = await fetch('/api/vendor-billing/export', {
+                    method: 'GET',
+                    headers: {
+                      'Authorization': `Bearer ${token}`
+                    }
+                  });
+                  
+                  if (response.ok) {
+                    const blob = await response.blob();
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = response.headers.get('Content-Disposition')?.split('filename=')[1]?.replace(/"/g, '') || 'vendor-billing-export.xlsx';
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    URL.revokeObjectURL(url);
+                    
+                    toast({
+                      title: "Export Complete",
+                      description: "Vendor billing data exported successfully.",
+                    });
+                  } else {
+                    throw new Error('Export failed');
+                  }
+                } catch (error) {
+                  toast({
+                    title: "Export Failed",
+                    description: "Failed to export vendor billing data.",
+                    variant: "destructive",
+                  });
+                }
               }}
               className="flex items-center gap-2"
               data-testid="button-export-vendor-billing"
@@ -96,17 +125,41 @@ export default function VendorBilling() {
             </Dialog>
             <Button 
               variant="outline" 
-              onClick={() => {
-                const link = document.createElement('a');
-                link.href = '/api/vendor-billing/template';
-                link.download = 'vendor-billing-template.xlsx';
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-                toast({
-                  title: "Template Downloaded",
-                  description: "Excel template has been downloaded successfully.",
-                });
+              onClick={async () => {
+                try {
+                  const token = localStorage.getItem('tat_access_token');
+                  const response = await fetch('/api/vendor-billing/template', {
+                    method: 'GET',
+                    headers: {
+                      'Authorization': `Bearer ${token}`
+                    }
+                  });
+                  
+                  if (response.ok) {
+                    const blob = await response.blob();
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = 'vendor-billing-template.xlsx';
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    URL.revokeObjectURL(url);
+                    
+                    toast({
+                      title: "Template Downloaded",
+                      description: "Excel template has been downloaded successfully.",
+                    });
+                  } else {
+                    throw new Error('Template download failed');
+                  }
+                } catch (error) {
+                  toast({
+                    title: "Download Failed",
+                    description: "Failed to download template.",
+                    variant: "destructive",
+                  });
+                }
               }}
               data-testid="button-download-template"
             >
