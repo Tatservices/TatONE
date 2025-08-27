@@ -20,7 +20,7 @@ const copyToClipboard = async (text: string): Promise<void> => {
 
 // Generate customer message with actual booking data
 export const generateCustomerMessage = (booking: CarRental): string => {
-  return `TatGO Booking Confirmed
+  return `TAT IFM Booking Confirmed
 
 Dear ${booking.customerName},
 

@@ -2250,7 +2250,7 @@ Format as bullet points, each 1-2 lines. Focus on actionable improvements.`;
       const doc = new PDFDocument({ margin: 40 });
       
       res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `attachment; filename="TatGO-SixSigma-Report-${dayjs().format("YYYYMMDD-HHmm")}.pdf"`);
+      res.setHeader('Content-Disposition', `attachment; filename="TAT-IFM-SixSigma-Report-${dayjs().format("YYYYMMDD-HHmm")}.pdf"`);
       doc.pipe(res);
 
       // Header
