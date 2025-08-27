@@ -17,6 +17,9 @@ import { DateRangeFilter, filterByDateRange } from "@/components/common/date-ran
 
 export default function PartnersPage() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
+  const [selectedPartner, setSelectedPartner] = useState<ServicePartner | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [dateRangeFilter, setDateRangeFilter] = useState("all");
@@ -28,6 +31,11 @@ export default function PartnersPage() {
 
   const handleCreateSuccess = () => {
     setIsCreateDialogOpen(false);
+  };
+
+  const handleEditSuccess = () => {
+    setIsEditDialogOpen(false);
+    setSelectedPartner(null);
   };
 
   const { data: allPartners, isLoading, error } = useQuery<ServicePartner[]>({
@@ -354,10 +362,8 @@ export default function PartnersPage() {
                           size="sm" 
                           className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
                           onClick={() => {
-                            toast({
-                              title: "Partner Details",
-                              description: `Viewing details for ${partner.companyName}`,
-                            });
+                            setSelectedPartner(partner);
+                            setIsViewDialogOpen(true);
                           }}
                           data-testid={`button-view-partner-${partner.id}`}
                         >
@@ -368,10 +374,8 @@ export default function PartnersPage() {
                           size="sm" 
                           className="h-8 w-8 p-0 text-green-600 hover:text-green-700 hover:bg-green-50"
                           onClick={() => {
-                            toast({
-                              title: "Edit Partner",
-                              description: `Opening edit form for ${partner.companyName}`,
-                            });
+                            setSelectedPartner(partner);
+                            setIsEditDialogOpen(true);
                           }}
                           data-testid={`button-edit-partner-${partner.id}`}
                         >
@@ -418,6 +422,105 @@ export default function PartnersPage() {
             )}
           </CardContent>
         </Card>
+
+        {/* Edit Partner Dialog */}
+        <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Edit Service Partner</DialogTitle>
+              <DialogDescription>
+                Update the service partner information and capabilities
+              </DialogDescription>
+            </DialogHeader>
+            {selectedPartner && (
+              <PartnerForm 
+                initialData={selectedPartner} 
+                onSuccess={handleEditSuccess} 
+              />
+            )}
+          </DialogContent>
+        </Dialog>
+
+        {/* View Partner Dialog */}
+        <Dialog open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen}>
+          <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Partner Details</DialogTitle>
+            </DialogHeader>
+            {selectedPartner && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-sm font-medium text-gray-600">Company Name</label>
+                    <p className="text-lg font-semibold">{selectedPartner.companyName}</p>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium text-gray-600">Contact Person</label>
+                    <p className="text-lg">{selectedPartner.contactPerson}</p>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium text-gray-600">Email</label>
+                    <p className="text-lg">{selectedPartner.email || 'Not provided'}</p>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium text-gray-600">Phone</label>
+                    <p className="text-lg">{selectedPartner.phone}</p>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium text-gray-600">City</label>
+                    <p className="text-lg">{selectedPartner.city}</p>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium text-gray-600">State</label>
+                    <p className="text-lg">{selectedPartner.state}</p>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium text-gray-600">Status</label>
+                    <Badge variant={selectedPartner.status === "active" ? "default" : "secondary"}>
+                      {selectedPartner.status}
+                    </Badge>
+                  </div>
+                  {selectedPartner.rating && (
+                    <div>
+                      <label className="text-sm font-medium text-gray-600">Rating</label>
+                      <Badge variant="outline">★ {selectedPartner.rating}</Badge>
+                    </div>
+                  )}
+                </div>
+                
+                {selectedPartner.address && (
+                  <div>
+                    <label className="text-sm font-medium text-gray-600">Address</label>
+                    <p className="text-lg">{selectedPartner.address}</p>
+                    {selectedPartner.pinCode && (
+                      <p className="text-lg">PIN: {selectedPartner.pinCode}</p>
+                    )}
+                  </div>
+                )}
+                
+                <div>
+                  <label className="text-sm font-medium text-gray-600">Service Categories</label>
+                  <div className="space-y-2">
+                    {Array.isArray(selectedPartner.serviceCategories) &&
+                      selectedPartner.serviceCategories.map((service: any, index: number) => (
+                        <div key={index} className="p-2 bg-gray-50 rounded">
+                          <p className="font-medium">{service.category}</p>
+                          <p className="text-sm text-gray-600">{service.subCategory}</p>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+                
+                {selectedPartner.notes && (
+                  <div>
+                    <label className="text-sm font-medium text-gray-600">Notes</label>
+                    <p className="text-lg whitespace-pre-wrap">{selectedPartner.notes}</p>
+                  </div>
+                )}
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );

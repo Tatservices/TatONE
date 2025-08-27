@@ -34,44 +34,76 @@ const partnerSchema = z.object({
 
 type PartnerFormData = z.infer<typeof partnerSchema>;
 
-export default function PartnerForm() {
-  const [serviceCategories, setServiceCategories] = useState<ServiceCategory[]>([
-    { category: "", subCategory: "" }
-  ]);
+interface PartnerFormProps {
+  initialData?: ServicePartner;
+  onSuccess?: () => void;
+}
+
+export default function PartnerForm({ initialData, onSuccess }: PartnerFormProps) {
+  const initialCategories = initialData?.serviceCategories && Array.isArray(initialData.serviceCategories) && initialData.serviceCategories.length > 0 
+    ? initialData.serviceCategories as ServiceCategory[]
+    : [{ category: "", subCategory: "" }];
+
+  const [serviceCategories, setServiceCategories] = useState<ServiceCategory[]>(initialCategories);
   const { toast } = useToast();
   const queryClient = useQueryClient();
-
 
   const form = useForm<PartnerFormData>({
     resolver: zodResolver(partnerSchema),
     defaultValues: {
-      status: "active",
-      serviceCategories: [{ category: "", subCategory: "" }],
+      companyName: initialData?.companyName || "",
+      contactPerson: initialData?.contactPerson || "",
+      email: initialData?.email || "",
+      phone: initialData?.phone || "",
+      address: initialData?.address || "",
+      city: initialData?.city || "",
+      state: initialData?.state || "",
+      pinCode: initialData?.pinCode || "",
+      status: initialData?.status || "active",
+      rating: initialData?.rating || "",
+      notes: initialData?.notes || "",
+      serviceCategories: initialCategories,
     },
   });
 
-  const createPartnerMutation = useMutation({
+  const savePartnerMutation = useMutation({
     mutationFn: async (data: PartnerFormData) => {
-      const response = await apiRequest("POST", "/api/service-partners", data);
-      return response.json();
+      if (initialData?.id) {
+        // Update existing partner
+        const response = await apiRequest("PUT", `/api/service-partners/${initialData.id}`, data);
+        return response.json();
+      } else {
+        // Create new partner
+        const response = await apiRequest("POST", "/api/service-partners", data);
+        return response.json();
+      }
     },
     onSuccess: () => {
+      const isEdit = !!initialData?.id;
       toast({
         title: "Success",
-        description: "Service partner created successfully",
+        description: `Service partner ${isEdit ? 'updated' : 'created'} successfully`,
       });
       queryClient.invalidateQueries({ queryKey: ["/api/service-partners"] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
-      form.reset();
-      setServiceCategories([{ category: "", subCategory: "" }]);
+      
+      if (!isEdit) {
+        form.reset();
+        setServiceCategories([{ category: "", subCategory: "" }]);
+      }
+      
+      if (onSuccess) {
+        onSuccess();
+      }
     },
     onError: (error) => {
+      const isEdit = !!initialData?.id;
       toast({
         title: "Error",
-        description: "Failed to create service partner",
+        description: `Failed to ${isEdit ? 'update' : 'create'} service partner`,
         variant: "destructive",
       });
-      console.error("Error creating partner:", error);
+      console.error(`Error ${isEdit ? 'updating' : 'creating'} partner:`, error);
     },
   });
 
@@ -113,7 +145,7 @@ export default function PartnerForm() {
       return;
     }
     
-    createPartnerMutation.mutate({
+    savePartnerMutation.mutate({
       ...data,
       serviceCategories: validCategories,
     });
@@ -122,7 +154,9 @@ export default function PartnerForm() {
 
   return (
     <div className="tat-card p-6 max-w-4xl mx-auto">
-      <h3 className="text-lg font-medium text-gray-900 mb-6">Add New Service Partner</h3>
+      <h3 className="text-lg font-medium text-gray-900 mb-6">
+        {initialData ? 'Edit Service Partner' : 'Add New Service Partner'}
+      </h3>
       
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
@@ -368,9 +402,11 @@ export default function PartnerForm() {
             <Button 
               type="submit" 
               className="tat-btn-primary"
-              disabled={createPartnerMutation.isPending}
+              disabled={savePartnerMutation.isPending}
             >
-              {createPartnerMutation.isPending ? "Creating..." : "Create Partner"}
+              {savePartnerMutation.isPending 
+                ? (initialData ? "Updating..." : "Creating...") 
+                : (initialData ? "Update Partner" : "Create Partner")}
             </Button>
           </div>
         </form>

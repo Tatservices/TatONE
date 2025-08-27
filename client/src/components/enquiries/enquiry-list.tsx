@@ -8,7 +8,8 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { formatDate, getStatusColor } from "@/lib/utils";
 import { Enquiry } from "@shared/schema";
-import { Eye, Edit, Trash2, Download } from "lucide-react";
+import { Eye, Edit, Trash2, Download, MoreHorizontal, Calendar, UserCheck } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useIsAdmin } from "@/lib/admin-utils";
 import SimpleEnquiryForm from "./simple-enquiry-form";
 import { useAuth } from "@/components/auth/SimpleAuthProvider";
@@ -18,6 +19,8 @@ export default function EnquiryList() {
   const [selectedEnquiry, setSelectedEnquiry] = useState<Enquiry | null>(null);
   const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isFollowUpDialogOpen, setIsFollowUpDialogOpen] = useState(false);
+  const [followUpDate, setFollowUpDate] = useState("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -68,16 +71,17 @@ export default function EnquiryList() {
         phone: enquiry.phone,
         billingCycle: "Monthly",
         billingType: "Contract",
-        // Auto-select the new client for better UX
         autoSelected: true,
       };
+      // Create active client
       await apiRequest("POST", "/api/active-clients", clientData);
-      await apiRequest("PUT", `/api/enquiries/${enquiry.id}`, { status: "converted" });
+      // Delete enquiry from enquiries list (move to active clients)
+      await apiRequest("DELETE", `/api/enquiries/${enquiry.id}`);
     },
     onSuccess: () => {
       toast({
         title: "Success",
-        description: "Enquiry converted to active client and automatically selected",
+        description: "Enquiry converted to active client and moved from enquiries",
       });
       queryClient.invalidateQueries({ queryKey: ["/api/enquiries"] });
       queryClient.invalidateQueries({ queryKey: ["/api/active-clients"] });
@@ -92,6 +96,32 @@ export default function EnquiryList() {
       toast({
         title: "Error",
         description: "Failed to convert enquiry",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const followUpMutation = useMutation({
+    mutationFn: async (data: { enquiryId: string; followUpDate: string }) => {
+      await apiRequest("PUT", `/api/enquiries/${data.enquiryId}`, {
+        status: "follow_up",
+        followUpDate: data.followUpDate
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Follow-up scheduled successfully",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/enquiries"] });
+      setIsFollowUpDialogOpen(false);
+      setFollowUpDate("");
+      setSelectedEnquiry(null);
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to schedule follow-up",
         variant: "destructive",
       });
     },
@@ -195,71 +225,70 @@ export default function EnquiryList() {
                       {enquiry.status.charAt(0).toUpperCase() + enquiry.status.slice(1)}
                     </Badge>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                    <Button 
-                      size="sm" 
-                      variant="default" 
-                      className="text-xs px-3 py-1" 
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        setSelectedEnquiry(enquiry);
-                        setIsViewDialogOpen(true);
-                      }}
-                    >
-                      View
-                    </Button>
-                    <Button 
-                      size="sm" 
-                      variant="secondary" 
-                      className="text-xs px-3 py-1" 
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        setSelectedEnquiry(enquiry);
-                        setIsEditDialogOpen(true);
-                      }}
-                    >
-                      Edit
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="text-xs px-3 py-1"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        setSelectedEnquiry({...enquiry, status: "follow_up"});
-                        setIsEditDialogOpen(true);
-                      }}
-                      disabled={enquiry.status === "converted"}
-                    >
-                      Follow Up
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="text-xs px-3 py-1"
-                      onClick={() => convertToClientMutation.mutate(enquiry)}
-                      disabled={convertToClientMutation.isPending || enquiry.status === "converted"}
-                    >
-                      Convert
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="destructive"
-                      className="text-xs px-3 py-1"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        if (window.confirm('Are you sure you want to delete this enquiry? This action cannot be undone.')) {
-                          deleteEnquiryMutation.mutate(enquiry.id);
-                        }
-                      }}
-                      disabled={deleteEnquiryMutation.isPending}
-                    >
-                      Delete
-                    </Button>
+                  <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" className="h-8 w-8 p-0">
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem
+                          onClick={() => {
+                            setSelectedEnquiry(enquiry);
+                            setIsViewDialogOpen(true);
+                          }}
+                        >
+                          <Eye className="mr-2 h-4 w-4" />
+                          View Details
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => {
+                            setSelectedEnquiry(enquiry);
+                            setIsEditDialogOpen(true);
+                          }}
+                        >
+                          <Edit className="mr-2 h-4 w-4" />
+                          Edit Enquiry
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          onClick={() => {
+                            setSelectedEnquiry(enquiry);
+                            setFollowUpDate(enquiry.followUpDate || "");
+                            setIsFollowUpDialogOpen(true);
+                          }}
+                          disabled={enquiry.status === "converted"}
+                        >
+                          <Calendar className="mr-2 h-4 w-4" />
+                          Schedule Follow-up
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => {
+                            if (window.confirm('Are you sure you want to convert this enquiry to an active client? The enquiry will be moved to the Active Clients section.')) {
+                              convertToClientMutation.mutate(enquiry);
+                            }
+                          }}
+                          disabled={convertToClientMutation.isPending || enquiry.status === "converted"}
+                        >
+                          <UserCheck className="mr-2 h-4 w-4" />
+                          Convert to Client
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          onClick={() => {
+                            if (window.confirm('Are you sure you want to delete this enquiry? This action cannot be undone.')) {
+                              deleteEnquiryMutation.mutate(enquiry.id);
+                            }
+                          }}
+                          disabled={deleteEnquiryMutation.isPending}
+                          className="text-red-600"
+                        >
+                          <Trash2 className="mr-2 h-4 w-4" />
+                          Delete Enquiry
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </td>
                 </tr>
               ))
@@ -360,6 +389,65 @@ export default function EnquiryList() {
                 setSelectedEnquiry(null);
               }} 
             />
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Follow-up Dialog */}
+      <Dialog open={isFollowUpDialogOpen} onOpenChange={setIsFollowUpDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Schedule Follow-up</DialogTitle>
+          </DialogHeader>
+          {selectedEnquiry && (
+            <div className="space-y-4">
+              <div>
+                <p className="text-sm text-gray-600 mb-2">
+                  Scheduling follow-up for: <strong>{selectedEnquiry.companyName}</strong>
+                </p>
+              </div>
+              <div>
+                <label className="text-sm font-medium text-gray-700">Follow-up Date</label>
+                <Input
+                  type="date"
+                  value={followUpDate}
+                  onChange={(e) => setFollowUpDate(e.target.value)}
+                  min={new Date().toISOString().split('T')[0]}
+                  className="mt-1"
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setIsFollowUpDialogOpen(false);
+                    setFollowUpDate("");
+                    setSelectedEnquiry(null);
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={() => {
+                    if (!followUpDate) {
+                      toast({
+                        title: "Error",
+                        description: "Please select a follow-up date",
+                        variant: "destructive",
+                      });
+                      return;
+                    }
+                    followUpMutation.mutate({ 
+                      enquiryId: selectedEnquiry.id, 
+                      followUpDate 
+                    });
+                  }}
+                  disabled={followUpMutation.isPending}
+                >
+                  {followUpMutation.isPending ? "Scheduling..." : "Schedule Follow-up"}
+                </Button>
+              </div>
+            </div>
           )}
         </DialogContent>
       </Dialog>
