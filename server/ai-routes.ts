@@ -347,7 +347,7 @@ const APP_TERMINOLOGY = {
     { term: "facility management", keywords: ["facility management", "fm services", "facility services", "facilities"] },
     { term: "housekeeping", keywords: ["housekeeping", "cleaning", "janitorial", "maintenance", "upkeep"] },
     { term: "security", keywords: ["security", "security services", "guards", "surveillance", "protection"] },
-    { term: "transportation", keywords: ["transportation", "transport", "cab services", "car rental", "mobility"] },
+    { term: "transportation", keywords: ["transportation", "transport", "cab services", "car rental", "mobility", "booking", "book"] },
     { term: "catering", keywords: ["catering", "food services", "canteen", "pantry", "dining"] },
     { term: "ets", keywords: ["ets", "employee transport service", "staff bus", "office transport"] },
     { term: "corporate transport", keywords: ["corporate transport", "business travel", "executive transport"] },
@@ -416,7 +416,9 @@ function findBestTermMatch(query: string): { term: string; path: string; confide
         const score = calculateMatchScore(q, keyword, 0.85); // Medium-high base score for services
         if (score > highestScore) {
           highestScore = score;
-          bestMatch = { term: service.term, path: "/enquiries", confidence: score, category: 'service' };
+          // Route transportation services to car-rentals, others to enquiries
+          const path = (service.term === "transportation" || service.term === "corporate transport") ? "/car-rentals" : "/enquiries";
+          bestMatch = { term: service.term, path: path, confidence: score, category: 'service' };
         }
       }
     }
