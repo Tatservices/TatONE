@@ -3,18 +3,27 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { getStatusColor } from "@/lib/utils";
 import { ServicePartner } from "@shared/schema";
 import { useIsAdmin } from "@/lib/admin-utils";
-import { Download } from "lucide-react";
+import { Download, Search, Plus, Edit, MessageSquare, Trash2, Star, Building } from "lucide-react";
+import PartnerForm from "@/components/partners/partner-form";
 
 export default function PartnerGrid() {
   const [searchQuery, setSearchQuery] = useState("");
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [selectedPartner, setSelectedPartner] = useState<ServicePartner | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const isAdmin = useIsAdmin();
+
+  const handleEditSuccess = () => {
+    setIsEditDialogOpen(false);
+    setSelectedPartner(null);
+  };
 
   const { data: partners, isLoading } = useQuery<ServicePartner[]>({
     queryKey: ["/api/service-partners", searchQuery],
@@ -77,7 +86,7 @@ export default function PartnerGrid() {
                 className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 data-testid="input-search-partners"
               />
-              <span className="material-icons absolute left-3 top-2.5 text-gray-400">search</span>
+              <Search className="absolute left-3 top-2.5 text-gray-400 h-4 w-4" />
             </form>
           </div>
           <div className="flex gap-2">
@@ -88,8 +97,9 @@ export default function PartnerGrid() {
                 // Navigate to the main partners page that has the dialog
                 window.location.href = '/partners';
               }}
+              title="Add new service partner"
             >
-              <span className="material-icons mr-2">add</span>
+              <Plus className="h-4 w-4 mr-2" />
               Add Partner
             </Button>
             <Button 
@@ -103,6 +113,7 @@ export default function PartnerGrid() {
                   description: "Downloading service partners data",
                 });
               }}
+              title="Export partners data to Excel"
             >
               <Download className="h-4 w-4 mr-2" />
               Export
@@ -116,12 +127,12 @@ export default function PartnerGrid() {
         {partners?.length === 0 ? (
           <div className="p-12 text-center">
             <div className="p-4 bg-gray-100 rounded-full w-16 h-16 mx-auto mb-4">
-              <span className="material-icons text-4xl text-gray-400">business</span>
+              <Building className="text-4xl text-gray-400 h-8 w-8 mx-auto mt-2" />
             </div>
             <h3 className="text-lg font-medium text-gray-900 mb-2">No Service Partners</h3>
             <p className="text-gray-600 mb-6">Add your first service partner to get started.</p>
-            <Button className="bg-blue-600 hover:bg-blue-700 text-white">
-              <span className="material-icons mr-2">add</span>
+            <Button className="bg-blue-600 hover:bg-blue-700 text-white" title="Add new service partner">
+              <Plus className="h-4 w-4 mr-2" />
               Add Partner
             </Button>
           </div>
@@ -143,14 +154,14 @@ export default function PartnerGrid() {
                     <td className="px-6 py-4">
                       <div className="flex items-center">
                         <div className="p-2 bg-blue-100 rounded-lg mr-3">
-                          <span className="material-icons text-blue-600">business</span>
+                          <Building className="text-blue-600 h-5 w-5" />
                         </div>
                         <div>
                           <div className="text-sm font-medium text-gray-900">{partner.companyName}</div>
                           <div className="text-sm text-gray-500">{partner.city}, {partner.state}</div>
                           {partner.rating && (
                             <div className="flex items-center mt-1">
-                              <span className="material-icons text-yellow-500 text-sm mr-1">star</span>
+                              <Star className="text-yellow-500 h-3 w-3 mr-1" />
                               <span className="text-xs text-gray-600">{partner.rating}/5</span>
                             </div>
                           )}
@@ -189,14 +200,13 @@ export default function PartnerGrid() {
                           variant="outline"
                           className="h-8 w-8 p-0"
                           onClick={() => {
-                            toast({
-                              title: "Edit Partner",
-                              description: `Opening edit form for ${partner.companyName}`,
-                            });
+                            setSelectedPartner(partner);
+                            setIsEditDialogOpen(true);
                           }}
+                          title="Edit partner information"
                           data-testid={`button-edit-${partner.id}`}
                         >
-                          <span className="material-icons text-sm">edit</span>
+                          <Edit className="h-4 w-4" />
                         </Button>
                         <Button 
                           size="sm" 
@@ -211,9 +221,10 @@ export default function PartnerGrid() {
                               description: `Message for ${partner.contactPerson} (${partner.phone}) copied to clipboard`,
                             });
                           }}
+                          title="Send message to partner"
                           data-testid={`button-message-${partner.id}`}
                         >
-                          <span className="material-icons text-sm">message</span>
+                          <MessageSquare className="h-4 w-4" />
                         </Button>
                         {isAdmin && (
                           <Button
@@ -226,9 +237,10 @@ export default function PartnerGrid() {
                               }
                             }}
                             disabled={deletePartnerMutation.isPending}
+                            title="Delete partner permanently"
                             data-testid={`button-delete-${partner.id}`}
                           >
-                            <span className="material-icons text-sm">delete</span>
+                            <Trash2 className="h-4 w-4" />
                           </Button>
                         )}
                       </div>
@@ -240,6 +252,28 @@ export default function PartnerGrid() {
           </div>
         )}
       </div>
+
+      {/* Edit Partner Dialog */}
+      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <DialogContent 
+          className="sm:max-w-4xl w-[min(92vw,920px)] max-h-[85vh] overflow-y-auto rounded-2xl
+                     border-0 shadow-2xl z-[70] bg-white dark:bg-neutral-900"
+          aria-describedby={undefined}
+        >
+          <DialogHeader>
+            <DialogTitle>Edit Service Partner</DialogTitle>
+            <DialogDescription>
+              Update the service partner information and capabilities
+            </DialogDescription>
+          </DialogHeader>
+          {selectedPartner && (
+            <PartnerForm 
+              initialData={selectedPartner} 
+              onSuccess={handleEditSuccess} 
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

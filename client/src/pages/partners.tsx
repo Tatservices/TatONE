@@ -173,14 +173,22 @@ export default function PartnersPage() {
             </p>
           </div>
           
+          <Button 
+            className="bg-blue-600 hover:bg-blue-700 text-white" 
+            data-testid="button-create-partner"
+            onClick={() => setIsCreateDialogOpen(true)}
+            title="Create a new service partner"
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            New Partner
+          </Button>
+
           <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-            <DialogTrigger asChild>
-              <Button className="bg-blue-600 hover:bg-blue-700 text-white" data-testid="button-create-partner">
-                <Plus className="h-4 w-4 mr-2" />
-                New Partner
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+            <DialogContent 
+              className="sm:max-w-4xl w-[min(92vw,920px)] max-h-[85vh] overflow-y-auto rounded-2xl
+                         border-0 shadow-2xl z-[70] bg-white dark:bg-neutral-900"
+              aria-describedby={undefined}
+            >
               <DialogHeader>
                 <DialogTitle>Add New Service Partner</DialogTitle>
                 <DialogDescription>
@@ -365,6 +373,7 @@ export default function PartnersPage() {
                             setSelectedPartner(partner);
                             setIsViewDialogOpen(true);
                           }}
+                          title="View partner details"
                           data-testid={`button-view-partner-${partner.id}`}
                         >
                           <Eye className="h-4 w-4" />
@@ -377,6 +386,7 @@ export default function PartnersPage() {
                             setSelectedPartner(partner);
                             setIsEditDialogOpen(true);
                           }}
+                          title="Edit partner information"
                           data-testid={`button-edit-partner-${partner.id}`}
                         >
                           <Edit className="h-4 w-4" />
@@ -396,6 +406,7 @@ export default function PartnersPage() {
                               description: `Created duplicate of ${partner.companyName}`,
                             });
                           }}
+                          title="Duplicate partner"
                           data-testid={`button-duplicate-partner-${partner.id}`}
                         >
                           <Copy className="h-4 w-4" />
@@ -410,6 +421,7 @@ export default function PartnersPage() {
                             }
                           }}
                           disabled={deletePartnerMutation.isPending}
+                          title="Delete partner permanently"
                           data-testid={`button-delete-partner-${partner.id}`}
                         >
                           <Trash2 className="h-4 w-4" />
@@ -425,7 +437,11 @@ export default function PartnersPage() {
 
         {/* Edit Partner Dialog */}
         <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogContent 
+            className="sm:max-w-4xl w-[min(92vw,920px)] max-h-[85vh] overflow-y-auto rounded-2xl
+                       border-0 shadow-2xl z-[70] bg-white dark:bg-neutral-900"
+            aria-describedby={undefined}
+          >
             <DialogHeader>
               <DialogTitle>Edit Service Partner</DialogTitle>
               <DialogDescription>
@@ -443,7 +459,11 @@ export default function PartnersPage() {
 
         {/* View Partner Dialog */}
         <Dialog open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen}>
-          <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogContent 
+            className="sm:max-w-2xl w-[min(92vw,680px)] max-h-[80vh] overflow-y-auto rounded-2xl
+                       border-0 shadow-2xl z-[70] bg-white dark:bg-neutral-900"
+            aria-describedby={undefined}
+          >
             <DialogHeader>
               <DialogTitle>Partner Details</DialogTitle>
             </DialogHeader>
