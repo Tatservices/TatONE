@@ -1,0 +1,279 @@
+Here’s a practical testing kit you can put in place today so your team (and Replit) can capture issues consistently and quickly.
+
+1) What to capture for every issue
+
+Ask testers to always attach these six things. You’ll cut triage time in half.
+
+Build + environment
+
+App version/commit: 2025-08-27_09:45 (show this in footer)
+
+Environment: Prod / Staging / Local
+
+Browser + OS: Chrome 125 / Windows 11
+
+Steps to reproduce (STR)
+
+Step-by-step, numbered, no screenshots-only.
+
+Expected vs Actual
+
+“Expected: CSV validates and previews 10 rows.”
+
+“Actual: Red toast ‘Unknown error’; no preview.”
+
+Artifacts
+
+Screenshot or 30–60s screen recording
+
+Console log (Right-click → Save as…)
+
+Network HAR (DevTools → Network → Export HAR)
+
+Test data used
+
+Attach the CSV / JSON or describe the form inputs.
+
+Severity & Priority
+
+Sev1 (blocker) / Sev2 (major) / Sev3 (minor)
+
+P0 / P1 / P2
+
+2) Single source of truth for tracking
+
+Pick one (don’t split across tools):
+
+GitHub Issues (ideal if your repo is there)
+Add issue templates (below) + labels (area:bookings, type:bug, sev:1).
+
+Notion or Linear (if your team uses them)
+
+Google Sheet (works fine for UAT)
+
+🔧 GitHub Issue Template (paste into .github/ISSUE_TEMPLATE/bug.md)
+name: 🐛 Bug
+labels: ["type:bug"]
+body:
+- type: input
+  attributes: {label: Build/Commit, placeholder: "2025-08-27_0945"}
+- type: dropdown
+  attributes: {label: Environment, options: ["Prod","Staging","Local"]}
+- type: input
+  attributes: {label: Browser/OS, placeholder: "Chrome 125 / Windows 11"}
+- type: textarea
+  attributes: {label: Steps to Reproduce}
+- type: textarea
+  attributes: {label: Expected Result}
+- type: textarea
+  attributes: {label: Actual Result}
+- type: textarea
+  attributes: {label: Test Data (or attach file)}
+- type: dropdown
+  attributes: {label: Severity, options: ["Sev1","Sev2","Sev3"]}
+- type: dropdown
+  attributes: {label: Priority, options: ["P0","P1","P2"]}
+
+3) Minimal test data set (covers 80% of flows)
+
+Create a /test-data folder and keep these files versioned.
+
+A) Users (CSV)
+role,username,password,name
+admin,admin,TATAdmin@2025!,System Admin
+manager,ops_mgr,Ops@2025!,Operations Manager
+agent,csr1,Csr@2025!,CSR One
+
+B) Vendors / Vehicles / Drivers (CSV)
+vendorName,contactEmail,gst,pan,status
+Prime Transport,prime@vendor.com,29ABCDE1234F1Z5,ABCDE1234F,active
+Elite Cars,elite@vendor.com,29PQRSZ9999X1Z3,PQRSZ9999X,active
+
+regNo,make,model,category,acOption,rcExpiry,fitnessExpiry,insuranceExpiry,vendorName,status
+KA01AB1234,Toyota,Innova,Crysta,AC,2026-03-31,2026-03-31,2026-03-31,Prime Transport,active
+KA02MN5678,Maruti,Swift,Hatchback,Non-AC,2026-01-15,2026-01-15,2026-01-15,Elite Cars,active
+
+driverName,phone,dlNo,dlExpiry,nightEligible,vendorName,status
+Manju,9886652952,DL1234,2027-05-10,true,Prime Transport,active
+Rajesh,9876543210,DL9876,2026-11-30,false,Elite Cars,active
+
+C) Rate Cards (CSV)
+vehicleCategory,bookingType,baseRate,extraKm,extraHr,daDay,daNight,toll,parking
+Sedan,Hourly-4x40,1800,12,150,0,0,0,0
+Sedan,Hourly-8x80,2600,12,150,0,0,0,0
+Crysta,Outstation-PerDay,4500,14,0,200,450,0,0
+
+D) Booking Scenarios (JSON)
+
+/test-data/bookings.json
+
+[
+  {
+    "company":"People10","contact":"Sandhya","phone":"9741018266",
+    "type":"Hourly-8x80","vehicleCategory":"Crysta","ac":true,
+    "pickup":"PTS","drop":"Hotel","start":"2025-08-26T09:45:00",
+    "nightWindow":["22:00","06:00"]
+  },
+  {
+    "company":"Symplr","contact":"Mahesh","phone":"9611233337",
+    "type":"Outstation-PerDay","days":3,"vehicleCategory":"Sedan","ac":true,
+    "pickup":"RR Nagar","drop":"Mysuru","start":"2025-08-28T06:00:00"
+  }
+]
+
+4) What to test (checklist per module)
+Smoke (first daily)
+
+Login/Logout, Forgot password
+
+Sidebar nav works for all items
+
+Global toasts and error boundary render correctly
+
+Bookings (TatGO)
+
+Create booking (both existing and manual vendor/driver/vehicle)
+
+Assignment SLA timer starts; At Risk badge appears if delayed
+
+Start trip → End trip → Enter kms/time/toll/parking/DA → Auto billing preview
+
+Night DA rules (10pm–6am), Outstation min km/day rule
+
+Status moves through tabs (Pending → Active → Completed → Ready to Bill → Billed & Closed)
+
+Rate Management
+
+Add/update rate, version with “effective from”
+
+Correct rate picked for given vehicle + booking type + AC/Non-AC
+
+Extra KM/HR calculations (4x40 → 8x80 upgrade after 6.05 hrs / 61 kms)
+
+Vendors/Vehicles/Drivers
+
+CRUD + Import/Export
+
+Expiry flags block assignment (and show why)
+
+Search & filters
+
+Enquiries → Active Clients
+
+Wizard validations (email/phone/state/city defaults), step-scoped
+
+Convert to Active Client
+
+Billing (Client/Vendor)
+
+Generate draft, overwrite by Admin only
+
+GST split, totals, CSV/PDF export
+
+Reconcile vendor bill vs client bill for same trip
+
+Service Tickets & SLA
+
+Create, priority and SLA meter, escalate, resolve
+
+Imports
+
+CSV validation with row-level preview + “Fix & continue”
+
+Bad data examples (alpha in numeric, invalid email, 9-digit phone) show inline errors
+
+5) Lightweight automation (Playwright)
+
+Add data-testid to interactive elements. Example:
+
+<button data-testid="login-submit">Login</button>
+
+
+Quick Playwright test (put in tests/login.spec.ts):
+
+import { test, expect } from '@playwright/test';
+
+test('login and see dashboard KPIs', async ({ page }) => {
+  await page.goto('https://tatifmservices.replit.app/');
+  await page.getByPlaceholder('name@company.com or employee ID').fill('admin');
+  await page.getByPlaceholder('••••••••').fill('TATAdmin@2025!');
+  await page.getByTestId('login-submit').click();
+
+  await expect(page.getByText('Key Performance Indicators')).toBeVisible();
+  await expect(page.getByText('System Allocation')).toBeVisible();
+});
+
+
+Run:
+
+npx playwright install
+npx playwright test
+
+
+You can add a second test to create a booking, assign vendor/driver, end trip, and assert the auto-billing preview appears.
+
+6) In-app test helpers (super useful for Replit)
+
+Footer build tag: show commit/date in the footer of every page.
+
+Debug panel (dev only): Ctrl+ opens a small panel:
+
+API base URL, user role, last 10 apiFetch calls (status, ms, payload)
+
+Feature flags in localStorage:
+
+tat.debug.api=true to log all requests
+
+tat.fake.latency=300 to simulate slow networks
+
+7) Acceptance gates (what “pass” means)
+
+No Sev1 / Sev2 bugs open
+
+All imports validate bad rows correctly and allow “Fix & Continue”
+
+100% of core workflows pass E2E:
+
+Booking → Assignment → Trip → Billing (both existing + manual)
+
+Rate picked correctly for 4x40/8x80/12x120 & Outstation
+
+Expired docs block assignment with clear reason
+
+Export/Import works for Vendors/Vehicles/Drivers/Rate cards/Bookings
+
+SLA badges and counters behave correctly
+
+8) Simple Tester Form (Google Form fields)
+
+Build/Env (short answer)
+
+Page/Module (dropdown)
+
+Steps (paragraph)
+
+Expected (paragraph)
+
+Actual (paragraph)
+
+Attachments (file upload)
+
+Severity (Sev1/2/3)
+
+Test Data (file upload)
+
+Responses export to a Google Sheet your devs can triage daily.
+
+TL;DR (what to do now)
+
+Add issue template + labels.
+
+Commit /test-data CSV/JSON above.
+
+Add data-testid attributes and create 2–3 Playwright tests (login, create booking, import CSV).
+
+Put build tag in footer and enable apiFetch logging toggle.
+
+Use the module checklist to run UAT, capture artifacts every time.
+
+If you want, I can also draft the Playwright scenario that covers: booking creation → vendor/driver assignment → trip close → billing preview validation, using your exact field labels.

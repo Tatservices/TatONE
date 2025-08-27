@@ -169,6 +169,7 @@ export default function PremiumLoginPage() {
                         autoComplete="username"
                         aria-invalid={!!err && !form.username}
                         disabled={isLoading}
+                        data-testid="input-username"
                       />
                       <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                     </div>
@@ -196,6 +197,7 @@ export default function PremiumLoginPage() {
                         autoComplete="current-password"
                         aria-invalid={!!err && (!form.password || form.password.length < 6)}
                         disabled={isLoading}
+                        data-testid="input-password"
                       />
                       <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                       <button
@@ -238,6 +240,7 @@ export default function PremiumLoginPage() {
                     type="submit" 
                     className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700"
                     disabled={isLoading}
+                    data-testid="button-login"
                   >
                     {isLoading ? (
                       <>
