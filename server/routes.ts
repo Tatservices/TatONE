@@ -9,10 +9,14 @@ import * as XLSX from "xlsx";
 import multer from "multer";
 import healthRoutes from "./routes/health";
 import analyticsRoutes from "./routes/analytics";
+import { ObjectStorageService } from "./objectStorage";
 
 export function registerRoutes(app: express.Application) {
   // Configure multer for file uploads
   const upload = multer({ storage: multer.memoryStorage() });
+  
+  // Initialize object storage service
+  const objectStorageService = new ObjectStorageService();
 
   // Register health monitoring routes
   app.use("/api/health", healthRoutes);
@@ -25,6 +29,17 @@ export function registerRoutes(app: express.Application) {
   
   // Register screenshot routes
   registerScreenshotRoutes(app);
+
+  // Object Storage Routes
+  app.post("/api/objects/upload", async (req: Request, res: Response) => {
+    try {
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      res.json({ uploadURL });
+    } catch (error) {
+      console.error("Get upload URL error:", error);
+      res.status(500).json({ error: "Failed to get upload URL" });
+    }
+  });
 
   // Analytics Routes
   app.get("/api/analytics/allocations", async (req: Request, res: Response) => {
