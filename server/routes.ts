@@ -1740,15 +1740,30 @@ export function registerRoutes(app: express.Application) {
       const results = { success: 0, errors: [], warnings: [] };
       const validRecords = [];
 
+      // Get all active clients for client name lookup
+      const activeClients = await storage.getActiveClients();
+      
       // Process each row
       for (let i = 0; i < data.length; i++) {
         const row: any = data[i];
         const rowNum = i + 2; // Account for header row
         
         try {
+          const clientName = row["Client Name"] ? String(row["Client Name"]).trim() : '';
+          
+          // Find matching active client by company name
+          let clientId = null;
+          if (clientName) {
+            const matchingClient = activeClients.find(client => 
+              client.companyName && 
+              client.companyName.toLowerCase().trim() === clientName.toLowerCase()
+            );
+            clientId = matchingClient ? matchingClient.id : null;
+          }
+          
           // Map Excel columns to database fields with proper null handling
           const record = {
-            clientName: row["Client Name"] ? String(row["Client Name"]).trim() : '',
+            clientId: clientId, // Map client name to actual active client ID
             invoiceNumber: row["Invoice Number"] ? String(row["Invoice Number"]).trim() : '',
             amount: parseFloat(String(row["Amount"] || '0').replace(/[^\d.-]/g, '') || '0'),
             status: row["Status"] ? String(row["Status"]).toLowerCase().trim() : 'pending',
@@ -1760,7 +1775,8 @@ export function registerRoutes(app: express.Application) {
 
           // Validate required fields
           const errors = [];
-          if (!record.clientName) errors.push("Client Name is required");
+          if (!clientName) errors.push("Client Name is required");
+          if (!clientId) errors.push(`Client "${clientName}" not found in active clients. Please add client as an active client first.`);
           if (!record.invoiceNumber) errors.push("Invoice Number is required");
           if (!record.amount || record.amount <= 0) errors.push("Valid amount is required");
           if (!['pending', 'paid', 'overdue'].includes(record.status)) {
