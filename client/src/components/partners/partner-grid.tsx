@@ -26,6 +26,16 @@ export default function PartnerGrid() {
   const isEditModalOpen = currentModal() === 'partner-edit';
   const editPartnerId = modalId();
 
+  const { data: partners, isLoading } = useQuery<ServicePartner[]>({
+    queryKey: ["/api/service-partners", searchQuery],
+    queryFn: async () => {
+      const url = searchQuery ? `/api/service-partners?search=${encodeURIComponent(searchQuery)}` : "/api/service-partners";
+      const response = await fetch(url);
+      if (!response.ok) throw new Error("Failed to fetch service partners");
+      return response.json();
+    },
+  });
+
   useEffect(() => {
     const open = isNewModalOpen || isEditModalOpen;
     setInternalModalOpen(open);
@@ -46,17 +56,6 @@ export default function PartnerGrid() {
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
-
-
-  const { data: partners, isLoading } = useQuery<ServicePartner[]>({
-    queryKey: ["/api/service-partners", searchQuery],
-    queryFn: async () => {
-      const url = searchQuery ? `/api/service-partners?search=${encodeURIComponent(searchQuery)}` : "/api/service-partners";
-      const response = await fetch(url);
-      if (!response.ok) throw new Error("Failed to fetch service partners");
-      return response.json();
-    },
-  });
 
   const deletePartnerMutation = useMutation({
     mutationFn: async (id: string) => {
