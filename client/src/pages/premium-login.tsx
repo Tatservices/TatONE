@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import {
   ShieldCheck, BarChart3, GaugeCircle, Workflow, Building2, Clock3,
   CheckCircle2, Eye, EyeOff, Mail, Lock, LogIn, ArrowRight, Sparkles, Globe,
-  BadgeCheck, User, Smartphone, Sun, Moon
+  BadgeCheck, User, Smartphone, Sun, Moon, Phone
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -134,7 +134,8 @@ export default function PremiumLoginPage() {
             <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
               <div className="flex items-center gap-1"><Building2 className="h-4 w-4" /> CIN: U79110KA2025PTC201464</div>
               <div className="flex items-center gap-1"><Globe className="h-4 w-4" /> Bangalore, Karnataka</div>
-              <div className="flex items-center gap-1"><Mail className="h-4 w-4" /> tatifmservices@gmail.com</div>
+              <div className="flex items-center gap-1"><Mail className="h-4 w-4" /> ifm@tatservices.in</div>
+              <div className="flex items-center gap-1"><Phone className="h-4 w-4" /> +91 9620909040</div>
             </div>
           </motion.section>
 
