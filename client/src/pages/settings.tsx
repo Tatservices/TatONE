@@ -403,39 +403,46 @@ export default function SettingsPage() {
 
             {/* Notifications Tab */}
             {activeTab === 'notifications' && (
-              <Card className="shadow-lg">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Bell className="h-5 w-5" />
+              <Card className="shadow-lg border-2 border-blue-200">
+                <CardHeader className="bg-blue-50 dark:bg-blue-900/20">
+                  <CardTitle className="flex items-center gap-2 text-blue-700 dark:text-blue-300">
+                    <Bell className="h-6 w-6" />
                     Notification Preferences
                   </CardTitle>
+                  <p className="text-sm text-blue-600 dark:text-blue-400 mt-2">
+                    Configure how you want to receive notifications from the system
+                  </p>
                 </CardHeader>
-                <CardContent className="space-y-6">
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <Label>Email Notifications</Label>
-                        <p className="text-sm text-gray-600">Receive notifications via email</p>
+                <CardContent className="space-y-6 p-6">
+                  <div className="space-y-6">
+                    <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <Label className="text-base font-medium">Email Notifications</Label>
+                          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">Receive notifications via email</p>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={notifications.emailNotifications}
+                          onChange={(e) => setNotifications({ ...notifications, emailNotifications: e.target.checked })}
+                          className="h-5 w-5 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                        />
                       </div>
-                      <input
-                        type="checkbox"
-                        checked={notifications.emailNotifications}
-                        onChange={(e) => setNotifications({ ...notifications, emailNotifications: e.target.checked })}
-                        className="h-4 w-4"
-                      />
                     </div>
                     
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <Label>SMS Notifications</Label>
-                        <p className="text-sm text-gray-600">Receive critical alerts via SMS</p>
+                    <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <Label className="text-base font-medium">SMS Notifications</Label>
+                          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">Receive critical alerts via SMS</p>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={notifications.smsNotifications}
+                          onChange={(e) => setNotifications({ ...notifications, smsNotifications: e.target.checked })}
+                          className="h-5 w-5 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                        />
                       </div>
-                      <input
-                        type="checkbox"
-                        checked={notifications.smsNotifications}
-                        onChange={(e) => setNotifications({ ...notifications, smsNotifications: e.target.checked })}
-                        className="h-4 w-4"
-                      />
                     </div>
                     
                     <div className="flex items-center justify-between">
@@ -491,10 +498,16 @@ export default function SettingsPage() {
                     </div>
                   </div>
                   
-                  <div className="flex justify-end">
-                    <Button onClick={handleSaveNotifications}>
+                  <div className="flex justify-between items-center border-t pt-6">
+                    <div className="text-sm text-gray-500">
+                      💡 Changes will take effect immediately after saving
+                    </div>
+                    <Button 
+                      onClick={handleSaveNotifications}
+                      className="bg-blue-600 hover:bg-blue-700 text-white px-6"
+                    >
                       <Save className="h-4 w-4 mr-2" />
-                      Save Notifications
+                      Save Notification Settings
                     </Button>
                   </div>
                 </CardContent>
