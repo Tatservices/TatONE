@@ -19,7 +19,6 @@ import WorkflowDashboard from "./workflow-dashboard";
 import BookingForm from "./booking-form";
 import RentalList from "./rental-list";
 import RateManagement from "./rate-management";
-import TatgoStyleRateCard from "./tatgo-style-rate-card";
 import SixSigmaFlow from "../six-sigma/six-sigma-flow";
 import VehicleManagement from "./vehicle-management";
 import { CarRental } from "@shared/schema";
@@ -301,16 +300,7 @@ export default function CarRentalsManagement({ activeTab = "bookings" }: CarRent
             </TabsContent>
 
             <TabsContent value="rates" className="m-0 p-6">
-              <div className="space-y-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-lg font-semibold text-gray-900">TatGO Style Rate Management</h3>
-                    <p className="text-gray-500 text-sm">Manage client rate cards with TatGO tabular format</p>
-                  </div>
-                  <TatgoStyleRateCard />
-                </div>
-                <RateManagement />
-              </div>
+              <RateManagement />
             </TabsContent>
 
             <TabsContent value="six-sigma" className="m-0 p-0">
