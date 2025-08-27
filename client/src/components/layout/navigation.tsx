@@ -25,7 +25,7 @@ const navigationItems = [
   { path: "/partners", label: "Service Partners", icon: Building2 },
   { path: "/clients", label: "Active Clients", icon: Users },
   { path: "/service-tickets", label: "Service Tickets", icon: Ticket },
-  { path: "/car-rentals", label: "Car Rentals", icon: Car },
+  { path: "/car-rentals", label: "TatGO Services", icon: Car },
   { path: "/billing", label: "Client Billing", icon: Receipt },
   { path: "/vendor-billing", label: "Vendor Billing", icon: CreditCard },
   { path: "/analytics", label: "Analytics", icon: BarChart3 },

@@ -307,7 +307,7 @@ const APP_TERMINOLOGY = {
     { term: "service partners", path: "/partners", keywords: ["partners", "vendors", "service partners", "vendor management", "partner management"] },
     { term: "active clients", path: "/clients", keywords: ["clients", "active clients", "client management", "client list"] },
     { term: "service tickets", path: "/service-tickets", keywords: ["tickets", "service tickets", "sla", "service requests", "support tickets"] },
-    { term: "car rentals", path: "/car-rentals", keywords: ["car rental", "car rentals", "bookings", "transportation", "tatgo", "cab", "taxi"] },
+    { term: "tatgo services", path: "/car-rentals", keywords: ["car rental", "car rentals", "bookings", "transportation", "tatgo", "cab", "taxi", "tatgo services"] },
     { term: "client billing", path: "/billing", keywords: ["billing", "client billing", "invoices", "client invoices", "payments"] },
     { term: "vendor billing", path: "/vendor-billing", keywords: ["vendor billing", "vendor payments", "vendor invoices", "partner billing"] },
     { term: "analytics", path: "/analytics", keywords: ["analytics", "reports", "dashboard analytics", "insights", "metrics"] },
@@ -652,9 +652,9 @@ export function registerAIRoutes(app: express.Application) {
 
       if (/cab|taxi|car.*rental|transport|book.*ride/.test(q)) {
         return res.json({
-          action: "Car Rentals",
-          path: "/enquiries",
-          explanation: "Our car rental service is managed through client enquiries",
+          action: "TatGO Services",
+          path: "/car-rentals",
+          explanation: "Book and manage transportation services through TatGO",
           confidence: 0.75,
           alternatives: [
             { action: "Active Clients", path: "/clients", explanation: "Manage existing client transportation requests" },
@@ -712,7 +712,8 @@ export function registerAIRoutes(app: express.Application) {
 
 Available routes:
 - /: Dashboard overview
-- /enquiries: Client enquiries and car rentals  
+- /enquiries: Client enquiries
+- /car-rentals: TatGO Services and transportation bookings  
 - /partners: Service partners
 - /clients: Active clients
 - /tickets: Service tickets and SLA
