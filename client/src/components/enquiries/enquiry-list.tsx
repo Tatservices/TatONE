@@ -64,7 +64,7 @@ export default function EnquiryList() {
   const convertToClientMutation = useMutation({
     mutationFn: async (enquiry: Enquiry) => {
       const clientData = {
-        clientId: enquiry.clientId,
+        // Don't pass clientId - let server generate a unique one
         companyName: enquiry.companyName,
         contactPerson: enquiry.contactPerson,
         email: enquiry.email,

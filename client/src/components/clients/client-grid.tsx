@@ -10,7 +10,7 @@ import { getStatusColor } from "@/lib/utils";
 import { ActiveClient } from "@shared/schema";
 import { useIsAdmin } from "@/lib/admin-utils";
 import { DateRangeFilter, filterByDateRange } from "@/components/common/date-range-filter";
-import { Search, Filter, TrendingUp, Users, AlertCircle, Download, Plus } from "lucide-react";
+import { Search, Filter, TrendingUp, Users, AlertCircle, Download, Plus, Eye, Edit } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import ClientForm from "@/components/clients/client-form";
 
