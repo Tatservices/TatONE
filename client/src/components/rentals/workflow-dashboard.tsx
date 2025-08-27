@@ -36,17 +36,12 @@ const getStatusConfig = (status: string) => {
       icon: Clock,
       label: "Pending Vendor Assignment"
     },
-    vendor_assigned: { 
+    assigned: { 
       color: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300",
       icon: User,
       label: "Vendor Assigned"
     },
-    driver_assigned: { 
-      color: "bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300",
-      icon: Car,
-      label: "Driver Assigned"
-    },
-    in_progress: { 
+    active: { 
       color: "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-300",
       icon: MapPin,
       label: "Trip In Progress"
@@ -341,7 +336,7 @@ function BookingTableRow({ booking, onUpdate, onDelete, isSelected, onSelect }: 
           </Tooltip>
         </TooltipProvider>
       );
-    } else if (booking.status === "vendor_assigned" || booking.status === "assigned") {
+    } else if (booking.status === "assigned") {
       buttons.push(
         <TooltipProvider key="driver-tooltip">
           <Tooltip>
@@ -365,25 +360,7 @@ function BookingTableRow({ booking, onUpdate, onDelete, isSelected, onSelect }: 
           </Tooltip>
         </TooltipProvider>
       );
-    } else if (booking.status === "driver_assigned") {
-      buttons.push(
-        <TooltipProvider key="start-tooltip">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button 
-                size="sm" 
-                className="bg-orange-600 hover:bg-orange-700"
-                onClick={() => startTripMutation.mutate()}
-                disabled={startTripMutation.isPending}
-              >
-                <MapPin className="w-4 h-4" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent><p>Start Trip</p></TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-      );
-    } else if (booking.status === "in_progress") {
+    } else if (booking.status === "active") {
       buttons.push(
         <TooltipProvider key="complete-tooltip">
           <Tooltip>
@@ -698,7 +675,7 @@ export default function WorkflowDashboard({ onCreateBooking }: WorkflowDashboard
     if (activeTab === "sla-monitoring") {
       filtered = slaBreached;
     } else if (activeTab === "pending") {
-      filtered = allBookings.filter(booking => ["pending", "vendor_assigned", "assigned", "driver_assigned"].includes(booking.status));
+      filtered = allBookings.filter(booking => ["pending", "assigned"].includes(booking.status));
     } else if (activeTab === "completed") {
       filtered = allBookings.filter(booking => ["completed", "feedback_pending"].includes(booking.status));
     } else if (activeTab !== "all") {
@@ -733,9 +710,8 @@ export default function WorkflowDashboard({ onCreateBooking }: WorkflowDashboard
     
     return {
       pending: counts.pending || 0,
-      vendor_assigned: (counts.vendor_assigned || 0) + (counts.assigned || 0),
-      driver_assigned: counts.driver_assigned || 0,
-      in_progress: counts.in_progress || 0,
+      assigned: counts.assigned || 0,
+      active: counts.active || 0,
       completed: counts.completed || 0,
       feedback_pending: counts.feedback_pending || 0,
       billing_pending: counts.billing_pending || 0,
@@ -896,8 +872,8 @@ export default function WorkflowDashboard({ onCreateBooking }: WorkflowDashboard
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="grid w-full grid-cols-8">
           <TabsTrigger value="all">All ({allBookings.length})</TabsTrigger>
-          <TabsTrigger value="pending">Pending Action ({counts.pending + counts.vendor_assigned + counts.driver_assigned})</TabsTrigger>
-          <TabsTrigger value="in_progress">Active Trip ({counts.in_progress})</TabsTrigger>
+          <TabsTrigger value="pending">Pending Action ({counts.pending + counts.assigned})</TabsTrigger>
+          <TabsTrigger value="active">Active Trip ({counts.active})</TabsTrigger>
           <TabsTrigger value="completed">Completed ({counts.completed + counts.feedback_pending})</TabsTrigger>
           <TabsTrigger value="billing_pending">Ready to Bill ({counts.billing_pending})</TabsTrigger>
           <TabsTrigger value="closed">Billed & Closed ({counts.closed})</TabsTrigger>
@@ -938,7 +914,7 @@ export default function WorkflowDashboard({ onCreateBooking }: WorkflowDashboard
             </Card>
           )}
           
-          {activeTab === "in_progress" && filteredBookings.length > 0 && (
+          {activeTab === "active" && filteredBookings.length > 0 && (
             <Card className="bg-orange-50 border-orange-200">
               <CardContent className="p-4">
                 <div className="flex items-center gap-2 mb-2">
