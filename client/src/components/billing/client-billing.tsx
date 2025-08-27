@@ -342,12 +342,41 @@ export default function ClientBilling() {
             
             <Button 
               variant="outline" 
-              onClick={() => {
-                window.location.href = '/api/client-billing/export';
-                toast({
-                  title: "Export Started",
-                  description: "Downloading filtered billing data",
-                });
+              onClick={async () => {
+                try {
+                  const token = localStorage.getItem('tat_access_token');
+                  const response = await fetch('/api/client-billing/export', {
+                    method: 'GET',
+                    headers: {
+                      'Authorization': `Bearer ${token}`
+                    }
+                  });
+                  
+                  if (!response.ok) {
+                    throw new Error(`Export failed: ${response.status}`);
+                  }
+                  
+                  const blob = await response.blob();
+                  const url = window.URL.createObjectURL(blob);
+                  const link = document.createElement('a');
+                  link.href = url;
+                  link.download = 'client-billing.xlsx';
+                  document.body.appendChild(link);
+                  link.click();
+                  document.body.removeChild(link);
+                  window.URL.revokeObjectURL(url);
+                  
+                  toast({
+                    title: "Export Successful",
+                    description: "Client billing data downloaded successfully",
+                  });
+                } catch (error) {
+                  toast({
+                    title: "Export Failed",
+                    description: error instanceof Error ? error.message : "Failed to export data",
+                    variant: "destructive",
+                  });
+                }
               }}
               title="Export filtered data to Excel"
             >
@@ -452,17 +481,41 @@ export default function ClientBilling() {
             </Dialog>
             <Button 
               variant="outline" 
-              onClick={() => {
-                const link = document.createElement('a');
-                link.href = '/api/client-billing/template';
-                link.download = 'client-billing-template.xlsx';
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-                toast({
-                  title: "Template Downloaded",
-                  description: "Excel template has been downloaded successfully.",
-                });
+              onClick={async () => {
+                try {
+                  const token = localStorage.getItem('tat_access_token');
+                  const response = await fetch('/api/client-billing/template', {
+                    method: 'GET',
+                    headers: {
+                      'Authorization': `Bearer ${token}`
+                    }
+                  });
+                  
+                  if (!response.ok) {
+                    throw new Error(`Template download failed: ${response.status}`);
+                  }
+                  
+                  const blob = await response.blob();
+                  const url = window.URL.createObjectURL(blob);
+                  const link = document.createElement('a');
+                  link.href = url;
+                  link.download = 'client-billing-template.xlsx';
+                  document.body.appendChild(link);
+                  link.click();
+                  document.body.removeChild(link);
+                  window.URL.revokeObjectURL(url);
+                  
+                  toast({
+                    title: "Template Downloaded",
+                    description: "Excel template has been downloaded successfully.",
+                  });
+                } catch (error) {
+                  toast({
+                    title: "Download Failed",
+                    description: error instanceof Error ? error.message : "Failed to download template",
+                    variant: "destructive",
+                  });
+                }
               }}
             >
               <Download className="h-4 w-4 mr-2" />

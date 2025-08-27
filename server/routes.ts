@@ -1791,7 +1791,7 @@ export function registerRoutes(app: express.Application) {
   });
 
   // Client Billing Export
-  app.get("/api/client-billing/export", async (req: Request, res: Response) => {
+  app.get("/api/client-billing/export", requireAuth, async (req: Request, res: Response) => {
     try {
       const billing = await storage.getClientBilling();
       
