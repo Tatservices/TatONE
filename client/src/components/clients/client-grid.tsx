@@ -51,6 +51,9 @@ export default function ClientGrid() {
   const [billingTypeFilter, setBillingTypeFilter] = useState("all");
   const [completionFilter, setCompletionFilter] = useState("all");
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const [selectedClient, setSelectedClient] = useState<ActiveClient | null>(null);
+  const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const isAdmin = useIsAdmin();
@@ -399,25 +402,32 @@ export default function ClientGrid() {
                         <Button 
                           size="sm" 
                           variant="outline"
+                          className="h-8 w-8 p-0 text-blue-600 border-blue-600 hover:bg-blue-50"
+                          onClick={() => {
+                            setSelectedClient(client);
+                            setIsViewDialogOpen(true);
+                          }}
+                          data-testid={`button-view-${client.id}`}
+                        >
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                        <Button 
+                          size="sm" 
+                          variant="outline"
                           className="h-8 w-8 p-0"
                           onClick={() => {
-                            toast({
-                              title: "Edit Client",
-                              description: `Opening edit form for ${client.companyName}`,
-                            });
+                            setSelectedClient(client);
+                            setIsEditDialogOpen(true);
                           }}
                           data-testid={`button-edit-${client.id}`}
                         >
-                          <span className="material-icons text-sm">edit</span>
+                          <Edit className="h-4 w-4" />
                         </Button>
                         <Button 
                           size="sm" 
                           className="h-8 w-8 p-0 bg-green-600 hover:bg-green-700"
                           onClick={() => {
-                            toast({
-                              title: "Generate Invoice",
-                              description: `Opening billing module for ${client.companyName}`,
-                            });
+                            window.location.href = '/client-billing';
                           }}
                           data-testid={`button-billing-${client.id}`}
                         >
@@ -428,10 +438,7 @@ export default function ClientGrid() {
                           variant="outline"
                           className="h-8 w-8 p-0 text-purple-600 border-purple-600 hover:bg-purple-50"
                           onClick={() => {
-                            toast({
-                              title: "Service Assignment",
-                              description: `Opening assignment module for ${client.companyName}`,
-                            });
+                            window.location.href = '/service-partners';
                           }}
                           data-testid={`button-assignment-${client.id}`}
                         >
@@ -462,6 +469,105 @@ export default function ClientGrid() {
           </div>
         )}
       </div>
+      
+      {/* View Client Dialog */}
+      <Dialog open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Client Details - {selectedClient?.companyName}</DialogTitle>
+          </DialogHeader>
+          {selectedClient && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-4">
+                  <div>
+                    <h3 className="text-sm font-medium text-gray-500">Company Information</h3>
+                    <div className="mt-1">
+                      <p className="text-lg font-semibold">{selectedClient.companyName}</p>
+                      <p className="text-sm text-gray-600">{selectedClient.contactPerson}</p>
+                      <p className="text-sm text-gray-600">{selectedClient.phone}</p>
+                      {selectedClient.email && <p className="text-sm text-gray-600">{selectedClient.email}</p>}
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <h3 className="text-sm font-medium text-gray-500">Business Details</h3>
+                    <div className="mt-1 space-y-1">
+                      <p className="text-sm"><span className="font-medium">Billing Type:</span> {selectedClient.billingType}</p>
+                      <p className="text-sm"><span className="font-medium">Billing Cycle:</span> {selectedClient.billingCycle}</p>
+                      {selectedClient.gstNumber && <p className="text-sm"><span className="font-medium">GST Number:</span> {selectedClient.gstNumber}</p>}
+                      {selectedClient.tatSpoc && <p className="text-sm"><span className="font-medium">TAT SPOC:</span> {selectedClient.tatSpoc}</p>}
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="space-y-4">
+                  <div>
+                    <h3 className="text-sm font-medium text-gray-500">Status & Verification</h3>
+                    <div className="mt-1 space-y-2">
+                      <div className="flex items-center gap-2">
+                        <div className={`w-3 h-3 rounded-full ${getClientCompletionStatus(selectedClient).color}`}></div>
+                        <span className="text-sm font-medium">{getClientCompletionStatus(selectedClient).label} Profile</span>
+                      </div>
+                      <div className="flex gap-2">
+                        <div className={`text-xs px-2 py-1 rounded ${selectedClient.agreementSigned ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                          {selectedClient.agreementSigned ? '✅ Agreement Signed' : '❌ Agreement Pending'}
+                        </div>
+                        <div className={`text-xs px-2 py-1 rounded ${selectedClient.gstVerified ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                          {selectedClient.gstVerified ? '✅ GST Verified' : '❌ GST Verification Pending'}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <h3 className="text-sm font-medium text-gray-500">Dates</h3>
+                    <div className="mt-1 space-y-1">
+                      <p className="text-sm"><span className="font-medium">Created:</span> {new Date(selectedClient.createdAt).toLocaleDateString()}</p>
+                      <p className="text-sm"><span className="font-medium">Updated:</span> {new Date(selectedClient.updatedAt).toLocaleDateString()}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="flex justify-end gap-2 pt-4 border-t">
+                <Button variant="outline" onClick={() => setIsViewDialogOpen(false)}>Close</Button>
+                <Button onClick={() => {
+                  setIsViewDialogOpen(false);
+                  setIsEditDialogOpen(true);
+                }}>Edit Client</Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+      
+      {/* Edit Client Dialog */}
+      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Edit Client - {selectedClient?.companyName}</DialogTitle>
+          </DialogHeader>
+          {selectedClient && (
+            <ClientForm 
+              client={selectedClient} 
+              onSuccess={() => {
+                setIsEditDialogOpen(false);
+                setSelectedClient(null);
+                queryClient.invalidateQueries({ queryKey: ["/api/active-clients"] });
+                toast({
+                  title: "Success",
+                  description: "Client updated successfully",
+                });
+              }}
+              onCancel={() => {
+                setIsEditDialogOpen(false);
+                setSelectedClient(null);
+              }}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
