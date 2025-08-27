@@ -20,6 +20,7 @@ export default function DirectAuth() {
       if (response.ok && data.token) {
         setStatus("Success! Storing token and redirecting...");
         localStorage.setItem('auth-token', data.token);
+        localStorage.setItem('tat_access_token', data.token);  // Store both for compatibility
         localStorage.setItem('user', JSON.stringify(data.user));
         
         setTimeout(() => {

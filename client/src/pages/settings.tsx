@@ -61,7 +61,9 @@ export default function SettingsPage() {
     const startTime = Date.now();
     
     try {
+      const token = localStorage.getItem('auth-token') || localStorage.getItem('tat_access_token');
       console.log("Starting profile save...", profile);
+      console.log("Using token:", token ? token.substring(0, 10) + "..." : "NO TOKEN");
       
       // Make actual API call to save profile data with timeout
       const controller = new AbortController();
@@ -71,7 +73,7 @@ export default function SettingsPage() {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${localStorage.getItem('auth-token')}`
+          "Authorization": `Bearer ${localStorage.getItem('auth-token') || localStorage.getItem('tat_access_token')}`
         },
         body: JSON.stringify(profile),
         signal: controller.signal
@@ -107,12 +109,26 @@ export default function SettingsPage() {
           duration: 5000,
         });
       } else {
-        toast({
-          title: "Save Error",
-          description: error.message || "Failed to update profile",
-          variant: "destructive",
-          duration: 5000,
-        });
+        // If token expired, try to get a fresh one
+        if (error.message && error.message.includes('token')) {
+          toast({
+            title: "Session Expired",
+            description: "Please login again to continue.",
+            variant: "destructive",
+            duration: 5000,
+            action: {
+              label: "Login",
+              onClick: () => window.location.href = '/login'
+            }
+          });
+        } else {
+          toast({
+            title: "Save Error", 
+            description: error.message || "Failed to update profile",
+            variant: "destructive",
+            duration: 5000,
+          });
+        }
       }
     } finally {
       setIsSaving(false);
