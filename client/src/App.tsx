@@ -58,12 +58,15 @@ function Router() {
     }
   }, [isAuthenticated, location, setLocation]);
 
-  // Ensure dashboard is always the default page for authenticated users
+  // Force dashboard as default for all authenticated users
   useEffect(() => {
-    if (isAuthenticated && !location) {
-      setLocation("/");
+    if (isAuthenticated && !isLoading) {
+      // Always redirect to dashboard on fresh authentication
+      if (location === "/login" || location === "/premium-login" || location === "/direct-auth" || location === "/enquiries" || !location || location === "") {
+        setLocation("/");
+      }
     }
-  }, [isAuthenticated, location, setLocation]);
+  }, [isAuthenticated, isLoading, location, setLocation]);
 
   if (isLoading) {
     return (

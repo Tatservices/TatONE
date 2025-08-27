@@ -79,6 +79,11 @@ export function SimpleAuthProvider({ children }: { children: React.ReactNode }) 
         localStorage.setItem('tat_access_token', data.token);
       }
       setUser(data.user);
+      
+      // Force redirect to dashboard after successful login
+      setTimeout(() => {
+        window.location.href = '/';
+      }, 100);
     } catch (error) {
       setIsLoading(false);
       throw error;
