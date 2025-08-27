@@ -1406,6 +1406,7 @@ export function registerRoutes(app: express.Application) {
         "Invoice Date",
         "Payment Due Date",
         "Service Type",
+        "Service Sub Category",
         "Billing Period",
         "Description"
       ];
@@ -1419,6 +1420,7 @@ export function registerRoutes(app: express.Application) {
           "Invoice Date": "2025-01-15",
           "Payment Due Date": "2025-02-15",
           "Service Type": "Security Services",
+          "Service Sub Category": "Guard Services",
           "Billing Period": "January 2025",
           "Description": "Monthly security services for main office"
         }
@@ -1510,8 +1512,9 @@ export function registerRoutes(app: express.Application) {
             invoiceDate: parseDate(row["Invoice Date"]),
             paymentDue: parseDate(row["Payment Due Date"]),
             serviceType: row["Service Type"] ? String(row["Service Type"]).trim() : '',
+            serviceSubCategory: row["Service Sub Category"] ? String(row["Service Sub Category"]).trim() : null,
             billingPeriod: row["Billing Period"] ? String(row["Billing Period"]).trim() : '',
-            description: row["Description"] ? String(row["Description"]).trim() : ''
+            description: row["Description"] ? String(row["Description"]).trim() : null
           };
 
           // Validate required fields
