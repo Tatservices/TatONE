@@ -258,10 +258,10 @@ export default function PremiumLoginPage() {
 
                 {/* mini menu */}
                 <div className="mt-6 grid grid-cols-2 gap-2 text-xs">
-                  <QuickLink href="#" label="Platform features" />
-                  <QuickLink href="#" label="Help center" />
-                  <QuickLink href="#" label="System status" />
-                  <QuickLink href="mailto:tatifmservices@gmail.com" label="Contact support" />
+                  <InfoText label="Platform features" />
+                  <InfoText label="Help center" />
+                  <InfoText label="System status" />
+                  <QuickLink href="mailto:ifm@tatservices.in" label="Contact support" />
                 </div>
               </div>
 
@@ -272,7 +272,7 @@ export default function PremiumLoginPage() {
                   ISO-ready processes • SLA controls • Audit logs
                 </div>
                 <a
-                  href="mailto:tatifmservices@gmail.com?subject=Request%20TAT%20IFM%20Demo&body=Hello,%20I%20would%20like%20to%20request%20a%20personalized%20demo%20of%20the%20TAT%20IFM%20platform."
+                  href="mailto:ifm@tatservices.in?subject=Request%20TAT%20IFM%20Demo&body=Hello,%20I%20would%20like%20to%20request%20a%20personalized%20demo%20of%20the%20TAT%20IFM%20platform."
                   className="inline-flex items-center text-blue-700 hover:underline dark:text-blue-300"
                 >
                   Request a demo <ArrowRight className="h-4 w-4 ml-1" />
@@ -294,6 +294,14 @@ export default function PremiumLoginPage() {
 }
 
 /** ————— helpers ————— */
+
+function InfoText({ label }: { label: string }) {
+  return (
+    <span className="text-slate-500 dark:text-slate-400 flex items-center cursor-default">
+      <ArrowRight className="h-3.5 w-3.5 mr-1" /> {label}
+    </span>
+  );
+}
 
 function Feature({ icon: Icon, title, text }: { icon: any; title: string; text: string }) {
   return (
