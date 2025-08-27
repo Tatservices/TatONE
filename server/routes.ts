@@ -1480,15 +1480,30 @@ export function registerRoutes(app: express.Application) {
       const results = { success: 0, errors: [], warnings: [] };
       const validRecords = [];
 
+      // Get all service partners for vendor name lookup
+      const servicePartners = await storage.getServicePartners();
+      
       // Process each row
       for (let i = 0; i < data.length; i++) {
         const row: any = data[i];
         const rowNum = i + 2; // Account for header row
         
         try {
+          const vendorName = row["Vendor Name"] ? String(row["Vendor Name"]).trim() : '';
+          
+          // Find matching service partner by company name
+          let vendorId = null;
+          if (vendorName) {
+            const matchingPartner = servicePartners.find(partner => 
+              partner.companyName && 
+              partner.companyName.toLowerCase().trim() === vendorName.toLowerCase()
+            );
+            vendorId = matchingPartner ? matchingPartner.id : null;
+          }
+          
           // Map Excel columns to database fields with proper null handling
           const record = {
-            vendorName: row["Vendor Name"] ? String(row["Vendor Name"]).trim() : '',
+            vendorId: vendorId, // Map vendor name to actual service partner ID
             invoiceNumber: row["Invoice Number"] ? String(row["Invoice Number"]).trim() : '',
             amount: parseFloat(String(row["Amount"] || '0').replace(/[^\d.-]/g, '') || '0'),
             status: row["Status"] ? String(row["Status"]).toLowerCase().trim() : 'pending',
@@ -1501,7 +1516,8 @@ export function registerRoutes(app: express.Application) {
 
           // Validate required fields
           const errors = [];
-          if (!record.vendorName) errors.push("Vendor Name is required");
+          if (!vendorName) errors.push("Vendor Name is required");
+          if (!vendorId) errors.push(`Vendor "${vendorName}" not found in service partners. Please add vendor as a service partner first.`);
           if (!record.invoiceNumber) errors.push("Invoice Number is required");
           if (!record.amount || record.amount <= 0) errors.push("Valid amount is required");
           if (!['pending', 'approved', 'paid'].includes(record.status)) {
