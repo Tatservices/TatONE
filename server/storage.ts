@@ -384,6 +384,26 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createActiveClient(client: InsertActiveClient): Promise<ActiveClient> {
+    // Generate unique client ID if not provided
+    if (!client.clientId) {
+      const prefix = client.companyName?.substring(0, 3).toUpperCase() || 'CLI';
+      let timestamp = Date.now().toString();
+      let attempts = 0;
+      let clientId = `${prefix}${timestamp}`;
+      
+      // Check for uniqueness and regenerate if needed
+      while (attempts < 5) {
+        const existing = await db.select().from(activeClients).where(eq(activeClients.clientId, clientId));
+        if (existing.length === 0) break;
+        
+        attempts++;
+        timestamp = (Date.now() + attempts).toString();
+        clientId = `${prefix}${timestamp}`;
+      }
+      
+      client.clientId = clientId;
+    }
+
     const [newClient] = await db
       .insert(activeClients)
       .values(client)

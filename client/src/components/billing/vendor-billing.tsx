@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Search, FileText, Download, Eye, CreditCard, Plus, FolderOpen } from "lucide-react";
+import { Search, FileText, Download, Eye, CreditCard, Plus, FolderOpen, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -47,6 +47,39 @@ export default function VendorBilling() {
           </TabsList>
 
           <div className="flex space-x-2">
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button
+                  variant="outline"
+                  className="flex items-center gap-2"
+                  data-testid="button-import-vendor-billing"
+                >
+                  <Upload className="h-4 w-4" />
+                  Import
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>Import Vendor Billing Data</DialogTitle>
+                </DialogHeader>
+                <BillingImport type="vendor" />
+              </DialogContent>
+            </Dialog>
+            <Button
+              variant="outline"
+              onClick={() => {
+                toast({
+                  title: "Export Started",
+                  description: "Downloading vendor billing data...",
+                });
+                // TODO: Implement export functionality
+              }}
+              className="flex items-center gap-2"
+              data-testid="button-export-vendor-billing"
+            >
+              <Download className="h-4 w-4" />
+              Export
+            </Button>
             <Dialog>
               <DialogTrigger asChild>
                 <Button className="tat-btn-success" data-testid="button-add-billing">

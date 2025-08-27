@@ -389,6 +389,39 @@ export default function ClientBilling() {
           <div className="flex gap-2">
             <Dialog>
               <DialogTrigger asChild>
+                <Button
+                  variant="outline"
+                  className="flex items-center gap-2"
+                  data-testid="button-import-client-billing"
+                >
+                  <Upload className="h-4 w-4" />
+                  Import
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>Import Client Billing Data</DialogTitle>
+                </DialogHeader>
+                <BillingImport type="client" />
+              </DialogContent>
+            </Dialog>
+            <Button
+              variant="outline"
+              onClick={() => {
+                toast({
+                  title: "Export Started",
+                  description: "Downloading client billing data...",
+                });
+                // TODO: Implement export functionality
+              }}
+              className="flex items-center gap-2"
+              data-testid="button-export-client-billing"
+            >
+              <Download className="h-4 w-4" />
+              Export
+            </Button>
+            <Dialog>
+              <DialogTrigger asChild>
                 <Button className="tat-btn-success">
                   <FileText className="h-4 w-4 mr-2" />
                   Generate Invoice

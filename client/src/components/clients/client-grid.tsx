@@ -11,6 +11,8 @@ import { ActiveClient } from "@shared/schema";
 import { useIsAdmin } from "@/lib/admin-utils";
 import { DateRangeFilter, filterByDateRange } from "@/components/common/date-range-filter";
 import { Search, Filter, TrendingUp, Users, AlertCircle, Download, Plus } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import ClientForm from "@/components/clients/client-form";
 
 // Function to determine client data completeness status
 const getClientCompletionStatus = (client: ActiveClient) => {
@@ -291,20 +293,23 @@ export default function ClientGrid() {
             </div>
             
             <div className="flex gap-2">
-              <Button
-                onClick={() => {
-                  toast({
-                    title: "Add New Client",
-                    description: "Opening client registration form",
-                  });
-                  // TODO: Navigate to client form or open modal
-                }}
-                className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white flex items-center gap-2"
-                data-testid="button-add-client"
-              >
-                <Plus className="h-4 w-4" />
-                Add Client
-              </Button>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button
+                    className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white flex items-center gap-2"
+                    data-testid="button-add-client"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Add Client
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+                  <DialogHeader>
+                    <DialogTitle>Add New Active Client</DialogTitle>
+                  </DialogHeader>
+                  <ClientForm />
+                </DialogContent>
+              </Dialog>
             </div>
           </div>
         </div>
