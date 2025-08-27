@@ -252,6 +252,144 @@ function generateProcessGuidance(query: string, user: any) {
   return null;
 }
 
+// App-specific terminology database for context-aware AI
+const APP_TERMINOLOGY = {
+  // Main Navigation Items
+  navigation: [
+    { term: "dashboard", path: "/", keywords: ["dashboard", "home", "overview", "main"] },
+    { term: "client enquiries", path: "/enquiries", keywords: ["enquiry", "enquiries", "client enquiry", "client enquiries", "leads", "prospects", "new clients"] },
+    { term: "service partners", path: "/partners", keywords: ["partners", "vendors", "service partners", "vendor management", "partner management"] },
+    { term: "active clients", path: "/clients", keywords: ["clients", "active clients", "client management", "client list"] },
+    { term: "service tickets", path: "/service-tickets", keywords: ["tickets", "service tickets", "sla", "service requests", "support tickets"] },
+    { term: "car rentals", path: "/car-rentals", keywords: ["car rental", "car rentals", "bookings", "transportation", "tatgo", "cab", "taxi"] },
+    { term: "client billing", path: "/billing", keywords: ["billing", "client billing", "invoices", "client invoices", "payments"] },
+    { term: "vendor billing", path: "/vendor-billing", keywords: ["vendor billing", "vendor payments", "vendor invoices", "partner billing"] },
+    { term: "analytics", path: "/analytics", keywords: ["analytics", "reports", "dashboard analytics", "insights", "metrics"] },
+    { term: "admin", path: "/admin", keywords: ["admin", "administration", "user management", "admin panel"] }
+  ],
+  
+  // Common Field Names
+  fields: [
+    { term: "company name", keywords: ["company", "company name", "organization", "firm"] },
+    { term: "contact person", keywords: ["contact person", "contact", "representative", "poc", "point of contact"] },
+    { term: "phone", keywords: ["phone", "mobile", "phone number", "contact number", "mobile number"] },
+    { term: "email", keywords: ["email", "email address", "mail", "email id"] },
+    { term: "address", keywords: ["address", "location", "office address", "business address"] },
+    { term: "gst number", keywords: ["gst", "gst number", "tax number", "registration number"] },
+    { term: "driver", keywords: ["driver", "driver name", "driver details", "driver information", "chauffeur"] },
+    { term: "vehicle", keywords: ["vehicle", "car", "cab", "vehicle details", "vehicle registration"] },
+    { term: "booking id", keywords: ["booking id", "booking number", "reservation id", "trip id"] },
+    { term: "pickup location", keywords: ["pickup", "pickup location", "pickup point", "from location"] },
+    { term: "drop location", keywords: ["drop", "drop location", "drop point", "to location", "destination"] },
+    { term: "amount", keywords: ["amount", "price", "cost", "fare", "billing amount", "invoice amount"] },
+    { term: "status", keywords: ["status", "current status", "booking status", "ticket status"] }
+  ],
+  
+  // Status Values
+  statuses: [
+    { term: "pending", keywords: ["pending", "waiting", "in queue", "not started"] },
+    { term: "in progress", keywords: ["in progress", "ongoing", "working", "processing"] },
+    { term: "completed", keywords: ["completed", "finished", "done", "resolved", "closed"] },
+    { term: "cancelled", keywords: ["cancelled", "canceled", "terminated", "aborted"] },
+    { term: "confirmed", keywords: ["confirmed", "approved", "accepted", "verified"] }
+  ],
+  
+  // Service Categories
+  services: [
+    { term: "facility management", keywords: ["facility management", "fm services", "facility services"] },
+    { term: "housekeeping", keywords: ["housekeeping", "cleaning", "janitorial", "maintenance"] },
+    { term: "security", keywords: ["security", "security services", "guards", "surveillance"] },
+    { term: "transportation", keywords: ["transportation", "transport", "cab services", "car rental"] },
+    { term: "catering", keywords: ["catering", "food services", "canteen", "pantry"] }
+  ]
+};
+
+// Enhanced terminology matching function
+function findBestTermMatch(query: string): { term: string; path: string; confidence: number; category: string } | null {
+  const q = query.toLowerCase().trim();
+  let bestMatch = null;
+  let highestScore = 0;
+  
+  // Check navigation items first (highest priority)
+  for (const item of APP_TERMINOLOGY.navigation) {
+    for (const keyword of item.keywords) {
+      if (q.includes(keyword) || keyword.includes(q)) {
+        const score = calculateMatchScore(q, keyword, 0.95); // High base score for navigation
+        if (score > highestScore) {
+          highestScore = score;
+          bestMatch = { term: item.term, path: item.path, confidence: score, category: 'navigation' };
+        }
+      }
+    }
+  }
+  
+  // Check field names (medium priority)
+  for (const field of APP_TERMINOLOGY.fields) {
+    for (const keyword of field.keywords) {
+      if (q.includes(keyword) || keyword.includes(q)) {
+        const score = calculateMatchScore(q, keyword, 0.8); // Medium base score for fields
+        if (score > highestScore) {
+          highestScore = score;
+          bestMatch = { term: field.term, path: "", confidence: score, category: 'field' };
+        }
+      }
+    }
+  }
+  
+  // Check service categories (medium priority)
+  for (const service of APP_TERMINOLOGY.services) {
+    for (const keyword of service.keywords) {
+      if (q.includes(keyword) || keyword.includes(q)) {
+        const score = calculateMatchScore(q, keyword, 0.75); // Medium base score for services
+        if (score > highestScore) {
+          highestScore = score;
+          bestMatch = { term: service.term, path: "/enquiries", confidence: score, category: 'service' };
+        }
+      }
+    }
+  }
+  
+  return highestScore > 0.6 ? bestMatch : null;
+}
+
+// Calculate match score based on various factors
+function calculateMatchScore(query: string, keyword: string, baseScore: number): number {
+  const q = query.toLowerCase();
+  const k = keyword.toLowerCase();
+  
+  // Exact match gets highest score
+  if (q === k) return baseScore;
+  
+  // Query contains keyword or vice versa
+  if (q.includes(k) || k.includes(q)) {
+    const longer = q.length > k.length ? q : k;
+    const shorter = q.length <= k.length ? q : k;
+    const coverage = shorter.length / longer.length;
+    return baseScore * (0.7 + (coverage * 0.3));
+  }
+  
+  // Partial word match
+  const qWords = q.split(/\s+/);
+  const kWords = k.split(/\s+/);
+  let matchedWords = 0;
+  
+  for (const qWord of qWords) {
+    for (const kWord of kWords) {
+      if (qWord.includes(kWord) || kWord.includes(qWord)) {
+        matchedWords++;
+        break;
+      }
+    }
+  }
+  
+  if (matchedWords > 0) {
+    const wordCoverage = matchedWords / Math.max(qWords.length, kWords.length);
+    return baseScore * (0.5 + (wordCoverage * 0.4));
+  }
+  
+  return 0;
+}
+
 export function registerAIRoutes(app: express.Application) {
   // AI Copilot endpoint for natural language queries
   app.post("/api/ai/interpret", async (req: Request, res: Response) => {
@@ -263,6 +401,58 @@ export function registerAIRoutes(app: express.Application) {
       }
 
       const q = query.toLowerCase();
+
+      // FIRST: Check app-specific terminology before anything else
+      const termMatch = findBestTermMatch(query);
+      if (termMatch && termMatch.confidence > 0.75) {
+        let explanation = "";
+        let action = "";
+        let path = termMatch.path;
+        
+        switch (termMatch.category) {
+          case 'navigation':
+            action = `Navigate to ${termMatch.term}`;
+            explanation = `Taking you to ${termMatch.term} based on your query about "${query}"`;
+            break;
+          case 'field':
+            // For field queries, suggest the most relevant page
+            if (termMatch.term.includes('driver') || termMatch.term.includes('vehicle')) {
+              path = "/car-rentals";
+              action = "Car Rentals Management";
+              explanation = `Found field "${termMatch.term}" - taking you to Car Rentals where you can manage this information`;
+            } else if (termMatch.term.includes('company') || termMatch.term.includes('contact')) {
+              path = "/enquiries";
+              action = "Client Enquiries";
+              explanation = `Found field "${termMatch.term}" - taking you to Client Enquiries where you can manage this information`;
+            } else if (termMatch.term.includes('amount') || termMatch.term.includes('invoice')) {
+              path = "/billing";
+              action = "Billing Management";
+              explanation = `Found field "${termMatch.term}" - taking you to Billing where you can manage this information`;
+            } else {
+              path = "/";
+              action = "Dashboard";
+              explanation = `Found field "${termMatch.term}" - showing you the dashboard for overview`;
+            }
+            break;
+          case 'service':
+            path = "/enquiries";
+            action = "Client Enquiries";
+            explanation = `Found service "${termMatch.term}" - taking you to Client Enquiries to manage this service type`;
+            break;
+        }
+        
+        return res.json({
+          action,
+          path,
+          explanation,
+          confidence: Math.min(0.95, termMatch.confidence),
+          terminology_match: {
+            matched_term: termMatch.term,
+            category: termMatch.category,
+            original_query: query
+          }
+        });
+      }
 
       // Rule-based fast paths for common queries (high precision, low cost)
       if (/open.*tickets|tickets.*open|show.*open.*tickets|pending.*tickets/.test(q)) {
