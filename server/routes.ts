@@ -1407,38 +1407,25 @@ export function registerRoutes(app: express.Application) {
 
       console.log(`Vendor billing import: Processing file "${fileName}" from URL: ${fileUrl.substring(0, 100)}...`);
 
-      // For Google Cloud Storage, we need to convert the PUT upload URL to a GET download URL
-      // The uploaded file URL should be accessible with GET method
-      const downloadUrl = fileUrl.split('?')[0]; // Remove query parameters as they're for PUT only
+      // Convert the uploaded file URL to an object entity path and get the file
+      const objectPath = objectStorageService.normalizeObjectEntityPath(fileUrl);
+      console.log(`Normalized object path: ${objectPath}`);
       
-      console.log(`Attempting to download from: ${downloadUrl}`);
+      const fileObject = await objectStorageService.getObjectEntityFile(objectPath);
+      console.log(`Successfully retrieved file object from object storage`);
       
-      // Fetch the uploaded file with timeout
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
+      // Read the file content directly from object storage
+      const fileStream = fileObject.createReadStream();
+      const chunks: Buffer[] = [];
       
-      const fileResponse = await fetch(downloadUrl, { 
-        signal: controller.signal,
-        method: 'GET',
-        headers: {
-          'User-Agent': 'TAT-Facility-Management-System/1.0'
-        }
+      await new Promise<void>((resolve, reject) => {
+        fileStream.on('data', (chunk) => chunks.push(chunk));
+        fileStream.on('end', () => resolve());
+        fileStream.on('error', (error) => reject(error));
       });
-      clearTimeout(timeoutId);
       
-      if (!fileResponse.ok) {
-        console.error(`Failed to fetch file: ${fileResponse.status} ${fileResponse.statusText}`);
-        throw new Error(`Failed to fetch uploaded file: ${fileResponse.status} ${fileResponse.statusText}`);
-      }
-      
-      console.log(`Successfully fetched file: ${fileResponse.headers.get('content-length')} bytes`);
-      
-      // Check content type
-      const contentType = fileResponse.headers.get('content-type');
-      console.log(`File content type: ${contentType}`);
-      
-      const fileBuffer = await fileResponse.arrayBuffer();
-      const buffer = Buffer.from(fileBuffer);
+      const buffer = Buffer.concat(chunks);
+      console.log(`Successfully read ${buffer.length} bytes from object storage`);
 
       // Parse the Excel file
       const workbook = XLSX.read(buffer, { type: 'buffer' });
@@ -1642,24 +1629,24 @@ export function registerRoutes(app: express.Application) {
       }
 
       // Fetch the uploaded file
-      // For Google Cloud Storage, we need to convert the PUT upload URL to a GET download URL
-      // The uploaded file URL should be accessible with GET method
-      const downloadUrl = fileUrl.split('?')[0]; // Remove query parameters as they're for PUT only
+      // Convert the uploaded file URL to an object entity path and get the file
+      const objectPath = objectStorageService.normalizeObjectEntityPath(fileUrl);
+      console.log(`Client billing import: Processing file "${fileName}". Normalized object path: ${objectPath}`);
       
-      console.log(`Client billing import: Processing file "${fileName}" from URL: ${downloadUrl}`);
+      const fileObject = await objectStorageService.getObjectEntityFile(objectPath);
       
-      const fileResponse = await fetch(downloadUrl, { 
-        method: 'GET',
-        headers: {
-          'User-Agent': 'TAT-Facility-Management-System/1.0'
-        }
+      // Read the file content directly from object storage
+      const fileStream = fileObject.createReadStream();
+      const chunks: Buffer[] = [];
+      
+      await new Promise<void>((resolve, reject) => {
+        fileStream.on('data', (chunk) => chunks.push(chunk));
+        fileStream.on('end', () => resolve());
+        fileStream.on('error', (error) => reject(error));
       });
-      if (!fileResponse.ok) {
-        throw new Error("Failed to fetch uploaded file");
-      }
       
-      const fileBuffer = await fileResponse.arrayBuffer();
-      const buffer = Buffer.from(fileBuffer);
+      const fileBuffer = Buffer.concat(chunks);
+      const buffer = fileBuffer;
 
       // Parse the Excel file
       const workbook = XLSX.read(buffer, { type: 'buffer' });
@@ -2958,19 +2945,23 @@ Format as bullet points, each 1-2 lines. Focus on actionable improvements.`;
       const { fileUrl, fileName, type } = req.body;
       
       // Download file from object storage
-      // For Google Cloud Storage, we need to convert the PUT upload URL to a GET download URL
-      // The uploaded file URL should be accessible with GET method
-      const downloadUrl = fileUrl.split('?')[0]; // Remove query parameters as they're for PUT only
+      // Convert the uploaded file URL to an object entity path and get the file
+      const objectPath = objectStorageService.normalizeObjectEntityPath(fileUrl);
+      console.log(`Admin import: Processing file "${fileName}". Normalized object path: ${objectPath}`);
       
-      console.log(`Admin import: Processing file "${fileName}" from URL: ${downloadUrl}`);
+      const fileObject = await objectStorageService.getObjectEntityFile(objectPath);
       
-      const response = await fetch(downloadUrl, { 
-        method: 'GET',
-        headers: {
-          'User-Agent': 'TAT-Facility-Management-System/1.0'
-        }
+      // Read the file content directly from object storage
+      const fileStream = fileObject.createReadStream();
+      const chunks: Buffer[] = [];
+      
+      await new Promise<void>((resolve, reject) => {
+        fileStream.on('data', (chunk) => chunks.push(chunk));
+        fileStream.on('end', () => resolve());
+        fileStream.on('error', (error) => reject(error));
       });
-      const buffer = Buffer.from(await response.arrayBuffer());
+      
+      const buffer = Buffer.concat(chunks);
       
       // Parse Excel file
       const data = parseExcelFile(buffer);
