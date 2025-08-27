@@ -125,12 +125,41 @@ export default function PartnerGrid() {
               variant="outline" 
               className="border-gray-300" 
               data-testid="button-export-partners"
-              onClick={() => {
-                window.location.href = '/api/service-partners/export';
-                toast({
-                  title: "Export Started",
-                  description: "Downloading service partners data",
-                });
+              onClick={async () => {
+                try {
+                  const token = localStorage.getItem('tat_access_token');
+                  const response = await fetch('/api/service-partners/export', {
+                    method: 'GET',
+                    headers: {
+                      'Authorization': `Bearer ${token}`
+                    }
+                  });
+                  
+                  if (!response.ok) {
+                    throw new Error(`Export failed: ${response.status}`);
+                  }
+                  
+                  const blob = await response.blob();
+                  const url = window.URL.createObjectURL(blob);
+                  const link = document.createElement('a');
+                  link.href = url;
+                  link.download = 'service-partners.xlsx';
+                  document.body.appendChild(link);
+                  link.click();
+                  document.body.removeChild(link);
+                  window.URL.revokeObjectURL(url);
+                  
+                  toast({
+                    title: "Export Successful",
+                    description: "Service partners data downloaded successfully",
+                  });
+                } catch (error) {
+                  toast({
+                    title: "Export Failed",
+                    description: error instanceof Error ? error.message : "Failed to export data",
+                    variant: "destructive",
+                  });
+                }
               }}
               title="Export partners data to Excel"
             >

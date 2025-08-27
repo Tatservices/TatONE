@@ -122,7 +122,18 @@ export default function BillingImport({ type }: BillingImportProps) {
 
   const downloadTemplate = async () => {
     try {
-      const response = await fetch(`/api/${type}-billing/template`);
+      const token = localStorage.getItem('tat_access_token');
+      const response = await fetch(`/api/${type}-billing/template`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Failed to download template: ${response.status}`);
+      }
+      
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -140,7 +151,7 @@ export default function BillingImport({ type }: BillingImportProps) {
     } catch (error) {
       toast({
         title: "Download Failed",
-        description: "Failed to download template",
+        description: error instanceof Error ? error.message : "Failed to download template",
         variant: "destructive",
       });
     }

@@ -39,7 +39,7 @@ export function registerRoutes(app: express.Application) {
   registerScreenshotRoutes(app);
 
   // Object Storage Routes
-  app.post("/api/objects/upload", async (req: Request, res: Response) => {
+  app.post("/api/objects/upload", requireAuth, async (req: Request, res: Response) => {
     try {
       const uploadURL = await objectStorageService.getObjectEntityUploadURL();
       res.json({ uploadURL });
@@ -475,7 +475,7 @@ export function registerRoutes(app: express.Application) {
   });
 
   // Service Partners Export
-  app.get("/api/service-partners/export", async (req: Request, res: Response) => {
+  app.get("/api/service-partners/export", requireAuth, async (req: Request, res: Response) => {
     try {
       const partners = await storage.getServicePartners();
       
@@ -1364,7 +1364,7 @@ export function registerRoutes(app: express.Application) {
   });
 
   // Vendor Billing Template Download
-  app.get("/api/vendor-billing/template", async (req: Request, res: Response) => {
+  app.get("/api/vendor-billing/template", requireAuth, async (req: Request, res: Response) => {
     try {
       const headers = [
         "Vendor Name",
@@ -1752,7 +1752,7 @@ export function registerRoutes(app: express.Application) {
   });
 
   // Client Billing Template Download  
-  app.get("/api/client-billing/template", async (req: Request, res: Response) => {
+  app.get("/api/client-billing/template", requireAuth, async (req: Request, res: Response) => {
     try {
       const headers = [
         "Client Name",
