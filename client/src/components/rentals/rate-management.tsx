@@ -109,6 +109,27 @@ export default function RateManagement() {
     },
   });
 
+  // Update status mutation
+  const updateStatusMutation = useMutation({
+    mutationFn: async (data: { id: string; isActive: boolean }) => {
+      return await apiRequest('PUT', `/api/client-rates/${data.id}`, { isActive: data.isActive });
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Success',
+        description: 'Rate status updated successfully',
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/client-rates'] });
+    },
+    onError: () => {
+      toast({
+        title: 'Error',
+        description: 'Failed to update rate status',
+        variant: 'destructive',
+      });
+    },
+  });
+
   return (
     <div className="space-y-6">
       {/* Header with Enhanced Title */}
@@ -146,6 +167,7 @@ export default function RateManagement() {
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Service Type</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Base Rate</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Extra Km</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Extra Hr</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">DA Day</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">DA Night</th>
@@ -174,6 +196,9 @@ export default function RateManagement() {
                       {formatCurrency(rate.baseRate)}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {formatCurrency(rate.extraKmsRate)}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       {formatCurrency(rate.extraHourRate)}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
@@ -186,7 +211,13 @@ export default function RateManagement() {
                       {rate.gstPercentage}%
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <Switch checked={rate.isActive || false} disabled />
+                      <Switch 
+                        checked={rate.isActive || false} 
+                        onCheckedChange={(checked) => {
+                          updateStatusMutation.mutate({ id: rate.id, isActive: checked });
+                        }}
+                        disabled={updateStatusMutation.isPending}
+                      />
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
                       <Button 
