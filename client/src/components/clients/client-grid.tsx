@@ -290,10 +290,6 @@ export default function ClientGrid() {
               </div>
             </div>
             
-            <Button className="bg-blue-600 hover:bg-blue-700 text-white" data-testid="button-add-client">
-              <span className="material-icons mr-2">add</span>
-              Add Client
-            </Button>
           </div>
         </div>
       </div>
@@ -307,10 +303,7 @@ export default function ClientGrid() {
             </div>
             <h3 className="text-lg font-medium text-gray-900 mb-2">No Active Clients</h3>
             <p className="text-gray-600 mb-6">Convert enquiries to active clients or add clients directly.</p>
-            <Button className="bg-blue-600 hover:bg-blue-700 text-white">
-              <span className="material-icons mr-2">add</span>
-              Add Client
-            </Button>
+            <p className="text-sm text-gray-500">Use the "New Client" button in the header to add your first client.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">

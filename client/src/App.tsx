@@ -61,8 +61,8 @@ function Router() {
   // Force dashboard as default for all authenticated users
   useEffect(() => {
     if (isAuthenticated && !isLoading) {
-      // Always redirect to dashboard on fresh authentication
-      if (location === "/login" || location === "/premium-login" || location === "/direct-auth" || location === "/enquiries" || !location || location === "") {
+      // Only redirect from login pages and empty routes to dashboard
+      if (location === "/login" || location === "/premium-login" || location === "/direct-auth" || !location || location === "") {
         setLocation("/");
       }
     }

@@ -154,7 +154,7 @@ export default function SimpleEnquiryForm({ enquiry, onSuccess }: SimpleEnquiryF
   };
 
   const removeServiceRow = (index: number) => {
-    const newRows = serviceRows.filter((_, i: number) => i !== index);
+    const newRows = serviceRows.filter((_: any, i: number) => i !== index);
     setServiceRows(newRows);
     form.setValue('serviceCategories', newRows);
   };

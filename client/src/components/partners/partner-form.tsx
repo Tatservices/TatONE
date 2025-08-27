@@ -91,10 +91,11 @@ export default function PartnerForm() {
 
   const updateServiceCategory = (index: number, field: 'category' | 'subCategory', value: string) => {
     const newCategories = [...serviceCategories];
-    newCategories[index] = { ...newCategories[index], [field]: value };
+    const updatedCategory = { ...newCategories[index], [field]: value };
     if (field === 'category') {
-      newCategories[index] = { ...newCategories[index], subCategory: "" };
+      updatedCategory.subCategory = "";
     }
+    newCategories[index] = updatedCategory as ServiceCategory;
     setServiceCategories(newCategories);
     form.setValue("serviceCategories", newCategories);
   };
