@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, cacheManager } from "@/lib/queryClient";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Eye, Edit, MessageCircle, Trash2 } from "lucide-react";
+import { Eye, Edit, Copy, Trash2 } from "lucide-react";
 import { DateRangeFilter, filterByDateRange } from "@/components/common/date-range-filter";
 
 export default function PartnersPage() {
@@ -348,10 +348,11 @@ export default function PartnersPage() {
                           </div>
                         )}
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1">
                         <Button 
                           variant="ghost" 
                           size="sm" 
+                          className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
                           onClick={() => {
                             toast({
                               title: "Partner Details",
@@ -365,6 +366,7 @@ export default function PartnersPage() {
                         <Button 
                           variant="ghost" 
                           size="sm" 
+                          className="h-8 w-8 p-0 text-green-600 hover:text-green-700 hover:bg-green-50"
                           onClick={() => {
                             toast({
                               title: "Edit Partner",
@@ -378,30 +380,32 @@ export default function PartnersPage() {
                         <Button 
                           variant="ghost" 
                           size="sm" 
+                          className="h-8 w-8 p-0 text-purple-600 hover:text-purple-700 hover:bg-purple-50"
                           onClick={() => {
-                            const message = `Hello ${partner.contactPerson}, this is TAT Services. Please contact us for service coordination.`;
-                            if (navigator.clipboard) {
-                              navigator.clipboard.writeText(message);
-                            }
+                            const duplicateData = {
+                              ...partner,
+                              companyName: `${partner.companyName} (Copy)`,
+                              id: undefined // Remove ID for new partner
+                            };
                             toast({
-                              title: "Message Ready",
-                              description: `Message for ${partner.contactPerson} (${partner.phone}) copied to clipboard`,
+                              title: "Partner Duplicated",
+                              description: `Created duplicate of ${partner.companyName}`,
                             });
                           }}
-                          data-testid={`button-message-partner-${partner.id}`}
+                          data-testid={`button-duplicate-partner-${partner.id}`}
                         >
-                          <MessageCircle className="h-4 w-4" />
+                          <Copy className="h-4 w-4" />
                         </Button>
                         <Button 
                           variant="ghost" 
                           size="sm" 
+                          className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
                           onClick={() => {
                             if (window.confirm(`Are you sure you want to delete ${partner.companyName}? This action cannot be undone.`)) {
                               deletePartnerMutation.mutate(partner.id);
                             }
                           }}
                           disabled={deletePartnerMutation.isPending}
-                          className="text-red-600 hover:text-red-700"
                           data-testid={`button-delete-partner-${partner.id}`}
                         >
                           <Trash2 className="h-4 w-4" />

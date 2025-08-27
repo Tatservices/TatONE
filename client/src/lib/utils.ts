@@ -18,7 +18,30 @@ export function formatDate(date: string | Date): string {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
+    timeZone: 'Asia/Kolkata',
   }).format(new Date(date));
+}
+
+export function formatTime(date: string | Date | null): string {
+  if (!date) return 'N/A';
+  return new Intl.DateTimeFormat('en-IN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    timeZone: 'Asia/Kolkata',
+  }).format(new Date(date));
+}
+
+export function getCurrentISTTime(): string {
+  return new Intl.DateTimeFormat('en-IN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    timeZone: 'Asia/Kolkata',
+  }).format(new Date());
 }
 
 export function formatDateTime(date: string | Date | null): string {
@@ -29,6 +52,7 @@ export function formatDateTime(date: string | Date | null): string {
     day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
+    timeZone: 'Asia/Kolkata',
   }).format(new Date(date));
 }
 
