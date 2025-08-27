@@ -50,6 +50,16 @@ export default function BillingImport({ type }: BillingImportProps) {
       setIsProcessing(true);
       const uploadedFile = result.successful[0];
       
+      if (!uploadedFile || !uploadedFile.uploadURL || !uploadedFile.name) {
+        toast({
+          title: "Upload Error",
+          description: "Invalid file upload result",
+          variant: "destructive",
+        });
+        setIsProcessing(false);
+        return;
+      }
+      
       try {
         // Process the uploaded Excel file
         const token = localStorage.getItem('tat_access_token');
@@ -175,7 +185,7 @@ export default function BillingImport({ type }: BillingImportProps) {
           </Button>
         </div>
         <VendorBillingDirectory 
-          importResult={importResult}
+          importResult={importResult || { success: 0, errors: [], warnings: [] }}
           showImportedOnly={true}
         />
       </div>
