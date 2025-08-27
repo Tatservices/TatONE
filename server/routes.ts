@@ -512,26 +512,36 @@ export function registerRoutes(app: express.Application) {
       const partners = await storage.getServicePartners();
       
       const headers = [
+        "Vendor ID",
         "Company Name",
         "Contact Person", 
         "Phone",
         "Email",
-        "Service Category",
-        "Status",
+        "State",
+        "City",
+        "Pin Code",
+        "Service Categories",
+        "Rate Card Received",
         "Rating",
-        "Notes",
+        "Status",
         "Created Date"
       ];
       
       const exportData = partners.map((partner: any) => ({
+        "Vendor ID": partner.vendorId || "",
         "Company Name": partner.companyName || "",
         "Contact Person": partner.contactPerson || "",
         "Phone": partner.phone || "",
         "Email": partner.email || "",
-        "Service Category": partner.serviceCategory || "",
-        "Status": partner.status || "",
+        "State": partner.state || "",
+        "City": partner.city || "",
+        "Pin Code": partner.pinCode || "",
+        "Service Categories": Array.isArray(partner.serviceCategories) 
+          ? partner.serviceCategories.map((cat: any) => `${cat.category}-${cat.subCategory}`).join("; ")
+          : "",
+        "Rate Card Received": partner.rateCardReceived ? "Yes" : "No",
         "Rating": partner.rating || "",
-        "Notes": partner.notes || "",
+        "Status": partner.status || "",
         "Created Date": partner.createdAt ? new Date(partner.createdAt).toISOString().split('T')[0] : ""
       }));
       
@@ -597,30 +607,38 @@ export function registerRoutes(app: express.Application) {
       const clients = await storage.getActiveClients();
       
       const headers = [
+        "Client ID",
         "Company Name",
         "Contact Person",
         "Phone", 
         "Email",
-        "Address",
-        "City",
-        "State",
-        "Pin Code",
-        "Service Type",
-        "Status",
+        "GST Number",
+        "Billing Cycle",
+        "Billing Type",
+        "TAT SPOC",
+        "Agreement Signed",
+        "POC Assigned",
+        "GST Verified",
+        "Bank Details Received",
+        "Description",
         "Created Date"
       ];
       
       const exportData = clients.map((client: any) => ({
+        "Client ID": client.clientId || "",
         "Company Name": client.companyName || "",
         "Contact Person": client.contactPerson || "",
         "Phone": client.phone || "",
         "Email": client.email || "",
-        "Address": client.address || "",
-        "City": client.city || "",
-        "State": client.state || "",
-        "Pin Code": client.pinCode || "",
-        "Service Type": client.serviceType || "",
-        "Status": client.status || "",
+        "GST Number": client.gstNumber || "",
+        "Billing Cycle": client.billingCycle || "",
+        "Billing Type": client.billingType || "",
+        "TAT SPOC": client.tatSpoc || "",
+        "Agreement Signed": client.agreementSigned ? "Yes" : "No",
+        "POC Assigned": client.pocAssigned ? "Yes" : "No",
+        "GST Verified": client.gstVerified ? "Yes" : "No",
+        "Bank Details Received": client.bankDetailsReceived ? "Yes" : "No",
+        "Description": client.description || "",
         "Created Date": client.createdAt ? new Date(client.createdAt).toISOString().split('T')[0] : ""
       }));
       
@@ -1232,16 +1250,17 @@ export function registerRoutes(app: express.Application) {
       // Prepare data for export
       const exportData = data.map((booking: any) => ({
         'Booking ID': booking.bookingId,
+        'Customer Type': booking.customerType,
         'Customer Name': booking.customerName,
         'Company': booking.companyName,
         'Phone': booking.customerPhone,
         'Email': booking.customerEmail || '',
         'Date & Time': booking.dateTime,
         'Vehicle Type': booking.vehicleType,
+        'AC Option': booking.acOption,
         'Pickup Location': booking.pickupLocation,
         'Drop Location': booking.dropLocation,
         'Special Requirements': booking.specialRequirements || '',
-        'Estimated Amount': booking.estimatedAmount || 0,
         'Priority': booking.priority || 'medium',
         'Status': booking.status,
         'Driver Name': booking.driverName || '',
@@ -1282,20 +1301,20 @@ export function registerRoutes(app: express.Application) {
           const rowData = row as any;
           const booking = {
             bookingId: `TGO${Date.now()}${Math.floor(Math.random() * 1000)}`,
+            customerType: rowData['Customer Type'] || rowData['customerType'] || 'B2C',
             customerName: rowData['Customer Name'] || rowData['customerName'],
             companyName: rowData['Company'] || rowData['companyName'],
             customerPhone: rowData['Phone'] || rowData['customerPhone'],
             customerEmail: rowData['Email'] || rowData['customerEmail'] || '',
             dateTime: rowData['Date & Time'] || rowData['dateTime'],
             vehicleType: rowData['Vehicle Type'] || rowData['vehicleType'],
+            acOption: rowData['AC Option'] || rowData['acOption'] || 'ac',
             pickupLocation: rowData['Pickup Location'] || rowData['pickupLocation'],
             dropLocation: rowData['Drop Location'] || rowData['dropLocation'],
             specialRequirements: rowData['Special Requirements'] || rowData['specialRequirements'] || '',
-            estimatedAmount: parseFloat(rowData['Estimated Amount'] || rowData['estimatedAmount'] || '0'),
             priority: (rowData['Priority'] || rowData['priority'] || 'medium').toLowerCase(),
             bookingType: 'trip' as const,
-            status: 'pending' as const,
-            acOption: 'ac' as const
+            status: 'pending' as const
           };
 
           // Validate required fields
