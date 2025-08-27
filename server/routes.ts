@@ -1537,7 +1537,15 @@ export function registerRoutes(app: express.Application) {
       // Import valid records
       for (const record of validRecords) {
         try {
-          await storage.createVendorBilling(record);
+          // Ensure date fields are properly formatted for database insertion
+          const processedRecord = {
+            ...record,
+            // Convert ISO strings back to Date objects for database insertion
+            invoiceDate: record.invoiceDate ? new Date(record.invoiceDate) : null,
+            paymentDue: record.paymentDue ? new Date(record.paymentDue) : null,
+          };
+          
+          await storage.createVendorBilling(processedRecord);
           results.success++;
         } catch (error) {
           const errorMessage = error instanceof Error ? error.message : 'Unknown error';
@@ -1769,7 +1777,15 @@ export function registerRoutes(app: express.Application) {
       // Import valid records
       for (const record of validRecords) {
         try {
-          await storage.createClientBilling(record);
+          // Ensure date fields are properly formatted for database insertion
+          const processedRecord = {
+            ...record,
+            // Convert ISO strings back to Date objects for database insertion
+            issueDate: record.issueDate ? new Date(record.issueDate) : null,
+            dueDate: record.dueDate ? new Date(record.dueDate) : null,
+          };
+          
+          await storage.createClientBilling(processedRecord);
           results.success++;
         } catch (error) {
           results.errors.push(`Failed to import record: ${error instanceof Error ? error.message : 'Unknown error'}`);
