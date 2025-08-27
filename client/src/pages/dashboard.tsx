@@ -583,17 +583,9 @@ export default function Dashboard() {
             {/* KPI Dashboard */}
             <ClientKPIs />
             
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-2xl font-semibold text-gray-900 mb-2">Active Clients Management</h2>
-                <p className="text-base text-gray-600">Manage active client relationships and contracts</p>
-              </div>
-              <Link href="/clients">
-                <Button className="bg-blue-600 hover:bg-blue-700 text-white" data-testid="button-goto-clients">
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Active Client
-                </Button>
-              </Link>
+            <div>
+              <h2 className="text-2xl font-semibold text-gray-900 mb-2">Active Clients Management</h2>
+              <p className="text-base text-gray-600">Manage active client relationships and contracts</p>
             </div>
             <ClientGrid />
           </div>
