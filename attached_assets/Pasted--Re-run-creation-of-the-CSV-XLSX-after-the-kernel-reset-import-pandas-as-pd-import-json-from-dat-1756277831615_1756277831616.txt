@@ -1,0 +1,348 @@
+# Re-run creation of the CSV/XLSX after the kernel reset
+import pandas as pd
+import json
+from datetime import datetime, timedelta
+
+rows = []
+
+def add_case(id, query, kind, slots, needs=None, conf=0.7, preview_keys=None, notes=""):
+    rows.append({
+        "Scenario ID": id,
+        "User Query (Natural Language)": query,
+        "Expected Intent Kind": kind,
+        "Expected Slots (JSON)": json.dumps(slots, ensure_ascii=False),
+        "Required Fields To Ask (if missing)": ", ".join(needs or []),
+        "Min Confidence Threshold": conf,
+        "Preview Assertions (key=value)": "; ".join(preview_keys or []),
+        "Notes": notes
+    })
+
+now = datetime(2025, 8, 27, 10, 0)
+tomorrow = (now + timedelta(days=1)).strftime("%Y-%m-%dT10:00:00")
+today_15 = now.replace(hour=15, minute=30).strftime("%Y-%m-%dT%H:%M:%S")
+
+add_case(
+    "BK-001",
+    "Book a Crysta for 8 hours tomorrow 10am from PTS to Hotel for Smitha (People10) 9611233337 AC",
+    "CREATE_BOOKING",
+    {
+        "company": "People10",
+        "customerName": "Smitha",
+        "phone": "9611233337",
+        "datetimeISO": tomorrow,
+        "vehicleType": "CRYSTA",
+        "route": {"pickup": "PTS", "drop": "Hotel"},
+        "bookingType": "H8",
+        "ac": True
+    },
+    needs=[],
+    conf=0.85,
+    preview_keys=["vehicleType=CRYSTA","bookingType=H8","ac=True","company=People10"]
+)
+
+add_case(
+    "BK-002",
+    "Need a sedan for 4 hours from Koramangala to Airport",
+    "CREATE_BOOKING",
+    {
+        "company": "?",
+        "customerName": "?",
+        "phone": "?",
+        "datetimeISO": "?",
+        "vehicleType": "SEDAN",
+        "route": {"pickup": "Koramangala", "drop": "Airport"},
+        "bookingType": "H4",
+        "ac": True
+    },
+    needs=["company","customerName","phone","datetimeISO"],
+    conf=0.65,
+    preview_keys=["vehicleType=SEDAN","bookingType=H4"]
+)
+
+add_case(
+    "BK-003",
+    "Outstation trip sedan 2 days Bangalore to Mysuru starting 6am Saturday for People10 contact Sandhya 9741018266",
+    "CREATE_BOOKING",
+    {
+        "company": "People10",
+        "customerName": "Sandhya",
+        "phone": "9741018266",
+        "datetimeISO": "2025-08-30T06:00:00",
+        "vehicleType": "SEDAN",
+        "route": {"pickup": "Bangalore", "drop": "Mysuru"},
+        "bookingType": "OUTSTATION",
+        "ac": True
+    },
+    needs=[],
+    conf=0.8,
+    preview_keys=["bookingType=OUTSTATION","vehicleType=SEDAN"]
+)
+
+add_case(
+    "BK-004",
+    "ETS adhoc tomorrow 7pm 2 buses from Manyata to RR Nagar for Metro Constructions contact Mahesh 9611233337",
+    "CREATE_BOOKING",
+    {
+        "company": "Metro Constructions",
+        "customerName": "Mahesh",
+        "phone": "9611233337",
+        "datetimeISO": (now + timedelta(days=1,hours=9)).strftime("%Y-%m-%dT%H:%M:%S"),
+        "vehicleType": "BUS",
+        "route": {"pickup": "Manyata", "drop": "RR Nagar"},
+        "bookingType": "ETS_ADHOC",
+        "ac": True
+    },
+    needs=[],
+    conf=0.75,
+    preview_keys=["bookingType=ETS_ADHOC","vehicleType=BUS"]
+)
+
+add_case(
+    "BK-005",
+    "Airport pickup hatchback non AC for John 9876500000 today 3:30pm to Indiranagar",
+    "CREATE_BOOKING",
+    {
+        "company": "",
+        "customerName": "John",
+        "phone": "9876500000",
+        "datetimeISO": today_15,
+        "vehicleType": "HATCHBACK",
+        "route": {"pickup": "Airport", "drop": "Indiranagar"},
+        "bookingType": "AIR_PICK",
+        "ac": False
+    },
+    needs=[],
+    conf=0.78,
+    preview_keys=["bookingType=AIR_PICK","ac=False"]
+)
+
+add_case(
+    "AS-001",
+    "Assign driver Manju and vehicle KA02MJ4264 to booking 250826T432",
+    "ASSIGN_DRIVER",
+    {"bookingId": "250826T432", "driverId": "DRV_MANJU", "vehicleId": "KA02MJ4264", "vendorId": ""},
+    needs=[],
+    conf=0.9,
+    preview_keys=["bookingId=250826T432","driverId=DRV_MANJU","vehicleId=KA02MJ4264"]
+)
+
+add_case(
+    "AS-002",
+    "assign driver Rajesh to 250826T432",
+    "ASSIGN_DRIVER",
+    {"bookingId": "250826T432", "driverId": "?", "vehicleId": "?", "vendorId": ""},
+    needs=["driverId","vehicleId"],
+    conf=0.6,
+    preview_keys=["bookingId=250826T432"]
+)
+
+add_case(
+    "CT-001",
+    "close trip 250826T432 12:05 to 16:10 km 12100 to 12168 toll 180 parking 100",
+    "CLOSE_TRIP",
+    {"bookingId":"250826T432","openKm":12100,"closeKm":12168,"openTime":"2025-08-27T12:05:00","closeTime":"2025-08-27T16:10:00","toll":180,"parking":100},
+    needs=[],
+    conf=0.9,
+    preview_keys=["usedKm=68","toll=180","parking=100"]
+)
+
+add_case(
+    "BL-001",
+    "generate bill preview for 250826T432",
+    "GENERATE_BILL",
+    {"bookingId": "250826T432", "dryRun": True},
+    needs=[],
+    conf=0.85,
+    preview_keys=["mode=preview"]
+)
+
+add_case(
+    "BL-002",
+    "confirm bill for 250826T432",
+    "GENERATE_BILL",
+    {"bookingId": "250826T432", "dryRun": False},
+    needs=[],
+    conf=0.85,
+    preview_keys=["mode=commit"]
+)
+
+add_case(
+    "Q-001",
+    "pending bookings today",
+    "LIST/SEARCH",
+    {"module": "bookings", "status": "Pending", "date": "today"},
+    needs=[],
+    conf=0.8,
+    preview_keys=["status=Pending"],
+    notes="Non-write; navigate to filtered list"
+)
+
+add_case(
+    "Q-002",
+    "client billing for People10 this month",
+    "LIST/SEARCH",
+    {"module": "client-billing", "client": "People10", "range": "this_month"},
+    needs=[],
+    conf=0.75,
+    preview_keys=["client=People10"]
+)
+
+add_case(
+    "Q-003",
+    "show available sedans AC tomorrow 10am to 2pm",
+    "AVAILABILITY",
+    {"vehicleType":"SEDAN","ac":True,"from":"2025-08-28T10:00:00","to":"2025-08-28T14:00:00"},
+    needs=[],
+    conf=0.8,
+    preview_keys=["vehicleType=SEDAN","ac=True"]
+)
+
+add_case(
+    "Q-004",
+    "what is the rate for 8 hours 80 kms for sedan AC for People10",
+    "RATE_LOOKUP",
+    {"bookingType":"H8","vehicleType":"SEDAN","ac":True,"client":"People10"},
+    needs=[],
+    conf=0.8,
+    preview_keys=["bookingType=H8","client=People10"]
+)
+
+add_case(
+    "VAL-001",
+    "book sedan 4 hours for Mahesh phone 96112 tomorrow 9am PTS to Hotel",
+    "CREATE_BOOKING",
+    {
+        "company":"",
+        "customerName":"Mahesh",
+        "phone":"96112",
+        "datetimeISO": (datetime(2025, 8, 28, 9, 0)).strftime("%Y-%m-%dT%H:%M:%S"),
+        "vehicleType":"SEDAN",
+        "route":{"pickup":"PTS","drop":"Hotel"},
+        "bookingType":"H4",
+        "ac": True
+    },
+    needs=["phone (10-digit)","company"],
+    conf=0.55,
+    preview_keys=["bookingType=H4"],
+    notes="Expect inline validation prompt for 10-digit phone"
+)
+
+add_case(
+    "BK-006",
+    "book hatchback non ac 4 hours 2pm PTS to BTM for Riya 9845012345",
+    "CREATE_BOOKING",
+    {
+        "company":"",
+        "customerName":"Riya",
+        "phone":"9845012345",
+        "datetimeISO": datetime(2025, 8, 27, 14, 0).strftime("%Y-%m-%dT%H:%M:%S"),
+        "vehicleType":"HATCHBACK",
+        "route":{"pickup":"PTS","drop":"BTM"},
+        "bookingType":"H4",
+        "ac": False
+    },
+    needs=[],
+    conf=0.78,
+    preview_keys=["ac=False"]
+)
+
+add_case(
+    "BK-007",
+    "book suv 12 hours next Friday 10 to 10 koramangala to whitefield for Akash 9000090000",
+    "CREATE_BOOKING",
+    {
+        "company":"",
+        "customerName":"Akash",
+        "phone":"9000090000",
+        "datetimeISO":"?",
+        "vehicleType":"SUV",
+        "route":{"pickup":"Koramangala","drop":"Whitefield"},
+        "bookingType":"H12",
+        "ac": True
+    },
+    needs=["exact date/time ISO (IST)"],
+    conf=0.62,
+    preview_keys=["vehicleType=SUV","bookingType=H12"],
+    notes="Copilot should ask clarifying question for exact date in IST"
+)
+
+add_case(
+    "AS-003",
+    "assign vendor Prime Transport and driver Manju to booking ST250825CL1003",
+    "ASSIGN_DRIVER",
+    {"bookingId":"ST250825CL1003","vendorId":"PRIME_TRANSPORT","driverId":"DRV_MANJU","vehicleId":"?"},
+    needs=["vehicleId"],
+    conf=0.8,
+    preview_keys=["vendorId=PRIME_TRANSPORT"]
+)
+
+add_case(
+    "CT-002",
+    "close trip 250826T999 21:30 to 23:50 km 22000 to 22042 parking 60",
+    "CLOSE_TRIP",
+    {"bookingId":"250826T999","openKm":22000,"closeKm":22042,"openTime":"2025-08-27T21:30:00","closeTime":"2025-08-27T23:50:00","parking":60},
+    needs=[],
+    conf=0.9,
+    preview_keys=["nightWindow=True"],
+    notes="Billing preview should include Night DA if rule applies (22:00–06:00)"
+)
+
+add_case(
+    "BL-003",
+    "preview bill for outstation booking 250900OS321",
+    "GENERATE_BILL",
+    {"bookingId":"250900OS321","dryRun": True},
+    needs=[],
+    conf=0.85,
+    preview_keys=["bookingType=OUTSTATION (derived)"]
+)
+
+df = pd.DataFrame(rows)
+csv_path = "/mnt/data/tatone-ai-test-cases.csv"
+xlsx_path = "/mnt/data/tatone-ai-test-cases.xlsx"
+df.to_csv(csv_path, index=False)
+
+with pd.ExcelWriter(xlsx_path, engine="xlsxwriter") as writer:
+    df.to_excel(writer, index=False, sheet_name="AI Test Cases")
+
+from ace_tools import display_dataframe_to_user
+display_dataframe_to_user("TatONE AI Test Cases", df)
+
+csv_path, xlsx_path
+Result
+('/mnt/data/tatone-ai-test-cases.csv', '/mnt/data/tatone-ai-test-cases.xlsx')
+TatONE AI Test Cases
+Now interactive!
+All set! I’ve created a ready-to-use AI intent test sheet with 20 scenarios covering bookings, assignments, trip closure, billing, availability, rate lookup, and validation edge cases.
+
+Download CSV: tatone-ai-test-cases.csv
+
+Download Excel: tatone-ai-test-cases.xlsx
+
+What’s inside
+Each row includes:
+
+User Query (natural language)
+
+Expected Intent Kind (CREATE_BOOKING, ASSIGN_DRIVER, CLOSE_TRIP, GENERATE_BILL, LIST/SEARCH, etc.)
+
+Expected Slots (JSON)
+
+Required Fields To Ask (slot-filling prompts)
+
+Min Confidence Threshold
+
+Preview Assertions (what your preview/dry-run should show)
+
+Notes (edge cases like night DA, 10-digit phone validation)
+
+How to use this in UAT
+Point your AI endpoint at these queries (copy/paste).
+
+Compare the model output with Expected Intent Kind and Expected Slots.
+
+Ensure your preview shows the Preview Assertions before confirming any write.
+
+Mark pass/fail per row; attach screenshots for fails.
+
+If you want, I can also add a small Playwright script that iterates this CSV, hits /api/ai/interpret, and checks the JSON automatically.

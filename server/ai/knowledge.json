@@ -1,0 +1,116 @@
+{
+  "menus": [
+    "Dashboard", "Client Enquiries", "Service Partners", "Active Clients", 
+    "Service Tickets", "Car Rentals", "Client Billing", "Vendor Billing", 
+    "Analytics", "Six Sigma", "Admin"
+  ],
+  "fields": [
+    "Company Name", "Contact Person", "Phone", "Email", "Address", "GST Number",
+    "Booking ID", "Driver Name", "Driver Mobile", "Driver License", 
+    "Vehicle Registration", "Vehicle Model", "Vehicle Color",
+    "Pickup Location", "Drop Location", "Date & Time", "Amount", "Status",
+    "Service Category", "Sub Category", "Priority", "Assigned To"
+  ],
+  "statuses": [
+    "Pending", "In Progress", "Completed", "Confirmed", "Cancelled", 
+    "Assigned", "Dispatched", "En Route", "Reached", "Trip Started", "Trip Completed"
+  ],
+  "vehicleTypes": {
+    "HATCHBACK": ["hatchback", "small car", "compact car", "hatch"],
+    "SEDAN": ["sedan", "car", "regular car", "4-seater", "saloon"],
+    "SUV": ["suv", "sports utility", "big car", "7-seater", "utility vehicle"],
+    "CRYSTA": ["crysta", "innova crysta", "toyota crysta", "premium mpv"],
+    "TEMPO_TRAVELLER": ["tempo", "tempo traveller", "tt", "mini bus", "12-seater", "tempo traveler"],
+    "MINI_BUS": ["mini bus", "minibus", "small bus", "15-seater", "20-seater"],
+    "BUS": ["bus", "coach", "large vehicle", "passenger bus", "big bus"],
+    "ETS": ["ets", "employee transport", "staff transport", "office transport", "employee bus"],
+    "CUSTOM": ["custom", "special", "other", "different"]
+  },
+  "bookingTypes": {
+    "H4": ["h4", "4 hours", "4hrs", "4-hour", "half day"],
+    "H8": ["h8", "8 hours", "8hrs", "8-hour", "full day"],
+    "H12": ["h12", "12 hours", "12hrs", "12-hour", "extended"],
+    "AIR_PICK": ["airport pickup", "air pick", "airport arrival", "flight pickup"],
+    "AIR_DROP": ["airport drop", "air drop", "airport departure", "flight drop"],
+    "OUTSTATION": ["outstation", "os", "out of city", "intercity", "long distance"],
+    "ETS_ADHOC": ["ets adhoc", "adhoc ets", "emergency transport", "urgent ets"],
+    "ETS_PND": ["ets pnd", "pickup and drop", "ets pickup drop", "employee pickup drop"],
+    "CUSTOM": ["custom", "special booking", "other", "different"]
+  },
+  "services": {
+    "FACILITY_MANAGEMENT": ["facility management", "fm", "facilities", "facility services", "fm services"],
+    "HOUSEKEEPING": ["housekeeping", "cleaning", "janitorial", "maintenance", "upkeep", "cleaning services"],
+    "SECURITY": ["security", "security services", "guards", "surveillance", "protection", "security guard"],
+    "TRANSPORTATION": ["transportation", "transport", "cab", "taxi", "car rental", "mobility", "vehicle"],
+    "CATERING": ["catering", "food services", "canteen", "pantry", "dining", "food", "meals"],
+    "MAINTENANCE": ["maintenance", "repair", "fix", "service", "upkeep", "technical support"]
+  },
+  "priorities": {
+    "LOW": ["low", "normal", "routine", "non-urgent"],
+    "MEDIUM": ["medium", "moderate", "standard", "regular"],
+    "HIGH": ["high", "urgent", "important", "priority"],
+    "CRITICAL": ["critical", "emergency", "urgent", "immediate", "asap"]
+  },
+  "locations": {
+    "common_pickups": [
+      "PTS", "Peenya Toll Station", "Electronic City", "Whitefield", "Koramangala",
+      "HSR Layout", "BTM Layout", "Jayanagar", "Indiranagar", "MG Road",
+      "Bangalore Airport", "KIA", "Kempegowda Airport", "Majestic", "City Railway Station"
+    ],
+    "common_drops": [
+      "Hotel", "Office", "Home", "Airport", "Railway Station", "Bus Stand",
+      "Mall", "Hospital", "Tech Park", "IT Park"
+    ]
+  },
+  "clients": {
+    "aliases": {
+      "P10": "People10", "People10": "People10 Technologies",
+      "IBM": "International Business Machines", "TCS": "Tata Consultancy Services",
+      "Infosys": "Infosys Limited", "Wipro": "Wipro Limited"
+    }
+  },
+  "synonyms": {
+    "book": ["create", "make", "schedule", "reserve", "arrange"],
+    "booking": ["reservation", "trip", "ride", "journey"],
+    "assign": ["allocate", "give", "set", "designate"],
+    "driver": ["chauffeur", "operator", "pilot"],
+    "vehicle": ["car", "cab", "auto", "transport"],
+    "close": ["complete", "finish", "end", "wrap up"],
+    "bill": ["invoice", "payment", "charge", "cost"],
+    "enquiry": ["inquiry", "lead", "prospect", "query"],
+    "ticket": ["issue", "request", "complaint", "problem"],
+    "client": ["customer", "company", "organization"],
+    "partner": ["vendor", "supplier", "contractor"]
+  },
+  "datetime_patterns": {
+    "today": ["today", "td"],
+    "tomorrow": ["tomorrow", "tmr", "next day"],
+    "time_formats": ["10am", "10:00", "1000", "10 am", "10.00 am"],
+    "relative": ["in 2 hours", "after 30 minutes", "next week"]
+  },
+  "business_rules": {
+    "booking": {
+      "minimum_advance": "30 minutes",
+      "maximum_advance": "30 days",
+      "cancellation_window": "2 hours"
+    },
+    "billing": {
+      "base_rates": {
+        "H4_SEDAN": 1200,
+        "H8_SEDAN": 2400,
+        "H4_SUV": 1600,
+        "H8_SUV": 3200
+      },
+      "extra_km_rate": 12,
+      "extra_hour_rate": 150,
+      "da_day": 300,
+      "da_night": 400,
+      "toll_parking": "actual"
+    },
+    "sla": {
+      "driver_assignment": "2 hours",
+      "trip_start_buffer": "15 minutes",
+      "billing_generation": "24 hours"
+    }
+  }
+}

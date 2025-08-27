@@ -1,4 +1,7 @@
 import express, { type Request, type Response } from "express";
+import { interpret } from './ai/interpret';
+import { execute, generatePreview, getAuditTrail } from './ai/execute';
+import { Intent } from './ai/intents';
 
 // Process Learning Response Generator
 function generateProcessGuidance(query: string, user: any) {
@@ -806,4 +809,98 @@ Feedback history: ${JSON.stringify(feedbackHistory.slice(-3))}`
       });
     }
   });
+
+  // Advanced AI Copilot Endpoints
+  
+  // Intent interpretation endpoint
+  app.post("/api/ai/interpret", async (req: Request, res: Response) => {
+    try {
+      const { query, context } = req.body;
+      if (!query || typeof query !== 'string') {
+        return res.status(400).json({ error: 'Query is required' });
+      }
+
+      const result = await interpret(query, context);
+      res.json(result);
+    } catch (error) {
+      console.error('Intent interpretation error:', error);
+      res.status(500).json({ error: 'Failed to interpret intent' });
+    }
+  });
+
+  // Action execution endpoint with preview
+  app.post("/api/ai/execute", async (req: Request, res: Response) => {
+    try {
+      const { intent, preview_only = true } = req.body;
+      const userId = req.headers['user-id'] as string || 'anonymous';
+      
+      if (!intent) {
+        return res.status(400).json({ error: 'Intent is required' });
+      }
+
+      const result = await execute(intent, userId, req, preview_only);
+      res.json(result);
+    } catch (error) {
+      console.error('Action execution error:', error);
+      res.status(500).json({ error: 'Failed to execute action' });
+    }
+  });
+
+  // Confirmation endpoint for executing previewed actions
+  app.post("/api/ai/confirm", async (req: Request, res: Response) => {
+    try {
+      const { intent, approved } = req.body;
+      const userId = req.headers['user-id'] as string || 'anonymous';
+      
+      if (!intent || typeof approved !== 'boolean') {
+        return res.status(400).json({ error: 'Intent and approval status are required' });
+      }
+
+      const executionResult = await execute(intent, userId, req, false);
+      if (executionResult.confirm) {
+        const result = await executionResult.confirm(approved);
+        res.json(result);
+      } else {
+        res.status(400).json({ error: 'No confirmation handler available' });
+      }
+    } catch (error) {
+      console.error('Confirmation error:', error);
+      res.status(500).json({ error: 'Failed to confirm action' });
+    }
+  });
+
+  // Audit trail endpoint
+  app.get("/api/ai/audit", async (req: Request, res: Response) => {
+    try {
+      const userId = req.query.user_id as string;
+      const limit = parseInt(req.query.limit as string) || 50;
+      
+      const auditTrail = getAuditTrail(userId, limit);
+      res.json(auditTrail);
+    } catch (error) {
+      console.error('Audit trail error:', error);
+      res.status(500).json({ error: 'Failed to retrieve audit trail' });
+    }
+  });
+}
+
+// Helper function to determine navigation path for intents
+function getIntentPath(intent: Intent): string {
+  switch (intent.kind) {
+    case "CREATE_BOOKING":
+    case "ASSIGN_DRIVER":
+    case "CLOSE_TRIP":
+      return "/car-rentals";
+    case "GENERATE_BILL":
+      return "/billing";
+    case "CREATE_ENQUIRY":
+      return "/enquiries";
+    case "CREATE_SERVICE_TICKET":
+      return "/service-tickets";
+    case "UPDATE_STATUS":
+    case "SEARCH_RECORDS":
+      return "/";
+    default:
+      return "/";
+  }
 }

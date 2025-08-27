@@ -219,7 +219,7 @@ function ProactiveAISuggestions({ onSuggest }: { onSuggest: (suggestion: string)
       ]
     };
     
-    return suggestions[currentPath] || suggestions["/"];
+    return suggestions[currentPath as keyof typeof suggestions] || suggestions["/"];
   };
   
   const contextualSuggestions = getContextualSuggestions();
@@ -239,7 +239,7 @@ function ProactiveAISuggestions({ onSuggest }: { onSuggest: (suggestion: string)
       
       {/* Contextual Suggestions */}
       <div className="grid gap-2">
-        {contextualSuggestions.map((item, index) => (
+        {contextualSuggestions.map((item: any, index: number) => (
           <button
             key={index}
             onClick={() => onSuggest(item.suggestion)}
