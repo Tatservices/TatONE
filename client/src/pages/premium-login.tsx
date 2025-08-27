@@ -75,7 +75,7 @@ export default function PremiumLoginPage() {
           <div className="leading-tight">
             <p className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-300">Welcome to</p>
             <h1 className="text-sm font-semibold text-slate-900 dark:text-white">
-              TAT Integrated Facility Management
+              TAT Integrated Facility Management Services Pvt Ltd
             </h1>
           </div>
         </div>
@@ -107,7 +107,7 @@ export default function PremiumLoginPage() {
             </div>
 
             <h2 className="text-2xl lg:text-3xl font-semibold text-slate-900 dark:text-white">
-              Operate faster with <span className="bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">TAT IFM</span>
+              Operate faster with <span className="font-semibold"><span className="text-[#1E40AF]">Tat</span><span className="text-[#16A34A]">ONE</span></span>
             </h2>
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 max-w-xl">
               Seamless booking and facility management with built-in billing, compliance, and analytics — 
@@ -152,7 +152,7 @@ export default function PremiumLoginPage() {
           <img src={logoImage} alt="TAT IFM" className="h-20 w-20 rounded-full object-contain" />
                   <div>
                     <h3 className="text-xl font-semibold text-slate-900 dark:text-white">Secure Access Portal</h3>
-                    <p className="text-sm text-slate-500 dark:text-slate-400">Sign in to continue to TAT IFM</p>
+                    <p className="text-sm text-slate-500 dark:text-slate-400">Sign in to continue to <span className="font-semibold"><span className="text-[#1E40AF]">Tat</span><span className="text-[#16A34A]">ONE</span></span></p>
                   </div>
                 </div>
 
@@ -181,7 +181,7 @@ export default function PremiumLoginPage() {
                       <button
                         type="button"
                         className="text-xs text-blue-700 hover:underline dark:text-blue-300"
-                        onClick={() => (window.location.href = "/forgot-password")}
+                        onClick={() => alert('Please contact your administrator at ifm@tatservices.in or +91 9620909040 for password reset assistance.')}
                       >
                         Forgot?
                       </button>
