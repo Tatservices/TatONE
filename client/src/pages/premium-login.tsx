@@ -261,7 +261,7 @@ export default function PremiumLoginPage() {
                   <InfoText label="Platform features" />
                   <InfoText label="Help center" />
                   <InfoText label="System status" />
-                  <QuickLink href="mailto:ifm@tatservices.in" label="Contact support" />
+                  <InfoText label="Contact: ifm@tatservices.in" />
                 </div>
               </div>
 
@@ -271,12 +271,9 @@ export default function PremiumLoginPage() {
                   <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                   ISO-ready processes • SLA controls • Audit logs
                 </div>
-                <a
-                  href="mailto:ifm@tatservices.in?subject=Request%20TAT%20IFM%20Demo&body=Hello,%20I%20would%20like%20to%20request%20a%20personalized%20demo%20of%20the%20TAT%20IFM%20platform."
-                  className="inline-flex items-center text-blue-700 hover:underline dark:text-blue-300"
-                >
-                  Request a demo <ArrowRight className="h-4 w-4 ml-1" />
-                </a>
+                <div className="inline-flex items-center text-blue-700 dark:text-blue-300">
+                  Demo: ifm@tatservices.in <ArrowRight className="h-4 w-4 ml-1" />
+                </div>
               </div>
             </div>
           </motion.section>
