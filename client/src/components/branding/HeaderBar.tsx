@@ -38,34 +38,29 @@ export default function HeaderBar() {
   return (
     <header className="w-full bg-gradient-to-r from-blue-700 via-indigo-700 to-sky-600 text-white sticky top-0 z-50 shadow-xl">
       <div className="mx-auto max-w-7xl px-5 py-4 flex items-center justify-between">
-        {/* Left: brand */}
-        <div className="flex items-center gap-3">
-          <img
-            src={logoImage}
-            alt="TAT IFM"
-            className="h-9 w-9 rounded-full bg-white/90 p-1 shadow-sm object-contain"
-          />
+        {/* Left: brand - Enhanced and More Visible */}
+        <div className="flex items-center">
           <div>
-            <div className="flex items-baseline gap-2">
-              <span className="text-xl font-extrabold leading-none">
+            <div className="flex items-baseline gap-3">
+              <span className="text-3xl font-black leading-none tracking-wide">
                 TatONE
               </span>
-              <span className="text-[12.5px] font-medium opacity-90">
+              <span className="text-lg font-bold opacity-95">
                 One Unified Platform
               </span>
             </div>
 
-            {/* mantra below the brand */}
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] tracking-[0.24em] uppercase text-white/80">
+            {/* mantra below the brand - More Prominent */}
+            <div className="flex items-center gap-3 mt-1">
+              <span className="text-sm tracking-[0.2em] uppercase font-bold text-white/90">
                 Operations
               </span>
               <Dot />
-              <span className="text-[10px] tracking-[0.24em] uppercase text-white/80">
+              <span className="text-sm tracking-[0.2em] uppercase font-bold text-white/90">
                 Network
               </span>
               <Dot />
-              <span className="text-[10px] tracking-[0.24em] uppercase text-white/80">
+              <span className="text-sm tracking-[0.2em] uppercase font-bold text-white/90">
                 Excellence
               </span>
             </div>
