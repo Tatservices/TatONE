@@ -595,7 +595,15 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
                     }}
                   />
                   
-                  <EnhancedBillingForm form={form} booking={booking} />
+                  <EnhancedBillingForm 
+                    form={form} 
+                    booking={booking} 
+                    clientId={booking.companyName} 
+                    onLoadRates={(rates) => {
+                      // Callback when rates are loaded from rate card
+                      console.log('Rates loaded:', rates);
+                    }}
+                  />
                 </>
                 )}
               </TabsContent>
@@ -611,7 +619,14 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
                   ← Back to Bill View
                 </Button>
               </div>
-              <EnhancedBillingForm form={form} booking={booking} />
+              <EnhancedBillingForm 
+                form={form} 
+                booking={booking} 
+                clientId={booking.companyName} 
+                onLoadRates={(rates) => {
+                  console.log('Rates loaded in billing edit:', rates);
+                }}
+              />
             </TabsContent>
 
             <TabsContent value="feedback" className="space-y-4">

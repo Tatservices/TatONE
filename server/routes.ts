@@ -1566,16 +1566,20 @@ export function registerRoutes(app: express.Application) {
     try {
       const { id } = req.params;
       
-      // Import schema for validation
-      const { insertClientRateSchema } = await import("../shared/schema");
-      
       console.log("Updating client rate with data:", req.body);
       
-      // Validate and transform the data
-      const validatedData = insertClientRateSchema.parse(req.body);
-      
-      const rate = await storage.updateClientRate(id, validatedData);
-      res.json(rate);
+      // Handle partial updates (like status toggle) vs full updates
+      if (Object.keys(req.body).length === 1 && req.body.hasOwnProperty('isActive')) {
+        // Simple status update - no validation needed
+        const rate = await storage.updateClientRate(id, req.body);
+        res.json(rate);
+      } else {
+        // Full update - validate all fields
+        const { insertClientRateSchema } = await import("../shared/schema");
+        const validatedData = insertClientRateSchema.parse(req.body);
+        const rate = await storage.updateClientRate(id, validatedData);
+        res.json(rate);
+      }
     } catch (error) {
       console.error("Update client rate error:", error);
       if (error instanceof Error && error.name === 'ZodError') {
