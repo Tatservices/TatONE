@@ -662,7 +662,7 @@ export class DatabaseStorage implements IStorage {
       .set({
         billingStatus: "generated",
         invoiceNumber: billingData.invoiceNumber,
-        status: "closed", // Mark as closed after billing is complete
+        status: "billing_pending", // Keep as billing_pending to preserve billing features
         updatedAt: sql`now()`,
       })
       .where(eq(carRentals.id, id))

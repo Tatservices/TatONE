@@ -10,7 +10,7 @@ import { getStatusColor } from "@/lib/utils";
 import { ActiveClient } from "@shared/schema";
 import { useIsAdmin } from "@/lib/admin-utils";
 import { DateRangeFilter, filterByDateRange } from "@/components/common/date-range-filter";
-import { Search, Filter, TrendingUp, Users, AlertCircle, Download, Plus, Eye, Edit } from "lucide-react";
+import { Search, Filter, TrendingUp, Users, AlertCircle, Download, Plus, Eye, Edit, Receipt, UserCheck, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import ClientForm from "@/components/clients/client-form";
 
@@ -431,7 +431,7 @@ export default function ClientGrid() {
                           }}
                           data-testid={`button-billing-${client.id}`}
                         >
-                          <span className="material-icons text-sm">receipt</span>
+                          <Receipt className="h-4 w-4" />
                         </Button>
                         <Button 
                           size="sm" 
@@ -442,7 +442,7 @@ export default function ClientGrid() {
                           }}
                           data-testid={`button-assignment-${client.id}`}
                         >
-                          <span className="material-icons text-sm">assignment</span>
+                          <UserCheck className="h-4 w-4" />
                         </Button>
                         {isAdmin && (
                           <Button
@@ -457,7 +457,7 @@ export default function ClientGrid() {
                             disabled={deleteClientMutation.isPending}
                             data-testid={`button-delete-${client.id}`}
                           >
-                            <span className="material-icons text-sm">delete</span>
+                            <Trash2 className="h-4 w-4" />
                           </Button>
                         )}
                       </div>
