@@ -1474,11 +1474,18 @@ export function registerRoutes(app: express.Application) {
             continue;
           }
 
-          // Check for duplicates
-          const isDuplicate = await checkForDuplicate(record, 'vendor-billing');
-          if (isDuplicate) {
-            results.errors.push(`Row ${rowNum}: Invoice Number "${record.invoiceNumber}" already exists`);
-            continue;
+          // Check for duplicates (with database connectivity handling)
+          let isDuplicate = false;
+          try {
+            isDuplicate = await checkForDuplicate(record, 'vendor-billing');
+            if (isDuplicate) {
+              results.errors.push(`Row ${rowNum}: Invoice Number "${record.invoiceNumber}" already exists`);
+              continue;
+            }
+          } catch (error) {
+            console.error('Database connectivity issue during duplicate check:', error);
+            results.warnings.push(`Row ${rowNum}: Could not check for duplicates due to database connectivity - record will be processed`);
+            // Continue processing even if duplicate check fails
           }
 
           validRecords.push(record);
@@ -1493,7 +1500,12 @@ export function registerRoutes(app: express.Application) {
           await storage.createVendorBilling(record);
           results.success++;
         } catch (error) {
-          results.errors.push(`Failed to import record: ${error instanceof Error ? error.message : 'Unknown error'}`);
+          const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+          if (errorMessage.includes('endpoint has been disabled')) {
+            results.errors.push(`Database connectivity issue - please enable your database endpoint and try again`);
+          } else {
+            results.errors.push(`Failed to import record: ${errorMessage}`);
+          }
         }
       }
 
@@ -1694,11 +1706,18 @@ export function registerRoutes(app: express.Application) {
             continue;
           }
 
-          // Check for duplicates
-          const isDuplicate = await checkForDuplicate(record, 'client-billing');
-          if (isDuplicate) {
-            results.errors.push(`Row ${rowNum}: Invoice Number "${record.invoiceNumber}" already exists`);
-            continue;
+          // Check for duplicates (with database connectivity handling)
+          let isDuplicate = false;
+          try {
+            isDuplicate = await checkForDuplicate(record, 'client-billing');
+            if (isDuplicate) {
+              results.errors.push(`Row ${rowNum}: Invoice Number "${record.invoiceNumber}" already exists`);
+              continue;
+            }
+          } catch (error) {
+            console.error('Database connectivity issue during duplicate check:', error);
+            results.warnings.push(`Row ${rowNum}: Could not check for duplicates due to database connectivity - record will be processed`);
+            // Continue processing even if duplicate check fails
           }
 
           validRecords.push(record);
