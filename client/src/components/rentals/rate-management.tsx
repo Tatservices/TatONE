@@ -3,10 +3,13 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import type { ActiveClient, ClientRate } from '@shared/schema';
 import { VEHICLE_TYPES } from '@/types';
+import { Plus, CreditCard } from 'lucide-react';
+import TatgoStyleRateCard from './tatgo-style-rate-card';
 
 export default function RateManagement() {
   const { toast } = useToast();
@@ -45,6 +48,25 @@ export default function RateManagement() {
               <span className="bg-white/20 px-2 py-1 rounded">🚗 {VEHICLE_TYPES.length} Vehicle Types</span>
               <span className="bg-white/20 px-2 py-1 rounded">🏢 {activeClients?.length || 0} Active Clients</span>
             </div>
+          </div>
+          <div>
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button 
+                  className="bg-white text-blue-600 hover:bg-blue-50 font-semibold px-6 py-3 shadow-lg"
+                  data-testid="button-tatgo-rate-card"
+                >
+                  <CreditCard className="w-5 h-5 mr-2" />
+                  TatGO Rate Card
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-7xl max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>Create TatGO Style Rate Card</DialogTitle>
+                </DialogHeader>
+                <TatgoStyleRateCard />
+              </DialogContent>
+            </Dialog>
           </div>
         </div>
       </div>
