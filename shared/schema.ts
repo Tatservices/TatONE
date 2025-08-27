@@ -902,22 +902,29 @@ export const insertClientRateSchema = createInsertSchema(clientRates).omit({
   ),
   // Allow number inputs for rate fields and convert to strings
   extraKmsRate: z.union([z.string(), z.number()]).optional().transform((val) => 
-    val !== null && val !== undefined ? val.toString() : undefined
+    val !== null && val !== undefined && val !== "" ? val.toString() : null
   ),
   extraHourRate: z.union([z.string(), z.number()]).optional().transform((val) => 
-    val !== null && val !== undefined ? val.toString() : undefined
+    val !== null && val !== undefined && val !== "" ? val.toString() : null
   ),
   dayAllowanceRate: z.union([z.string(), z.number()]).optional().transform((val) => 
-    val !== null && val !== undefined ? val.toString() : undefined
+    val !== null && val !== undefined && val !== "" ? val.toString() : null
   ),
   nightAllowanceRate: z.union([z.string(), z.number()]).optional().transform((val) => 
-    val !== null && val !== undefined ? val.toString() : undefined
+    val !== null && val !== undefined && val !== "" ? val.toString() : null
   ),
   baseRate: z.union([z.string(), z.number()]).transform((val) => 
     val.toString()
   ),
   gstPercentage: z.union([z.string(), z.number()]).optional().transform((val) => 
-    val !== null && val !== undefined ? val.toString() : undefined
+    val !== null && val !== undefined && val !== "" ? val.toString() : "18.00"
+  ),
+  // Add missing transformations for toll and parking fees
+  tollFees: z.union([z.string(), z.number()]).optional().transform((val) => 
+    val !== null && val !== undefined && val !== "" ? val.toString() : null
+  ),
+  parkingFees: z.union([z.string(), z.number()]).optional().transform((val) => 
+    val !== null && val !== undefined && val !== "" ? val.toString() : null
   ),
 });
 

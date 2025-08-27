@@ -11,10 +11,11 @@ import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import type { ActiveClient, ClientRate } from '@shared/schema';
 import { VEHICLE_TYPES } from '@/types';
-import { Plus, CreditCard, Edit, Trash2 } from 'lucide-react';
+import { Plus, CreditCard, Edit, Trash2, Grid3X3 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import MultiCategoryRateCard from './multi-category-rate-card';
 
 const SERVICE_TYPES = ['Local', 'Outstation', 'Airport Transfer', 'Custom Trip'];
 
@@ -42,6 +43,7 @@ export default function RateManagement() {
   const queryClient = useQueryClient();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isMultiCategoryOpen, setIsMultiCategoryOpen] = useState(false);
   const [selectedRate, setSelectedRate] = useState<ClientRate | null>(null);
 
   // Fetch active clients
@@ -145,25 +147,35 @@ export default function RateManagement() {
             </div>
           </div>
           <div>
-            <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-              <DialogTrigger asChild>
-                <Button className="bg-white text-blue-600 hover:bg-blue-50 font-semibold px-6 py-3 shadow-lg">
-                  <Plus className="w-5 h-5 mr-2" />
-                  Add Rate Card
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-                <DialogHeader>
-                  <DialogTitle>Create New Rate Card</DialogTitle>
-                </DialogHeader>
-                <RateCardForm
-                  onSubmit={createRateMutation.mutate}
-                  isLoading={createRateMutation.isPending}
-                  clients={activeClients || []}
-                  onCancel={() => setIsCreateDialogOpen(false)}
-                />
-              </DialogContent>
-            </Dialog>
+            <div className="flex gap-3">
+              <Button 
+                className="bg-white text-blue-600 hover:bg-blue-50 font-semibold px-6 py-3 shadow-lg"
+                onClick={() => setIsMultiCategoryOpen(true)}
+              >
+                <Grid3X3 className="w-5 h-5 mr-2" />
+                Multi-Category Rate Card
+              </Button>
+              
+              <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button variant="outline" className="bg-white text-gray-700 hover:bg-gray-50 font-semibold px-6 py-3 shadow-lg">
+                    <Plus className="w-5 h-5 mr-2" />
+                    Single Rate Card
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                  <DialogHeader>
+                    <DialogTitle>Create Single Rate Card</DialogTitle>
+                  </DialogHeader>
+                  <RateCardForm
+                    onSubmit={createRateMutation.mutate}
+                    isLoading={createRateMutation.isPending}
+                    clients={activeClients || []}
+                    onCancel={() => setIsCreateDialogOpen(false)}
+                  />
+                </DialogContent>
+              </Dialog>
+            </div>
           </div>
         </div>
       </div>
@@ -285,6 +297,12 @@ export default function RateManagement() {
           )}
         </DialogContent>
       </Dialog>
+      
+      {/* Multi-Category Rate Card Dialog */}
+      <MultiCategoryRateCard 
+        isOpen={isMultiCategoryOpen} 
+        onClose={() => setIsMultiCategoryOpen(false)} 
+      />
     </div>
   );
 }
