@@ -1,0 +1,182 @@
+I’ll design it like a training dataset your dev team can use for rule-expansion or fine-tuning (depending on whether you stick to regex + hybrid rules, or feed it to an ML/LLM pipeline).
+
+📂 Booking AI Training Pack
+
+Each entry =
+
+User Query (as a customer or staff might phrase it)
+
+Expected Intent = CREATE_BOOKING
+
+Expected Slots = JSON object (company, customer, phone, datetimeISO, vehicleType, route, bookingType, ac)
+
+✅ Categories Covered
+
+Short bookings (Hourly 4/8/12 hrs)
+
+Airport pickup/drop
+
+Outstation trips (day-based)
+
+ETS / Employee Transport
+
+Custom packages
+
+Edge cases (non-AC, missing phone, vague dates like “tomorrow evening”)
+
+📊 Sample Training Entries (10 of ~100)
+[
+  {
+    "query": "Book sedan AC for 4 hours tomorrow 9am from Whitefield to Airport for Priya 9876543210 company Infosys",
+    "intent": "CREATE_BOOKING",
+    "slots": {
+      "company": "Infosys",
+      "customerName": "Priya",
+      "phone": "9876543210",
+      "datetimeISO": "2025-08-28T09:00:00",
+      "vehicleType": "SEDAN",
+      "route": { "pickup": "Whitefield", "drop": "Airport" },
+      "bookingType": "H4",
+      "ac": true
+    }
+  },
+  {
+    "query": "Need a non-AC hatchback for 8hrs tomorrow afternoon 2pm Koramangala to BTM, client Wipro, contact Anil 9811111111",
+    "intent": "CREATE_BOOKING",
+    "slots": {
+      "company": "Wipro",
+      "customerName": "Anil",
+      "phone": "9811111111",
+      "datetimeISO": "2025-08-28T14:00:00",
+      "vehicleType": "HATCHBACK",
+      "route": { "pickup": "Koramangala", "drop": "BTM" },
+      "bookingType": "H8",
+      "ac": false
+    }
+  },
+  {
+    "query": "Outstation Crysta trip 3 days starting Friday 6am from Bangalore to Mysuru, client Metro Constructions, contact Mahesh 9611233337",
+    "intent": "CREATE_BOOKING",
+    "slots": {
+      "company": "Metro Constructions",
+      "customerName": "Mahesh",
+      "phone": "9611233337",
+      "datetimeISO": "2025-08-29T06:00:00",
+      "vehicleType": "CRYSTA",
+      "route": { "pickup": "Bangalore", "drop": "Mysuru" },
+      "bookingType": "OUTSTATION",
+      "ac": true
+    }
+  },
+  {
+    "query": "Airport drop for John 9000090000 today 5pm from Indiranagar to Airport, AC sedan",
+    "intent": "CREATE_BOOKING",
+    "slots": {
+      "company": "",
+      "customerName": "John",
+      "phone": "9000090000",
+      "datetimeISO": "2025-08-27T17:00:00",
+      "vehicleType": "SEDAN",
+      "route": { "pickup": "Indiranagar", "drop": "Airport" },
+      "bookingType": "AIR_DROP",
+      "ac": true
+    }
+  },
+  {
+    "query": "Book tempo traveller for ETS pickup & drop tomorrow 8am Manyata Tech Park to Banashankari, client TCS, contact Kiran 9845099999",
+    "intent": "CREATE_BOOKING",
+    "slots": {
+      "company": "TCS",
+      "customerName": "Kiran",
+      "phone": "9845099999",
+      "datetimeISO": "2025-08-28T08:00:00",
+      "vehicleType": "TEMPO_TRAVELLER",
+      "route": { "pickup": "Manyata Tech Park", "drop": "Banashankari" },
+      "bookingType": "ETS_PND",
+      "ac": true
+    }
+  },
+  {
+    "query": "Custom booking package for company Oracle, client Nisha 9886001122 tomorrow 11am Sedan AC from Koramangala to Whitefield",
+    "intent": "CREATE_BOOKING",
+    "slots": {
+      "company": "Oracle",
+      "customerName": "Nisha",
+      "phone": "9886001122",
+      "datetimeISO": "2025-08-28T11:00:00",
+      "vehicleType": "SEDAN",
+      "route": { "pickup": "Koramangala", "drop": "Whitefield" },
+      "bookingType": "CUSTOM",
+      "ac": true
+    }
+  },
+  {
+    "query": "Need SUV 12 hours non-AC next Monday 9am Whitefield to Electronic City for Ramesh 9090909090 company Accenture",
+    "intent": "CREATE_BOOKING",
+    "slots": {
+      "company": "Accenture",
+      "customerName": "Ramesh",
+      "phone": "9090909090",
+      "datetimeISO": "2025-09-01T09:00:00",
+      "vehicleType": "SUV",
+      "route": { "pickup": "Whitefield", "drop": "Electronic City" },
+      "bookingType": "H12",
+      "ac": false
+    }
+  },
+  {
+    "query": "Book mini bus for 20 people tomorrow 10am client Infosys contact Ravi 9000012345 from Kengeri to Airport",
+    "intent": "CREATE_BOOKING",
+    "slots": {
+      "company": "Infosys",
+      "customerName": "Ravi",
+      "phone": "9000012345",
+      "datetimeISO": "2025-08-28T10:00:00",
+      "vehicleType": "MINI_BUS",
+      "route": { "pickup": "Kengeri", "drop": "Airport" },
+      "bookingType": "ETS_ADHOC",
+      "ac": true
+    }
+  },
+  {
+    "query": "Airport pickup hatchback non-AC tomorrow 6am for Riya 9822222222 from Airport to JP Nagar",
+    "intent": "CREATE_BOOKING",
+    "slots": {
+      "company": "",
+      "customerName": "Riya",
+      "phone": "9822222222",
+      "datetimeISO": "2025-08-28T06:00:00",
+      "vehicleType": "HATCHBACK",
+      "route": { "pickup": "Airport", "drop": "JP Nagar" },
+      "bookingType": "AIR_PICK",
+      "ac": false
+    }
+  },
+  {
+    "query": "Book bus custom coach for wedding 2 days client Ramya 9777777777 starting Saturday 9am Banashankari to Mysore",
+    "intent": "CREATE_BOOKING",
+    "slots": {
+      "company": "",
+      "customerName": "Ramya",
+      "phone": "9777777777",
+      "datetimeISO": "2025-08-30T09:00:00",
+      "vehicleType": "BUS",
+      "route": { "pickup": "Banashankari", "drop": "Mysore" },
+      "bookingType": "CUSTOM",
+      "ac": true
+    }
+  }
+]
+
+
+⚡ Plan:
+
+Expand to 50–100 examples (covering all vehicle types, booking types, AC/non-AC, vague vs precise times, missing fields).
+
+Save in JSONL or CSV format for dev team.
+
+Use it for both:
+
+Rule matching (regex/keyword improvements)
+
+Fine-tuning/embedding retriever if you plug in an LLM

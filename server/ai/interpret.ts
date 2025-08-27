@@ -50,10 +50,35 @@ export function normalizeQuery(query: string): {
     }
   }
   
-  // Extract phone numbers
+  // Extract phone numbers (10 digits only)
   const phoneMatch = q.match(/\b\d{10}\b/);
   if (phoneMatch) {
     entities.phone = phoneMatch[0];
+  }
+  
+  // Extract customer names (after 'for', 'contact', or before phone numbers)
+  const nameAfterFor = q.match(/\bfor\s+([a-z]+)(?:\s+\d{10})?/i);
+  const nameAfterContact = q.match(/\bcontact\s+([a-z]+)(?:\s+\d{10})?/i);
+  const nameBeforePhone = q.match(/\b([a-z]+)\s+\d{10}\b/i);
+  
+  if (nameAfterFor && nameAfterFor[1]) entities.customerName = nameAfterFor[1];
+  else if (nameAfterContact && nameAfterContact[1]) entities.customerName = nameAfterContact[1];
+  else if (nameBeforePhone && nameBeforePhone[1]) entities.customerName = nameBeforePhone[1];
+  
+  // Extract company names (common patterns)
+  const companyPatterns = [
+    /\bcompany\s+([a-z0-9\s]+?)(?:\s|$)/i,
+    /\bclient\s+([a-z0-9\s]+?)(?:\s|$)/i,
+    /\((\w+)\)/,  // (People10)
+    /\bfor\s+([a-z0-9\s]+?)\s+contact/i
+  ];
+  
+  for (const pattern of companyPatterns) {
+    const match = q.match(pattern);
+    if (match && match[1]) {
+      entities.company = match[1].trim();
+      break;
+    }
   }
   
   // Extract booking IDs (pattern: DDMMYYTXXX)
@@ -77,6 +102,15 @@ export function normalizeQuery(query: string): {
     const tomorrow = new Date(now);
     tomorrow.setDate(now.getDate() + 1);
     entities.date = tomorrow.toISOString().split('T')[0];
+  } else if (q.includes('next friday') || q.includes('friday')) {
+    const friday = getNextFriday();
+    entities.date = friday.toISOString().split('T')[0];
+  } else if (q.includes('saturday')) {
+    const saturday = getNextSaturday();
+    entities.date = saturday.toISOString().split('T')[0];
+  } else if (q.includes('monday')) {
+    const monday = getNextMonday();
+    entities.date = monday.toISOString().split('T')[0];
   }
   
   // Extract time patterns
@@ -93,38 +127,86 @@ export function normalizeQuery(query: string): {
   }
   
   // Extract locations
-  for (const location of knowledge.locations.common_pickups) {
-    if (q.includes(location.toLowerCase())) {
-      entities.pickup = location;
-      break;
+  if (knowledge.locations?.common_pickups) {
+    for (const location of knowledge.locations.common_pickups) {
+      if (q.includes(location.toLowerCase())) {
+        entities.pickup = location;
+        break;
+      }
     }
   }
   
-  for (const location of knowledge.locations.common_drops) {
-    if (q.includes(location.toLowerCase())) {
-      entities.drop = location;
-      break;
+  if (knowledge.locations?.common_drops) {
+    for (const location of knowledge.locations.common_drops) {
+      if (q.includes(location.toLowerCase())) {
+        entities.drop = location;
+        break;
+      }
     }
   }
   
-  // Extract client aliases
-  for (const [alias, fullName] of Object.entries(knowledge.clients.aliases)) {
-    if (q.includes(alias.toLowerCase())) {
-      entities.company = fullName;
-      break;
+  // Extract client aliases  
+  if (knowledge.clients?.aliases) {
+    for (const [alias, fullName] of Object.entries(knowledge.clients.aliases)) {
+      if (q.includes(alias.toLowerCase())) {
+        entities.company = fullName;
+        break;
+      }
     }
   }
   
   return { normalized: q, entities };
 }
 
+// Helper functions for date calculations
+function getNextFriday(): Date {
+  const now = new Date();
+  const daysToFriday = (5 - now.getDay() + 7) % 7;
+  const friday = new Date(now);
+  friday.setDate(now.getDate() + (daysToFriday === 0 ? 7 : daysToFriday));
+  return friday;
+}
+
+function getNextSaturday(): Date {
+  const now = new Date();
+  const daysToSaturday = (6 - now.getDay() + 7) % 7;
+  const saturday = new Date(now);
+  saturday.setDate(now.getDate() + (daysToSaturday === 0 ? 7 : daysToSaturday));
+  return saturday;
+}
+
+function getNextMonday(): Date {
+  const now = new Date();
+  const daysToMonday = (1 - now.getDay() + 7) % 7;
+  const monday = new Date(now);
+  monday.setDate(now.getDate() + (daysToMonday === 0 ? 7 : daysToMonday));
+  return monday;
+}
+
+// Validate phone number (must be exactly 10 digits)
+function validatePhone(phone: string): boolean {
+  return /^\d{10}$/.test(phone);
+}
+
 // Rule-based intent detection
 export function detectIntent(query: string): IntentResult {
   const { normalized: q, entities } = normalizeQuery(query);
   
-  // CREATE_BOOKING patterns
-  if (/\b(book|create|make|schedule|reserve)\b.*\b(booking|trip|ride|car|cab|taxi)\b/.test(q) || 
-      /\b(need|want|require)\b.*\b(car|cab|taxi|vehicle)\b/.test(q)) {
+  // CREATE_BOOKING patterns - Enhanced with training data patterns
+  const bookingTriggers = [
+    /\b(book|create|make|schedule|reserve|hire|arrange)\b.*\b(booking|trip|ride|car|cab|taxi|vehicle|sedan|suv|crysta|hatchback|bus)\b/,
+    /\b(need|want|require)\b.*\b(car|cab|taxi|vehicle|sedan|suv|crysta|hatchback|bus)\b/,
+    /\b(book|need|hire)\s+(sedan|suv|crysta|hatchback|tempo|bus|mini bus)\b/,
+    /\b(airport|outstation)\b.*\b(pickup|drop|trip)\b/,
+    /\b(ets|employee transport)\b.*\b(adhoc|pickup|drop)\b/,
+    /\b(custom|package)\s+booking\b/,
+    /\b\d+\s+(hours?|hrs?)\b.*\b(trip|booking|ride)\b/,
+    /\b(pickup|drop)\b.*\b(from|to)\b/
+  ];
+  
+  const isBookingIntent = bookingTriggers.some(pattern => pattern.test(q));
+  
+  if (isBookingIntent) {
     
     const intent: Partial<Intent> = {
       kind: "CREATE_BOOKING",
@@ -137,27 +219,52 @@ export function detectIntent(query: string): IntentResult {
       }
     };
     
-    if (entities.phone) intent.phone = entities.phone;
-    if (entities.company) intent.company = entities.company;
+    if (entities.phone && validatePhone(entities.phone)) {
+      intent.phone = entities.phone;
+    }
+    if (entities.customerName) (intent as any).customerName = entities.customerName;
+    if (entities.company) (intent as any).company = entities.company;
     if (entities.date && entities.time) {
-      intent.datetimeIST = `${entities.date}T${entities.time}:00+05:30`;
+      intent.datetimeIST = `${entities.date}T${entities.time}:00`;
+    } else if (entities.date) {
+      intent.datetimeIST = `${entities.date}T09:00:00`; // Default to 9 AM
     }
     
     const missingSlots = findMissingSlots("CREATE_BOOKING", intent);
+    
+    // Calculate confidence based on completeness and validation
+    let confidence = 0.85; // Base confidence for booking detection
+    if (entities.vehicleType) confidence += 0.05;
+    if (entities.phone && validatePhone(entities.phone)) confidence += 0.05;
+    if (entities.customerName) confidence += 0.05;
+    if (entities.company) confidence += 0.05;
+    if (entities.date) confidence += 0.05;
+    
+    // Lower confidence if critical validation fails
+    if (entities.phone && !validatePhone(entities.phone)) {
+      missingSlots.push({
+        field: "phone",
+        prompt: "Customer phone number (must be 10 digits)?",
+        required: true,
+        type: "string",
+        validation: "phone"
+      });
+      confidence = Math.max(0.6, confidence - 0.2);
+    }
     
     if (missingSlots.length === 0) {
       return {
         ok: true,
         intent: intent as Intent,
-        confidence: 0.9,
+        confidence: Math.min(0.95, confidence),
         explanation: `Detected complete booking request for ${intent.vehicleType} (${intent.bookingType})`
       };
     }
     
     return {
       ok: false,
-      needs: missingSlots,
-      confidence: 0.8,
+      needs: missingSlots.slice(0, 2), // Limit to 2 questions at a time
+      confidence: Math.max(0.7, confidence),
       explanation: `Detected booking request, need ${missingSlots.length} more details`,
       partialIntent: intent
     };
@@ -171,18 +278,18 @@ export function detectIntent(query: string): IntentResult {
       kind: "ASSIGN_DRIVER"
     };
     
-    if (entities.bookingId) intent.bookingId = entities.bookingId;
+    if (entities.bookingId) (intent as any).bookingId = entities.bookingId;
     
     // Extract driver name (simple pattern)
     const driverMatch = q.match(/\b(driver|chauffeur)\s+(\w+)/);
-    if (driverMatch) {
-      intent.driverName = driverMatch[2];
+    if (driverMatch && driverMatch[2]) {
+      (intent as any).driverName = driverMatch[2];
     }
     
     // Extract vehicle number
     const vehicleMatch = q.match(/\b[A-Z]{2}\d{2}[A-Z]{2}\d{4}\b/i);
-    if (vehicleMatch) {
-      intent.vehicleNumber = vehicleMatch[0].toUpperCase();
+    if (vehicleMatch && vehicleMatch[0]) {
+      (intent as any).vehicleNumber = vehicleMatch[0].toUpperCase();
     }
     
     const missingSlots = findMissingSlots("ASSIGN_DRIVER", intent);
@@ -213,28 +320,28 @@ export function detectIntent(query: string): IntentResult {
       kind: "CLOSE_TRIP"
     };
     
-    if (entities.bookingId) intent.bookingId = entities.bookingId;
+    if (entities.bookingId) (intent as any).bookingId = entities.bookingId;
     
     // Extract KM readings
     const kmMatch = q.match(/\b(\d+)\s*(?:→|to|–)\s*(\d+)\s*km/);
-    if (kmMatch) {
-      intent.openKm = parseInt(kmMatch[1]);
-      intent.closeKm = parseInt(kmMatch[2]);
+    if (kmMatch && kmMatch[1] && kmMatch[2]) {
+      (intent as any).openKm = parseInt(kmMatch[1]);
+      (intent as any).closeKm = parseInt(kmMatch[2]);
     }
     
     // Extract time range
     const timeMatch = q.match(/\b(\d{1,2}:\d{2})\s*(?:→|to|–)\s*(\d{1,2}:\d{2})\b/);
-    if (timeMatch) {
-      intent.openTime = timeMatch[1];
-      intent.closeTime = timeMatch[2];
+    if (timeMatch && timeMatch[1] && timeMatch[2]) {
+      (intent as any).openTime = timeMatch[1];
+      (intent as any).closeTime = timeMatch[2];
     }
     
     // Extract toll and parking
     const tollMatch = q.match(/\btoll\s+(\d+)/);
-    if (tollMatch) intent.toll = parseInt(tollMatch[1]);
+    if (tollMatch && tollMatch[1]) (intent as any).toll = parseInt(tollMatch[1]);
     
     const parkingMatch = q.match(/\bparking\s+(\d+)/);
-    if (parkingMatch) intent.parking = parseInt(parkingMatch[1]);
+    if (parkingMatch && parkingMatch[1]) (intent as any).parking = parseInt(parkingMatch[1]);
     
     const missingSlots = findMissingSlots("CLOSE_TRIP", intent);
     
@@ -265,7 +372,7 @@ export function detectIntent(query: string): IntentResult {
       dryRun: q.includes('preview') || q.includes('dry run') || q.includes('check')
     };
     
-    if (entities.bookingId) intent.bookingId = entities.bookingId;
+    if (entities.bookingId) (intent as any).bookingId = entities.bookingId;
     
     const missingSlots = findMissingSlots("GENERATE_BILL", intent);
     
@@ -295,9 +402,9 @@ export function detectIntent(query: string): IntentResult {
       kind: "CREATE_ENQUIRY"
     };
     
-    if (entities.company) intent.company = entities.company;
-    if (entities.phone) intent.phone = entities.phone;
-    if (entities.serviceCategory) intent.serviceCategory = entities.serviceCategory;
+    if (entities.company) (intent as any).company = entities.company;
+    if (entities.phone) (intent as any).phone = entities.phone;
+    if (entities.serviceCategory) (intent as any).serviceCategory = entities.serviceCategory;
     
     const missingSlots = findMissingSlots("CREATE_ENQUIRY", intent);
     
@@ -327,8 +434,8 @@ export function detectIntent(query: string): IntentResult {
       kind: "CREATE_SERVICE_TICKET"
     };
     
-    if (entities.priority) intent.priority = entities.priority;
-    if (entities.serviceCategory) intent.serviceCategory = entities.serviceCategory;
+    if (entities.priority) (intent as any).priority = entities.priority;
+    if (entities.serviceCategory) (intent as any).serviceCategory = entities.serviceCategory;
     
     const missingSlots = findMissingSlots("CREATE_SERVICE_TICKET", intent);
     
