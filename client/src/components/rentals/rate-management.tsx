@@ -9,7 +9,6 @@ import { apiRequest } from '@/lib/queryClient';
 import type { ActiveClient, ClientRate } from '@shared/schema';
 import { VEHICLE_TYPES } from '@/types';
 import { Plus, CreditCard } from 'lucide-react';
-import TatgoStyleRateCard from './tatgo-style-rate-card';
 
 export default function RateManagement() {
   const { toast } = useToast();
@@ -50,23 +49,18 @@ export default function RateManagement() {
             </div>
           </div>
           <div>
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button 
-                  className="bg-white text-blue-600 hover:bg-blue-50 font-semibold px-6 py-3 shadow-lg"
-                  data-testid="button-tatgo-rate-card"
-                >
-                  <CreditCard className="w-5 h-5 mr-2" />
-                  TatGO Rate Card
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-7xl max-h-[90vh] overflow-y-auto">
-                <DialogHeader>
-                  <DialogTitle>Create TatGO Style Rate Card</DialogTitle>
-                </DialogHeader>
-                <TatgoStyleRateCard />
-              </DialogContent>
-            </Dialog>
+            <Button 
+              className="bg-white text-blue-600 hover:bg-blue-50 font-semibold px-6 py-3 shadow-lg"
+              onClick={() => {
+                toast({
+                  title: "Rate Card Creation",
+                  description: "Rate card creation functionality will be available soon",
+                });
+              }}
+            >
+              <Plus className="w-5 h-5 mr-2" />
+              Add Rate Card
+            </Button>
           </div>
         </div>
       </div>

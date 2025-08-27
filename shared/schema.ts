@@ -900,6 +900,25 @@ export const insertClientRateSchema = createInsertSchema(clientRates).omit({
   effectiveDate: z.union([z.date(), z.string()]).transform((val) => 
     typeof val === 'string' ? new Date(val) : val
   ),
+  // Allow number inputs for rate fields and convert to strings
+  extraKmsRate: z.union([z.string(), z.number()]).optional().transform((val) => 
+    val !== null && val !== undefined ? val.toString() : undefined
+  ),
+  extraHourRate: z.union([z.string(), z.number()]).optional().transform((val) => 
+    val !== null && val !== undefined ? val.toString() : undefined
+  ),
+  dayAllowanceRate: z.union([z.string(), z.number()]).optional().transform((val) => 
+    val !== null && val !== undefined ? val.toString() : undefined
+  ),
+  nightAllowanceRate: z.union([z.string(), z.number()]).optional().transform((val) => 
+    val !== null && val !== undefined ? val.toString() : undefined
+  ),
+  baseRate: z.union([z.string(), z.number()]).transform((val) => 
+    val.toString()
+  ),
+  gstPercentage: z.union([z.string(), z.number()]).optional().transform((val) => 
+    val !== null && val !== undefined ? val.toString() : undefined
+  ),
 });
 
 // === TYPE EXPORTS ===
