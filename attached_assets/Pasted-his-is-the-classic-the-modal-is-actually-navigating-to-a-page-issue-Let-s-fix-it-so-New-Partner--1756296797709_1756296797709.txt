@@ -1,0 +1,189 @@
+his is the classic “the modal is actually navigating to a page” issue. Let’s fix it so New Partner / Add Enquiry (and any “View/Edit” icons) open a real dialog instead of a full-screen page.
+
+Below is a bullet-proof pattern that works even if you’re mixing Router + shadcn/Radix. Apply it once to Enquiries and once to Partners.
+
+0) Why it’s happening (so you can spot it again)
+
+The trigger is an <a href="/partners/new"> (or a Link) → the browser navigates.
+
+OR the Dialog content has inset-0 w-screen h-screen styles, so it looks like a page.
+
+OR the dialog mounts, but sits under your header/blue bar because of z-index.
+
+OR the trigger lives inside a <form> and submits (page refresh).
+
+We’ll remove navigation, control with a query param, and size/z-index the dialog properly.
+
+1) Small URL helper (one place)
+
+client/src/lib/url.ts
+
+export const openModalParam = (name: string, extra?: Record<string,string>) => {
+  const sp = new URLSearchParams(location.search);
+  sp.set('modal', name);
+  if (extra) Object.entries(extra).forEach(([k,v]) => sp.set(k, v));
+  history.pushState(null, '', `${location.pathname}?${sp.toString()}`);
+};
+
+export const closeModalParam = () => {
+  const sp = new URLSearchParams(location.search);
+  sp.delete('modal');
+  sp.delete('id');
+  history.pushState(null, '', `${location.pathname}?${sp.toString()}`);
+};
+
+export const currentModal = () => new URLSearchParams(location.search).get('modal');
+export const modalId = () => new URLSearchParams(location.search).get('id');
+
+2) Make the trigger a button (not a link)
+
+Partners list header:
+
+import { Button } from "@/components/ui/button";
+import { openModalParam } from "@/lib/url";
+
+<Button type="button" onClick={() => openModalParam('partner-new')}>
+  + New Partner
+</Button>
+
+
+Row action icons (view/edit/clone/delete) should also be buttons:
+
+<button type="button" onClick={() => openModalParam('partner-edit', { id: partner.id })}>
+  <EditIcon />
+</button>
+
+
+If you must keep a link look, still use a button styled as a link. Do not use <a href> here.
+
+3) The modal component (controlled by ?modal=)
+
+client/src/features/partners/PartnerModal.tsx
+
+import { useEffect, useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { currentModal, closeModalParam, modalId } from "@/lib/url";
+
+export function PartnerModal() {
+  const isNew  = currentModal() === 'partner-new';
+  const isEdit = currentModal() === 'partner-edit';
+  const open   = isNew || isEdit;
+  const id     = modalId();
+
+  const [internalOpen, setInternalOpen] = useState(open);
+  useEffect(() => setInternalOpen(open), [open]);
+
+  useEffect(() => {
+    const onPop = () => setInternalOpen(currentModal() === 'partner-new' || currentModal() === 'partner-edit');
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  // TODO: load partner data when isEdit && id is present
+  // const { data } = useQuery(['partner', id], fetchPartner, { enabled: !!isEdit && !!id });
+
+  const close = () => { closeModalParam(); setInternalOpen(false); };
+
+  return (
+    <Dialog open={internalOpen} onOpenChange={(v) => !v && close()}>
+      <DialogContent
+        className="sm:max-w-2xl w-[min(92vw,880px)] max-h-[85vh] overflow-y-auto rounded-2xl
+                   border-0 shadow-2xl z-[80] bg-white dark:bg-neutral-900"
+        aria-describedby={undefined}  // silence Radix warning
+      >
+        <DialogHeader>
+          <DialogTitle>{isNew ? "Add Partner" : "Edit Partner"}</DialogTitle>
+        </DialogHeader>
+
+        <form
+          className="grid gap-4 sm:grid-cols-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            // TODO: call create/update mutation
+            // await mutateAsync(formData)
+            // queryClient.invalidateQueries(['partners']);
+            close();
+          }}
+        >
+          <div className="sm:col-span-1">
+            <label className="text-sm font-medium">Company Name</label>
+            <Input name="company" required placeholder="e.g., Unity Travels" />
+          </div>
+          <div className="sm:col-span-1">
+            <label className="text-sm font-medium">Contact Person</label>
+            <Input name="contactPerson" required placeholder="Full name" />
+          </div>
+          <div className="sm:col-span-1">
+            <label className="text-sm font-medium">Phone</label>
+            <Input name="phone" inputMode="tel" required placeholder="10-digit mobile" />
+          </div>
+          <div className="sm:col-span-1">
+            <label className="text-sm font-medium">Email</label>
+            <Input type="email" name="email" placeholder="partner@company.com" />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="text-sm font-medium">Services</label>
+            <Input name="services" placeholder="e.g., Facade cleaning, Housekeeping" />
+          </div>
+
+          <DialogFooter className="sm:col-span-2">
+            <Button type="button" variant="outline" onClick={close}>Cancel</Button>
+            <Button type="submit" className="bg-blue-600 hover:bg-blue-700">Save</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+
+Mount it once on the Partners page:
+
+// client/src/pages/Partners.tsx
+export default function Partners() {
+  return (
+    <>
+      {/* your list UI */}
+      <PartnerModal />
+    </>
+  );
+}
+
+
+Do the same pattern for Enquiries: ?modal=enquiry-new / ?modal=enquiry-edit&id=….
+
+4) Guardrails that usually bite
+
+z-index: give DialogContent a high z-[80] (your blue header likely sits ~40–50).
+
+sizes: avoid inset-0, w-screen, h-screen on the content. Use sm:max-w-2xl etc.
+
+prevent default in any <form> wrappers; set trigger type="button".
+
+one dialog instance only; two open modals will appear “full screen”.
+
+no <a href> for “New” / “Edit” actions. Use button → openModalParam().
+
+5) Quick self-check (takes 1 min)
+
+Click New Partner → URL becomes ...?modal=partner-new (no page reload).
+
+Press ESC or click outside → closes & URL param disappears.
+
+Press Back in the browser → modal closes (thanks to popstate).
+
+Open Edit on a row → ...?modal=partner-edit&id=... with fields prefilled (after you wire the query).
+
+On Save → mutation → invalidateQueries(['partners']) → list refreshes → dialog closes.
+
+6) If you do want deep link pages later
+
+You can still serve /partners/new as a full page for mobile by detecting width and redirecting to ?modal=partner-new on desktop. But for now, the query-param modal keeps everything in your current shell, which is what you want.
+
+Why your current screen still shows a “full page”
+
+From the screenshot, the “New Partner” is a primary button, but somewhere beneath it the “add partner” flow is routing to /partners/new (or pushing a new route) instead of toggling UI state. The code above removes routing, keeps SPA context, fixes z-index/sizing, and syncs the URL so sharing/back/refresh work.
+
+Apply the same pattern to Client Enquiries and it will stop opening in full screen there too.
