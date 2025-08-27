@@ -53,7 +53,14 @@ function Router() {
 
   // Handle redirect to dashboard after login - must be at top level
   useEffect(() => {
-    if (isAuthenticated && (location === "/login" || location === "/premium-login")) {
+    if (isAuthenticated && (location === "/login" || location === "/premium-login" || location === "/direct-auth")) {
+      setLocation("/");
+    }
+  }, [isAuthenticated, location, setLocation]);
+
+  // Ensure dashboard is always the default page for authenticated users
+  useEffect(() => {
+    if (isAuthenticated && !location) {
       setLocation("/");
     }
   }, [isAuthenticated, location, setLocation]);

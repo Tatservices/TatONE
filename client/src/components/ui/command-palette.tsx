@@ -540,7 +540,7 @@ function AICopilotPanel({ query, onNavigate, onSuggestionReceived, onClose }: {
                       saveFeedback(query, result.path!, "dismissed", "manual_dismiss", () => {
                         // Auto-close after dismissal
                         setTimeout(() => {
-                          onNavigate(""); // This will trigger the close handler
+                          if (onClose) onClose(); // Direct close without navigation
                         }, 600);
                       });
                     }}
@@ -884,11 +884,11 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                 <AICopilotPanel 
                   query={query} 
                   onNavigate={(path) => {
-                    if (path) {
+                    if (path && path.trim() && path !== "") {
                       navigate(path);
                       handleClose();
                     } else {
-                      // Empty path means close
+                      // Empty path or invalid path - just close without navigation
                       handleClose();
                     }
                   }}
