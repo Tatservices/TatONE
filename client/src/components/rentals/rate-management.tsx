@@ -72,7 +72,7 @@ export default function RateManagement() {
                 {clientRates.map((rate) => (
                   <tr key={rate.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-medium text-gray-900">{getClientName(rate.clientId)}</div>
+                      <div className="text-sm font-medium text-gray-900">{getClientName(rate.clientId || '')}</div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
@@ -100,7 +100,7 @@ export default function RateManagement() {
                       {rate.gstPercentage}%
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <Switch checked={rate.isActive || false} disabled size="sm" />
+                      <Switch checked={rate.isActive || false} disabled />
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
                       <Button size="sm" variant="outline" className="text-xs px-2" title="Edit">
