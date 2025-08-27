@@ -131,10 +131,10 @@ export default function SimpleEnquiryForm({ enquiry, onSuccess }: SimpleEnquiryF
         title: "Success",
         description: enquiry ? "Enquiry updated successfully!" : "Enquiry created successfully!",
       });
-      if (!enquiry) {
-        form.reset();
-        setServiceRows([{ category: '', subCategory: '' }]);
-      } else if (onSuccess) {
+      form.reset();
+      setServiceRows([{ category: '', subCategory: '' }]);
+      // Call onSuccess callback to close dialog
+      if (onSuccess) {
         onSuccess();
       }
     },
@@ -191,14 +191,9 @@ export default function SimpleEnquiryForm({ enquiry, onSuccess }: SimpleEnquiryF
   };
 
   return (
-    <div className="p-8 bg-gradient-to-br from-blue-50 to-blue-100 min-h-screen">
-      <Card className="shadow-2xl rounded-3xl bg-white max-w-4xl mx-auto">
-        <CardHeader className="text-center bg-gradient-to-r from-blue-600 to-blue-800 text-white rounded-t-3xl">
-          <CardTitle className="text-2xl font-bold">New Client Enquiry</CardTitle>
-        </CardHeader>
-        <CardContent className="p-8">
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+    <div className="space-y-6">
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
               
               {/* Client Details */}
               <div className="grid md:grid-cols-2 gap-6">
@@ -470,10 +465,8 @@ export default function SimpleEnquiryForm({ enquiry, onSuccess }: SimpleEnquiryF
                   }
                 </Button>
               </div>
-            </form>
-          </Form>
-        </CardContent>
-      </Card>
+        </form>
+      </Form>
     </div>
   );
 }
