@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { VEHICLE_TYPES, BOOKING_TYPES, AC_OPTIONS } from "@/types";
+import { VEHICLE_TYPES, BOOKING_TYPES, AC_OPTIONS, CUSTOMER_TYPES } from "@/types";
 import { bookingOnlySchema, type BookingFormData } from "@shared/schema";
 
 interface BookingFormProps {
@@ -22,10 +22,16 @@ export default function BookingForm({ onSuccess, onCancel }: BookingFormProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  // Fetch active clients for B2B bookings
+  const { data: activeClients = [] } = useQuery({
+    queryKey: ['/api/active-clients'],
+  });
+
   const form = useForm<BookingFormData>({
     resolver: zodResolver(bookingOnlySchema),
     defaultValues: {
       bookingId: "",
+      customerType: "B2C",
       companyName: "",
       customerName: "",
       customerPhone: "",
@@ -33,6 +39,7 @@ export default function BookingForm({ onSuccess, onCancel }: BookingFormProps) {
       bookingType: "Local",
       dateTime: "",
       pickupLocation: "",
+      pickupLocationMap: "",
       dropLocation: "",
       vehicleType: "Hatchback",
       acOption: "AC",
@@ -155,20 +162,65 @@ export default function BookingForm({ onSuccess, onCancel }: BookingFormProps) {
           {/* Customer Information */}
           <div className="space-y-4">
             <h4 className="font-medium text-gray-900 dark:text-gray-100">Customer Information</h4>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            
+            {/* Customer Type Selection */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <FormField
+                control={form.control}
+                name="customerType"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Customer Type *</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select customer type" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="B2B">B2B (Business)</SelectItem>
+                        <SelectItem value="B2C">B2C (Individual)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              {/* B2B Company Selection or B2C Manual Entry */}
               <FormField
                 control={form.control}
                 name="companyName"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Company Name</FormLabel>
+                    <FormLabel>
+                      Company Name {form.watch("customerType") === "B2B" && "*"}
+                    </FormLabel>
                     <FormControl>
-                      <Input {...field} placeholder="Enter company name" />
+                      {form.watch("customerType") === "B2B" ? (
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select from Active Clients" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {activeClients.map((client: any) => (
+                              <SelectItem key={client.id} value={client.companyName}>
+                                {client.companyName}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <Input {...field} placeholder="Enter company name" />
+                      )}
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
               <FormField
                 control={form.control}
@@ -337,6 +389,22 @@ export default function BookingForm({ onSuccess, onCancel }: BookingFormProps) {
                 )}
               />
             </div>
+            
+            {/* Pickup Location Map */}
+            <FormField
+              control={form.control}
+              name="pickupLocationMap"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Pickup Location Map</FormLabel>
+                  <FormControl>
+                    <Input {...field} placeholder="Enter Google Maps URL for precise location sharing" />
+                  </FormControl>
+                  <FormMessage />
+                  <p className="text-xs text-gray-500">Optional: Add Google Maps URL to help driver and customer locate pickup point easily</p>
+                </FormItem>
+              )}
+            />
 
             <FormField
               control={form.control}
