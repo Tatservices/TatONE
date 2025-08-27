@@ -1446,17 +1446,17 @@ export function registerRoutes(app: express.Application) {
         const rowNum = i + 2; // Account for header row
         
         try {
-          // Map Excel columns to database fields
+          // Map Excel columns to database fields with proper null handling
           const record = {
-            vendorName: row["Vendor Name"]?.toString().trim(),
-            invoiceNumber: row["Invoice Number"]?.toString().trim(),
-            amount: parseFloat(row["Amount"]?.toString().replace(/[^\d.-]/g, '') || '0'),
-            status: row["Status"]?.toString().toLowerCase().trim() || 'pending',
+            vendorName: row["Vendor Name"] ? String(row["Vendor Name"]).trim() : '',
+            invoiceNumber: row["Invoice Number"] ? String(row["Invoice Number"]).trim() : '',
+            amount: parseFloat(String(row["Amount"] || '0').replace(/[^\d.-]/g, '') || '0'),
+            status: row["Status"] ? String(row["Status"]).toLowerCase().trim() : 'pending',
             invoiceDate: row["Invoice Date"] ? new Date(row["Invoice Date"]).toISOString() : null,
             paymentDue: row["Payment Due Date"] ? new Date(row["Payment Due Date"]).toISOString() : null,
-            serviceType: row["Service Type"]?.toString().trim(),
-            billingPeriod: row["Billing Period"]?.toString().trim(),
-            description: row["Description"]?.toString().trim()
+            serviceType: row["Service Type"] ? String(row["Service Type"]).trim() : '',
+            billingPeriod: row["Billing Period"] ? String(row["Billing Period"]).trim() : '',
+            description: row["Description"] ? String(row["Description"]).trim() : ''
           };
 
           // Validate required fields
@@ -1667,16 +1667,16 @@ export function registerRoutes(app: express.Application) {
         const rowNum = i + 2; // Account for header row
         
         try {
-          // Map Excel columns to database fields
+          // Map Excel columns to database fields with proper null handling
           const record = {
-            clientName: row["Client Name"]?.toString().trim(),
-            invoiceNumber: row["Invoice Number"]?.toString().trim(),
-            amount: parseFloat(row["Amount"]?.toString().replace(/[^\d.-]/g, '') || '0'),
-            status: row["Status"]?.toString().toLowerCase().trim() || 'pending',
+            clientName: row["Client Name"] ? String(row["Client Name"]).trim() : '',
+            invoiceNumber: row["Invoice Number"] ? String(row["Invoice Number"]).trim() : '',
+            amount: parseFloat(String(row["Amount"] || '0').replace(/[^\d.-]/g, '') || '0'),
+            status: row["Status"] ? String(row["Status"]).toLowerCase().trim() : 'pending',
             issueDate: row["Issue Date"] ? new Date(row["Issue Date"]).toISOString() : null,
             dueDate: row["Due Date"] ? new Date(row["Due Date"]).toISOString() : null,
-            serviceType: row["Service Type"]?.toString().trim(),
-            billingPeriod: row["Billing Period"]?.toString().trim()
+            serviceType: row["Service Type"] ? String(row["Service Type"]).trim() : '',
+            billingPeriod: row["Billing Period"] ? String(row["Billing Period"]).trim() : ''
           };
 
           // Validate required fields
