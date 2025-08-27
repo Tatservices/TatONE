@@ -1,8 +1,33 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, integer, decimal, boolean, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, integer, decimal, boolean, jsonb, pgEnum } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { relations } from "drizzle-orm";
+
+// === NEW COMPREHENSIVE ENUMS ===
+export const bookingStatusEnum = pgEnum('booking_status', [
+  'pending', 'assigned', 'active', 'completed', 'ready_to_bill', 'billed', 'cancelled'
+]);
+
+export const allocationModeEnum = pgEnum('allocation_mode', ['system', 'manual']);
+export const clientTypeEnum = pgEnum('client_type', ['b2b', 'b2c']);
+export const acOptionEnum = pgEnum('ac_option', ['ac', 'non_ac']);
+
+export const vehicleClassEnum = pgEnum('vehicle_class', [
+  'hatchback', 'sedan', 'suv', 'crysta', 'tempo_traveller', 'mini_bus', 'bus', 'custom'
+]);
+
+export const bookingTypeEnum = pgEnum('booking_type', [
+  'hourly_4_40', 'hourly_8_80', 'hourly_12_120', 'outstation', 
+  'airport_pickup', 'airport_drop', 'ets_adhoc', 'ets_pick_drop', 'custom'
+]);
+
+export const tollPolicyEnum = pgEnum('toll_policy', ['actual', 'included', 'not_applicable']);
+export const parkingPolicyEnum = pgEnum('parking_policy', ['actual', 'included', 'not_applicable']);
+export const permitPolicyEnum = pgEnum('permit_policy', ['actual', 'included', 'not_applicable']);
+export const billingStatusEnum = pgEnum('billing_status', ['draft', 'confirmed']);
+
+// === EXISTING TABLES (PRESERVED FOR BACKWARD COMPATIBILITY) ===
 
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -335,7 +360,224 @@ export const bookingAssignments = pgTable("booking_assignments", {
   assignedAt: timestamp("assigned_at").notNull().default(sql`now()`),
 });
 
-// Relations
+// === NEW COMPREHENSIVE BOOKING & RATE MANAGEMENT SYSTEM ===
+
+// Rate Cards (Version containers for the comprehensive system)
+export const rateCards = pgTable("rate_cards", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  version: text("version").notNull(),
+  effectiveFrom: timestamp("effective_from").notNull(),
+  effectiveTo: timestamp("effective_to"),
+  status: text("status").notNull().default("active"), // active, inactive, draft
+  createdBy: varchar("created_by").references(() => users.id),
+  createdAt: timestamp("created_at").notNull().default(sql`now()`),
+});
+
+// Rate Rules (Comprehensive pricing rules)
+export const rateRules = pgTable("rate_rules", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  rateCardId: varchar("rate_card_id").notNull().references(() => rateCards.id),
+  clientId: varchar("client_id").references(() => activeClients.id), // Null for generic rates
+  
+  // Service definition
+  bookingType: bookingTypeEnum("booking_type").notNull(),
+  vehicleClass: vehicleClassEnum("vehicle_class").notNull(),
+  acOption: acOptionEnum("ac_option").notNull(),
+  
+  // Hourly rates (for hourly bookings)
+  baseRate: decimal("base_rate", { precision: 10, scale: 2 }),
+  baseHours: integer("base_hours"),
+  baseKms: integer("base_kms"),
+  extraHourRate: decimal("extra_hour_rate", { precision: 10, scale: 2 }),
+  extraKmRate: decimal("extra_km_rate", { precision: 10, scale: 2 }),
+  
+  // Outstation rates
+  baseRatePerDay: decimal("base_rate_per_day", { precision: 10, scale: 2 }),
+  minKmPerDay: integer("min_km_per_day").default(300),
+  
+  // Allowances
+  daDay: decimal("da_day", { precision: 10, scale: 2 }),
+  daNight: decimal("da_night", { precision: 10, scale: 2 }),
+  
+  // Policies for additional charges
+  tollPolicy: tollPolicyEnum("toll_policy").default('actual'),
+  parkingPolicy: parkingPolicyEnum("parking_policy").default('actual'),
+  permitPolicy: permitPolicyEnum("permit_policy").default('actual'),
+  
+  // Tax
+  gstPercentage: decimal("gst_percentage", { precision: 5, scale: 2 }).default("18.00"),
+  
+  notes: text("notes"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").notNull().default(sql`now()`),
+});
+
+// Comprehensive Bookings Table
+export const bookings = pgTable("bookings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  bookingId: varchar("booking_id").unique().notNull(), // Display ID
+  
+  // Client and service definition
+  clientId: varchar("client_id").references(() => activeClients.id),
+  clientType: clientTypeEnum("client_type").notNull(),
+  bookingType: bookingTypeEnum("booking_type").notNull(),
+  vehicleClass: vehicleClassEnum("vehicle_class").notNull(),
+  acOption: acOptionEnum("ac_option").notNull(),
+  
+  // Customer information (B2C bookings or guest customers)
+  customerType: text("customer_type").default("B2C"),
+  companyName: text("company_name"),
+  customerName: text("customer_name").notNull(),
+  customerPhone: text("customer_phone").notNull(),
+  customerEmail: text("customer_email"),
+  
+  // Trip details
+  requestedAt: timestamp("requested_at").default(sql`now()`),
+  startScheduledAt: timestamp("start_scheduled_at").notNull(),
+  endScheduledAt: timestamp("end_scheduled_at"),
+  pickupLocation: text("pickup_location").notNull(),
+  dropLocation: text("drop_location").notNull(),
+  specialRequirements: text("special_requirements"),
+  notes: text("notes"),
+  
+  // Workflow management
+  status: bookingStatusEnum("status").notNull().default('pending'),
+  allocationMode: allocationModeEnum("allocation_mode"),
+  priority: text("priority").default("medium"), // low, medium, high, urgent
+  slaHours: integer("sla_hours").default(2),
+  slaBreached: boolean("sla_breached").default(false),
+  
+  // Rate locking (captured at trip start)
+  rateRuleIdLocked: varchar("rate_rule_id_locked").references(() => rateRules.id),
+  
+  // Audit trail
+  createdBy: varchar("created_by").references(() => users.id),
+  updatedBy: varchar("updated_by").references(() => users.id),
+  createdAt: timestamp("created_at").notNull().default(sql`now()`),
+  updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
+});
+
+// Comprehensive Booking Assignments
+export const comprehensiveBookingAssignments = pgTable("comprehensive_booking_assignments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  bookingId: varchar("booking_id").notNull().references(() => bookings.id),
+  vendorId: varchar("vendor_id").references(() => vendors.id),
+  driverId: varchar("driver_id").references(() => drivers.id),
+  vehicleId: varchar("vehicle_id").references(() => vehicles.id),
+  
+  // Assignment metadata
+  assignedBy: varchar("assigned_by").notNull().references(() => users.id),
+  assignedAt: timestamp("assigned_at").notNull().default(sql`now()`),
+  mode: allocationModeEnum("mode").notNull(),
+  
+  // Manual assignment fields
+  manualVendor: text("manual_vendor"),
+  manualDriver: text("manual_driver"),
+  manualPhone: text("manual_phone"),
+  manualVehicle: text("manual_vehicle"),
+  
+  // Compliance tracking
+  complianceFlags: jsonb("compliance_flags"), // Array of compliance issues
+  overrideReason: text("override_reason"), // Why compliance was overridden
+});
+
+// Trip Execution Logs
+export const tripLogs = pgTable("trip_logs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  bookingId: varchar("booking_id").notNull().references(() => bookings.id),
+  
+  // Trip execution data
+  openKm: integer("open_km"),
+  openTime: timestamp("open_time"),
+  closeKm: integer("close_km"),
+  closeTime: timestamp("close_time"),
+  
+  // Additional charges
+  tollAmount: decimal("toll_amount", { precision: 10, scale: 2 }).default("0"),
+  parkingAmount: decimal("parking_amount", { precision: 10, scale: 2 }).default("0"),
+  permitAmount: decimal("permit_amount", { precision: 10, scale: 2 }).default("0"),
+  otherAmount: decimal("other_amount", { precision: 10, scale: 2 }).default("0"),
+  
+  // Trip details
+  actualPickupLocation: text("actual_pickup_location"),
+  actualDropLocation: text("actual_drop_location"),
+  remarks: text("remarks"),
+  
+  // Driver assignment details
+  driverName: text("driver_name"),
+  driverMobile: text("driver_mobile"),
+  driverLicense: text("driver_license"),
+  vehicleRegNo: text("vehicle_reg_no"),
+  vehicleModel: text("vehicle_model"),
+  vehicleColor: text("vehicle_color"),
+  
+  // Feedback
+  customerRating: integer("customer_rating"), // 1-5 stars
+  customerFeedback: text("customer_feedback"),
+  customerComplaints: text("customer_complaints"),
+  feedbackDate: timestamp("feedback_date"),
+  
+  createdAt: timestamp("created_at").notNull().default(sql`now()`),
+  updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
+});
+
+// Comprehensive Billing System
+export const billing = pgTable("billing", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  bookingId: varchar("booking_id").notNull().references(() => bookings.id),
+  rateCardId: varchar("rate_card_id").references(() => rateCards.id),
+  rateRuleId: varchar("rate_rule_id").references(() => rateRules.id),
+  
+  // Billing breakdown
+  currency: text("currency").default("INR"),
+  baseAmount: decimal("base_amount", { precision: 10, scale: 2 }).default("0"),
+  extraKmAmount: decimal("extra_km_amount", { precision: 10, scale: 2 }).default("0"),
+  extraHrAmount: decimal("extra_hr_amount", { precision: 10, scale: 2 }).default("0"),
+  daDayAmount: decimal("da_day_amount", { precision: 10, scale: 2 }).default("0"),
+  daNightAmount: decimal("da_night_amount", { precision: 10, scale: 2 }).default("0"),
+  tollAmount: decimal("toll_amount", { precision: 10, scale: 2 }).default("0"),
+  parkingAmount: decimal("parking_amount", { precision: 10, scale: 2 }).default("0"),
+  permitAmount: decimal("permit_amount", { precision: 10, scale: 2 }).default("0"),
+  otherAmount: decimal("other_amount", { precision: 10, scale: 2 }).default("0"),
+  subtotalAmount: decimal("subtotal_amount", { precision: 10, scale: 2 }).default("0"),
+  
+  // Admin adjustments
+  adjustmentAmount: decimal("adjustment_amount", { precision: 10, scale: 2 }).default("0"),
+  totalAmount: decimal("total_amount", { precision: 10, scale: 2 }).default("0"),
+  
+  // Tax calculation
+  gstPercentage: decimal("gst_percentage", { precision: 5, scale: 2 }).default("18.00"),
+  gstAmount: decimal("gst_amount", { precision: 10, scale: 2 }).default("0"),
+  finalAmount: decimal("final_amount", { precision: 10, scale: 2 }).default("0"),
+  
+  // Bill lifecycle
+  generatedAt: timestamp("generated_at").default(sql`now()`),
+  generatedBy: varchar("generated_by").references(() => users.id),
+  overrideBy: varchar("override_by").references(() => users.id),
+  overrideReason: text("override_reason"),
+  status: billingStatusEnum("status").default('draft'),
+  
+  // Invoice details
+  invoiceNumber: text("invoice_number").unique(),
+  invoiceDate: timestamp("invoice_date"),
+  
+  createdAt: timestamp("created_at").notNull().default(sql`now()`),
+  updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
+});
+
+// Billing Audit Trail
+export const billingAudit = pgTable("billing_audit", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  billingId: varchar("billing_id").notNull().references(() => billing.id),
+  field: text("field").notNull(),
+  oldValue: text("old_value"),
+  newValue: text("new_value"),
+  changedBy: varchar("changed_by").notNull().references(() => users.id),
+  changedAt: timestamp("changed_at").notNull().default(sql`now()`),
+  reason: text("reason"),
+});
+
+// === RELATIONS ===
 export const enquiriesRelations = relations(enquiries, ({ one }) => ({
   activeClient: one(activeClients, {
     fields: [enquiries.clientId],
@@ -351,6 +593,8 @@ export const activeClientsRelations = relations(activeClients, ({ many, one }) =
   tickets: many(serviceTickets),
   clientBilling: many(clientBilling),
   clientRates: many(clientRates),
+  rateRules: many(rateRules),
+  bookings: many(bookings),
 }));
 
 export const clientRatesRelations = relations(clientRates, ({ one }) => ({
@@ -374,7 +618,7 @@ export const serviceTicketsRelations = relations(serviceTickets, ({ one }) => ({
 export const clientBillingRelations = relations(clientBilling, ({ one }) => ({
   client: one(activeClients, {
     fields: [clientBilling.clientId],
-    references: [activeClients.clientId],
+    references: [clientBilling.clientId],
   }),
 }));
 
@@ -383,6 +627,50 @@ export const vendorBillingRelations = relations(vendorBilling, ({ one }) => ({
     fields: [vendorBilling.vendorId],
     references: [servicePartners.id],
   }),
+}));
+
+// Comprehensive system relations
+export const bookingsRelations = relations(bookings, ({ one, many }) => ({
+  client: one(activeClients, {
+    fields: [bookings.clientId],
+    references: [activeClients.id],
+  }),
+  rateRule: one(rateRules, {
+    fields: [bookings.rateRuleIdLocked],
+    references: [rateRules.id],
+  }),
+  assignments: many(comprehensiveBookingAssignments),
+  tripLogs: many(tripLogs),
+  billing: many(billing),
+}));
+
+export const rateRulesRelations = relations(rateRules, ({ one, many }) => ({
+  rateCard: one(rateCards, {
+    fields: [rateRules.rateCardId],
+    references: [rateCards.id],
+  }),
+  client: one(activeClients, {
+    fields: [rateRules.clientId],
+    references: [activeClients.id],
+  }),
+  bookings: many(bookings),
+  billing: many(billing),
+}));
+
+export const billingRelations = relations(billing, ({ one, many }) => ({
+  booking: one(bookings, {
+    fields: [billing.bookingId],
+    references: [bookings.id],
+  }),
+  rateCard: one(rateCards, {
+    fields: [billing.rateCardId],
+    references: [rateCards.id],
+  }),
+  rateRule: one(rateRules, {
+    fields: [billing.rateRuleId],
+    references: [rateRules.id],
+  }),
+  auditTrail: many(billingAudit),
 }));
 
 // Insert schemas
@@ -431,6 +719,49 @@ export const insertCarRentalSchema = createInsertSchema(carRentals).omit({
 export const insertBookingAssignmentSchema = createInsertSchema(bookingAssignments).omit({
   id: true,
   assignedAt: true,
+});
+
+// Comprehensive system insert schemas
+export const insertRateCardSchema = createInsertSchema(rateCards).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertRateRuleSchema = createInsertSchema(rateRules).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertBookingSchema = createInsertSchema(bookings).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  requestedAt: true,
+}).extend({
+  startScheduledAt: z.union([z.date(), z.string()]).transform((val) => 
+    typeof val === 'string' ? new Date(val) : val
+  ),
+  endScheduledAt: z.union([z.date(), z.string(), z.undefined()]).transform((val) => 
+    typeof val === 'string' ? new Date(val) : val
+  ).optional(),
+});
+
+export const insertComprehensiveBookingAssignmentSchema = createInsertSchema(comprehensiveBookingAssignments).omit({
+  id: true,
+  assignedAt: true,
+});
+
+export const insertTripLogSchema = createInsertSchema(tripLogs).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertBillingSchema = createInsertSchema(billing).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  generatedAt: true,
 });
 
 // Assignment validation schemas
@@ -510,11 +841,12 @@ export const customerFeedbackSchema = z.object({
   customerComplaints: z.string().optional(),
 });
 
-type BookingFormData = z.infer<typeof bookingOnlySchema>;
-type VendorAssignmentData = z.infer<typeof vendorAssignmentSchema>;
-type DriverAssignmentData = z.infer<typeof driverAssignmentSchema>;
-type TripCompletionData = z.infer<typeof tripCompletionSchema>;
-type CustomerFeedbackData = z.infer<typeof customerFeedbackSchema>;
+// Type exports
+export type BookingFormData = z.infer<typeof bookingOnlySchema>;
+export type VendorAssignmentData = z.infer<typeof vendorAssignmentSchema>;
+export type DriverAssignmentData = z.infer<typeof driverAssignmentSchema>;
+export type TripCompletionData = z.infer<typeof tripCompletionSchema>;
+export type CustomerFeedbackData = z.infer<typeof customerFeedbackSchema>;
 
 export const insertClientBillingSchema = createInsertSchema(clientBilling).omit({
   id: true,
@@ -545,6 +877,47 @@ export const insertClientRateSchema = createInsertSchema(clientRates).omit({
   ),
 });
 
+// === TYPE EXPORTS ===
+export type User = typeof users.$inferSelect;
+export type SystemSetting = typeof systemSettings.$inferSelect;
+export type Enquiry = typeof enquiries.$inferSelect;
+export type ServicePartner = typeof servicePartners.$inferSelect;
+export type ActiveClient = typeof activeClients.$inferSelect;
+export type ServiceTicket = typeof serviceTickets.$inferSelect;
+export type CarRental = typeof carRentals.$inferSelect;
+export type ClientBilling = typeof clientBilling.$inferSelect;
+export type VendorBilling = typeof vendorBilling.$inferSelect;
+export type ClientRate = typeof clientRates.$inferSelect;
+export type BookingAssignment = typeof bookingAssignments.$inferSelect;
+export type Driver = typeof drivers.$inferSelect;
+export type Vehicle = typeof vehicles.$inferSelect;
+export type Vendor = typeof vendors.$inferSelect;
+
+// Comprehensive system types
+export type RateCard = typeof rateCards.$inferSelect;
+export type RateRule = typeof rateRules.$inferSelect;
+export type Booking = typeof bookings.$inferSelect;
+export type ComprehensiveBookingAssignment = typeof comprehensiveBookingAssignments.$inferSelect;
+export type TripLog = typeof tripLogs.$inferSelect;
+export type Billing = typeof billing.$inferSelect;
+export type BillingAudit = typeof billingAudit.$inferSelect;
+
+// Insert types
+export type InsertUser = any;
+export type InsertSystemSetting = any;
+export type InsertEnquiry = z.infer<typeof insertEnquirySchema>;
+export type InsertServicePartner = z.infer<typeof insertServicePartnerSchema>;
+export type InsertActiveClient = z.infer<typeof insertActiveClientSchema>;
+export type InsertServiceTicket = z.infer<typeof insertServiceTicketSchema>;
+export type InsertCarRental = z.infer<typeof insertCarRentalSchema>;
+export type InsertClientBilling = z.infer<typeof insertClientBillingSchema>;
+export type InsertVendorBilling = z.infer<typeof insertVendorBillingSchema>;
+export type InsertClientRate = z.infer<typeof insertClientRateSchema>;
+export type InsertBookingAssignment = z.infer<typeof insertBookingAssignmentSchema>;
+export type InsertDriver = any;
+export type InsertVehicle = any;
+export type InsertVendor = any;
+
 // Permission constants
 export const PERMISSIONS = {
   // Dashboard access
@@ -573,121 +946,101 @@ export const PERMISSIONS = {
   CREATE_SERVICE_TICKETS: 'create_service_tickets',
   EDIT_SERVICE_TICKETS: 'edit_service_tickets',
   DELETE_SERVICE_TICKETS: 'delete_service_tickets',
+  ASSIGN_SERVICE_TICKETS: 'assign_service_tickets',
   
   // Car Rentals management
   VIEW_CAR_RENTALS: 'view_car_rentals',
   CREATE_CAR_RENTALS: 'create_car_rentals',
   EDIT_CAR_RENTALS: 'edit_car_rentals',
   DELETE_CAR_RENTALS: 'delete_car_rentals',
+  ASSIGN_CAR_RENTALS: 'assign_car_rentals',
+  COMPLETE_CAR_RENTALS: 'complete_car_rentals',
   
   // Billing management
   VIEW_CLIENT_BILLING: 'view_client_billing',
   CREATE_CLIENT_BILLING: 'create_client_billing',
   EDIT_CLIENT_BILLING: 'edit_client_billing',
+  DELETE_CLIENT_BILLING: 'delete_client_billing',
+  
   VIEW_VENDOR_BILLING: 'view_vendor_billing',
   CREATE_VENDOR_BILLING: 'create_vendor_billing',
   EDIT_VENDOR_BILLING: 'edit_vendor_billing',
+  DELETE_VENDOR_BILLING: 'delete_vendor_billing',
+  APPROVE_VENDOR_BILLING: 'approve_vendor_billing',
   
-  // User management
-  VIEW_USERS: 'view_users',
-  CREATE_USERS: 'create_users',
-  EDIT_USERS: 'edit_users',
-  DELETE_USERS: 'delete_users',
+  // Rate Management
+  VIEW_RATE_MANAGEMENT: 'view_rate_management',
+  CREATE_RATE_MANAGEMENT: 'create_rate_management',
+  EDIT_RATE_MANAGEMENT: 'edit_rate_management',
+  DELETE_RATE_MANAGEMENT: 'delete_rate_management',
   
-  // System administration
-  SYSTEM_ADMIN: 'system_admin',
+  // Vehicle & Driver Management
+  VIEW_VEHICLE_MANAGEMENT: 'view_vehicle_management',
+  CREATE_VEHICLE_MANAGEMENT: 'create_vehicle_management',
+  EDIT_VEHICLE_MANAGEMENT: 'edit_vehicle_management',
+  DELETE_VEHICLE_MANAGEMENT: 'delete_vehicle_management',
+  
+  VIEW_DRIVER_MANAGEMENT: 'view_driver_management',
+  CREATE_DRIVER_MANAGEMENT: 'create_driver_management',
+  EDIT_DRIVER_MANAGEMENT: 'edit_driver_management',
+  DELETE_DRIVER_MANAGEMENT: 'delete_driver_management',
+  
+  // Admin functions
+  MANAGE_USERS: 'manage_users',
+  MANAGE_SYSTEM_SETTINGS: 'manage_system_settings',
+  VIEW_AUDIT_LOGS: 'view_audit_logs',
+  OVERRIDE_BILLING: 'override_billing',
+  
+  // Analytics and Reports
+  VIEW_ANALYTICS: 'view_analytics',
+  EXPORT_DATA: 'export_data',
 } as const;
 
-// Role definitions with default permissions
-export const ROLE_PERMISSIONS: Record<string, string[]> = {
-  admin: Object.values(PERMISSIONS), // All permissions
+// Role-based permission mapping
+export const ROLE_PERMISSIONS = {
+  super_admin: Object.values(PERMISSIONS),
+  admin: [
+    PERMISSIONS.VIEW_DASHBOARD,
+    PERMISSIONS.VIEW_ENQUIRIES, PERMISSIONS.CREATE_ENQUIRIES, PERMISSIONS.EDIT_ENQUIRIES, PERMISSIONS.DELETE_ENQUIRIES,
+    PERMISSIONS.VIEW_SERVICE_PARTNERS, PERMISSIONS.CREATE_SERVICE_PARTNERS, PERMISSIONS.EDIT_SERVICE_PARTNERS, PERMISSIONS.DELETE_SERVICE_PARTNERS,
+    PERMISSIONS.VIEW_ACTIVE_CLIENTS, PERMISSIONS.CREATE_ACTIVE_CLIENTS, PERMISSIONS.EDIT_ACTIVE_CLIENTS, PERMISSIONS.DELETE_ACTIVE_CLIENTS,
+    PERMISSIONS.VIEW_SERVICE_TICKETS, PERMISSIONS.CREATE_SERVICE_TICKETS, PERMISSIONS.EDIT_SERVICE_TICKETS, PERMISSIONS.DELETE_SERVICE_TICKETS, PERMISSIONS.ASSIGN_SERVICE_TICKETS,
+    PERMISSIONS.VIEW_CAR_RENTALS, PERMISSIONS.CREATE_CAR_RENTALS, PERMISSIONS.EDIT_CAR_RENTALS, PERMISSIONS.DELETE_CAR_RENTALS, PERMISSIONS.ASSIGN_CAR_RENTALS, PERMISSIONS.COMPLETE_CAR_RENTALS,
+    PERMISSIONS.VIEW_CLIENT_BILLING, PERMISSIONS.CREATE_CLIENT_BILLING, PERMISSIONS.EDIT_CLIENT_BILLING, PERMISSIONS.DELETE_CLIENT_BILLING,
+    PERMISSIONS.VIEW_VENDOR_BILLING, PERMISSIONS.CREATE_VENDOR_BILLING, PERMISSIONS.EDIT_VENDOR_BILLING, PERMISSIONS.DELETE_VENDOR_BILLING, PERMISSIONS.APPROVE_VENDOR_BILLING,
+    PERMISSIONS.VIEW_RATE_MANAGEMENT, PERMISSIONS.CREATE_RATE_MANAGEMENT, PERMISSIONS.EDIT_RATE_MANAGEMENT, PERMISSIONS.DELETE_RATE_MANAGEMENT,
+    PERMISSIONS.VIEW_VEHICLE_MANAGEMENT, PERMISSIONS.CREATE_VEHICLE_MANAGEMENT, PERMISSIONS.EDIT_VEHICLE_MANAGEMENT, PERMISSIONS.DELETE_VEHICLE_MANAGEMENT,
+    PERMISSIONS.VIEW_DRIVER_MANAGEMENT, PERMISSIONS.CREATE_DRIVER_MANAGEMENT, PERMISSIONS.EDIT_DRIVER_MANAGEMENT, PERMISSIONS.DELETE_DRIVER_MANAGEMENT,
+    PERMISSIONS.MANAGE_USERS, PERMISSIONS.MANAGE_SYSTEM_SETTINGS,
+    PERMISSIONS.VIEW_ANALYTICS, PERMISSIONS.EXPORT_DATA,
+    PERMISSIONS.OVERRIDE_BILLING, PERMISSIONS.VIEW_AUDIT_LOGS,
+  ],
   manager: [
     PERMISSIONS.VIEW_DASHBOARD,
     PERMISSIONS.VIEW_ENQUIRIES, PERMISSIONS.CREATE_ENQUIRIES, PERMISSIONS.EDIT_ENQUIRIES,
     PERMISSIONS.VIEW_SERVICE_PARTNERS, PERMISSIONS.CREATE_SERVICE_PARTNERS, PERMISSIONS.EDIT_SERVICE_PARTNERS,
     PERMISSIONS.VIEW_ACTIVE_CLIENTS, PERMISSIONS.CREATE_ACTIVE_CLIENTS, PERMISSIONS.EDIT_ACTIVE_CLIENTS,
-    PERMISSIONS.VIEW_SERVICE_TICKETS, PERMISSIONS.CREATE_SERVICE_TICKETS, PERMISSIONS.EDIT_SERVICE_TICKETS,
-    PERMISSIONS.VIEW_CAR_RENTALS, PERMISSIONS.CREATE_CAR_RENTALS, PERMISSIONS.EDIT_CAR_RENTALS,
-    PERMISSIONS.VIEW_CLIENT_BILLING, PERMISSIONS.CREATE_CLIENT_BILLING,
-    PERMISSIONS.VIEW_VENDOR_BILLING, PERMISSIONS.CREATE_VENDOR_BILLING,
+    PERMISSIONS.VIEW_SERVICE_TICKETS, PERMISSIONS.CREATE_SERVICE_TICKETS, PERMISSIONS.EDIT_SERVICE_TICKETS, PERMISSIONS.ASSIGN_SERVICE_TICKETS,
+    PERMISSIONS.VIEW_CAR_RENTALS, PERMISSIONS.CREATE_CAR_RENTALS, PERMISSIONS.EDIT_CAR_RENTALS, PERMISSIONS.ASSIGN_CAR_RENTALS, PERMISSIONS.COMPLETE_CAR_RENTALS,
+    PERMISSIONS.VIEW_CLIENT_BILLING, PERMISSIONS.CREATE_CLIENT_BILLING, PERMISSIONS.EDIT_CLIENT_BILLING,
+    PERMISSIONS.VIEW_VENDOR_BILLING, PERMISSIONS.CREATE_VENDOR_BILLING, PERMISSIONS.EDIT_VENDOR_BILLING,
+    PERMISSIONS.VIEW_RATE_MANAGEMENT, PERMISSIONS.CREATE_RATE_MANAGEMENT, PERMISSIONS.EDIT_RATE_MANAGEMENT,
+    PERMISSIONS.VIEW_VEHICLE_MANAGEMENT, PERMISSIONS.CREATE_VEHICLE_MANAGEMENT, PERMISSIONS.EDIT_VEHICLE_MANAGEMENT,
+    PERMISSIONS.VIEW_DRIVER_MANAGEMENT, PERMISSIONS.CREATE_DRIVER_MANAGEMENT, PERMISSIONS.EDIT_DRIVER_MANAGEMENT,
+    PERMISSIONS.VIEW_ANALYTICS, PERMISSIONS.EXPORT_DATA,
   ],
   user: [
     PERMISSIONS.VIEW_DASHBOARD,
-    PERMISSIONS.VIEW_ENQUIRIES, PERMISSIONS.CREATE_ENQUIRIES,
+    PERMISSIONS.VIEW_ENQUIRIES, PERMISSIONS.CREATE_ENQUIRIES, PERMISSIONS.EDIT_ENQUIRIES,
     PERMISSIONS.VIEW_SERVICE_PARTNERS,
     PERMISSIONS.VIEW_ACTIVE_CLIENTS,
-    PERMISSIONS.VIEW_SERVICE_TICKETS, PERMISSIONS.CREATE_SERVICE_TICKETS,
-    PERMISSIONS.VIEW_CAR_RENTALS, PERMISSIONS.CREATE_CAR_RENTALS,
+    PERMISSIONS.VIEW_SERVICE_TICKETS, PERMISSIONS.CREATE_SERVICE_TICKETS, PERMISSIONS.EDIT_SERVICE_TICKETS,
+    PERMISSIONS.VIEW_CAR_RENTALS, PERMISSIONS.CREATE_CAR_RENTALS, PERMISSIONS.EDIT_CAR_RENTALS,
+    PERMISSIONS.VIEW_CLIENT_BILLING,
+    PERMISSIONS.VIEW_VENDOR_BILLING,
+    PERMISSIONS.VIEW_RATE_MANAGEMENT,
+    PERMISSIONS.VIEW_VEHICLE_MANAGEMENT,
+    PERMISSIONS.VIEW_DRIVER_MANAGEMENT,
+    PERMISSIONS.VIEW_ANALYTICS,
   ],
-};
-
-export const insertUserSchema = createInsertSchema(users).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-  lastLogin: true,
-});
-
-export const insertSystemSettingSchema = createInsertSchema(systemSettings).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-});
-
-export const insertDriverSchema = createInsertSchema(drivers).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-});
-
-export const insertVehicleSchema = createInsertSchema(vehicles).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-});
-
-export const insertVendorSchema = createInsertSchema(vendors).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-});
-
-export const loginSchema = z.object({
-  username: z.string().min(1, "Username is required"),
-  password: z.string().min(1, "Password is required"),
-});
-
-// Types
-export type InsertEnquiry = z.infer<typeof insertEnquirySchema>;
-export type InsertServicePartner = z.infer<typeof insertServicePartnerSchema>;
-export type InsertActiveClient = z.infer<typeof insertActiveClientSchema>;
-export type InsertServiceTicket = z.infer<typeof insertServiceTicketSchema>;
-export type InsertCarRental = z.infer<typeof insertCarRentalSchema>;
-export type InsertClientBilling = z.infer<typeof insertClientBillingSchema>;
-export type InsertVendorBilling = z.infer<typeof insertVendorBillingSchema>;
-export type InsertClientRate = z.infer<typeof insertClientRateSchema>;
-export type InsertUser = z.infer<typeof insertUserSchema>;
-export type InsertSystemSetting = z.infer<typeof insertSystemSettingSchema>;
-export type InsertBookingAssignment = z.infer<typeof insertBookingAssignmentSchema>;
-export type AssignmentRequest = z.infer<typeof assignmentRequestSchema>;
-export type SystemAssignment = z.infer<typeof systemAssignmentSchema>;
-export type DirectAssignment = z.infer<typeof directAssignmentSchema>;
-export type InsertDriver = z.infer<typeof insertDriverSchema>;
-export type InsertVehicle = z.infer<typeof insertVehicleSchema>;
-export type InsertVendor = z.infer<typeof insertVendorSchema>;
-
-export type User = typeof users.$inferSelect;
-export type SystemSetting = typeof systemSettings.$inferSelect;
-export type Enquiry = typeof enquiries.$inferSelect;
-export type ServicePartner = typeof servicePartners.$inferSelect;
-export type ActiveClient = typeof activeClients.$inferSelect;
-export type ServiceTicket = typeof serviceTickets.$inferSelect;
-export type CarRental = typeof carRentals.$inferSelect;
-export type { BookingFormData, VendorAssignmentData, DriverAssignmentData, TripCompletionData, CustomerFeedbackData };
-export type ClientBilling = typeof clientBilling.$inferSelect;
-export type VendorBilling = typeof vendorBilling.$inferSelect;
-export type ClientRate = typeof clientRates.$inferSelect;
-export type BookingAssignment = typeof bookingAssignments.$inferSelect;
-export type Driver = typeof drivers.$inferSelect;
-export type Vehicle = typeof vehicles.$inferSelect;
-export type Vendor = typeof vendors.$inferSelect;
+} as const;

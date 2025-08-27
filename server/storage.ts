@@ -8,12 +8,17 @@ import {
   type ClientBilling, type InsertClientBilling,
   type VendorBilling, type InsertVendorBilling,
   type ClientRate, type InsertClientRate,
-  type SystemSetting, type InsertSystemSetting,
+  type SystemSetting,
   type BookingAssignment, type InsertBookingAssignment,
   type Driver, type InsertDriver,
   type Vehicle, type InsertVehicle,
   type Vendor, type InsertVendor,
-  users, enquiries, servicePartners, activeClients, serviceTickets, carRentals, clientBilling, vendorBilling, clientRates, systemSettings, bookingAssignments, drivers, vehicles, vendors
+  // New comprehensive types
+  type RateCard, type RateRule, type Booking, type TripLog, type Billing,
+  // Table imports
+  users, enquiries, servicePartners, activeClients, serviceTickets, carRentals, clientBilling, vendorBilling, clientRates, systemSettings, bookingAssignments, drivers, vehicles, vendors,
+  // New comprehensive tables
+  rateCards, rateRules, bookings, tripLogs, billing
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, asc, ilike, or, and, sql } from "drizzle-orm";
@@ -149,6 +154,43 @@ export interface IStorage {
     profitMargin: number;
     activeClientsRevenue: number;
   }>;
+
+  // === NEW COMPREHENSIVE BOOKING & RATE MANAGEMENT METHODS ===
+  
+  // Rate Cards
+  getRateCards(): Promise<RateCard[]>;
+  getRateCard(id: string): Promise<RateCard | undefined>;
+  createRateCard(rateCard: any): Promise<RateCard>;
+  updateRateCard(id: string, rateCard: any): Promise<RateCard>;
+
+  // Rate Rules
+  getRateRules(rateCardId?: string, clientId?: string): Promise<RateRule[]>;
+  getRateRule(id: string): Promise<RateRule | undefined>;
+  createRateRule(rateRule: any): Promise<RateRule>;
+  updateRateRule(id: string, rateRule: any): Promise<RateRule>;
+
+  // Comprehensive Bookings
+  getBookings(status?: string, clientId?: string): Promise<Booking[]>;
+  getBooking(id: string): Promise<Booking | undefined>;
+  createBooking(booking: any): Promise<Booking>;
+  updateBooking(id: string, booking: any): Promise<Booking>;
+  assignBooking(bookingId: string, assignment: any): Promise<any>;
+
+  // Trip Logs
+  getTripLogs(bookingId: string): Promise<TripLog[]>;
+  getTripLog(id: string): Promise<TripLog | undefined>;
+  createTripLog(tripLog: any): Promise<TripLog>;
+  updateTripLog(id: string, tripLog: any): Promise<TripLog>;
+
+  // Comprehensive Billing
+  getBilling(bookingId: string): Promise<Billing | undefined>;
+  generateBilling(bookingId: string): Promise<Billing>;
+  overrideBilling(id: string, override: any): Promise<Billing>;
+
+  // Analytics Methods
+  getRateUtilizationMetrics(from: Date, to: Date, clientId?: string, rateCardId?: string): Promise<any>;
+  getBookingMetrics(from: Date, to: Date, clientId?: string, status?: string): Promise<any>;
+  getBillingSummary(from: Date, to: Date, clientId?: string): Promise<any>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1139,6 +1181,186 @@ export class DatabaseStorage implements IStorage {
         )
       )
       .orderBy(desc(vendors.createdAt));
+  }
+
+  // === NEW COMPREHENSIVE BOOKING & RATE MANAGEMENT IMPLEMENTATIONS ===
+
+  // Rate Cards Implementation
+  async getRateCards(): Promise<RateCard[]> {
+    return await db.select().from(rateCards).orderBy(desc(rateCards.createdAt));
+  }
+
+  async getRateCard(id: string): Promise<RateCard | undefined> {
+    const [rateCard] = await db.select().from(rateCards).where(eq(rateCards.id, id));
+    return rateCard;
+  }
+
+  async createRateCard(rateCardData: any): Promise<RateCard> {
+    const [rateCard] = await db.insert(rateCards).values(rateCardData).returning();
+    return rateCard;
+  }
+
+  async updateRateCard(id: string, rateCardData: any): Promise<RateCard> {
+    const [rateCard] = await db.update(rateCards).set(rateCardData).where(eq(rateCards.id, id)).returning();
+    return rateCard;
+  }
+
+  // Rate Rules Implementation
+  async getRateRules(rateCardId?: string, clientId?: string): Promise<RateRule[]> {
+    let query = db.select().from(rateRules);
+    
+    if (rateCardId) {
+      query = query.where(eq(rateRules.rateCardId, rateCardId));
+    }
+    if (clientId) {
+      query = query.where(eq(rateRules.clientId, clientId));
+    }
+    
+    return await query.orderBy(desc(rateRules.createdAt));
+  }
+
+  async getRateRule(id: string): Promise<RateRule | undefined> {
+    const [rateRule] = await db.select().from(rateRules).where(eq(rateRules.id, id));
+    return rateRule;
+  }
+
+  async createRateRule(rateRuleData: any): Promise<RateRule> {
+    const [rateRule] = await db.insert(rateRules).values(rateRuleData).returning();
+    return rateRule;
+  }
+
+  async updateRateRule(id: string, rateRuleData: any): Promise<RateRule> {
+    const [rateRule] = await db.update(rateRules).set(rateRuleData).where(eq(rateRules.id, id)).returning();
+    return rateRule;
+  }
+
+  // Comprehensive Bookings Implementation
+  async getBookings(status?: string, clientId?: string): Promise<Booking[]> {
+    let query = db.select().from(bookings);
+    
+    if (status) {
+      query = query.where(eq(bookings.status, status as any));
+    }
+    if (clientId) {
+      query = query.where(eq(bookings.clientId, clientId));
+    }
+    
+    return await query.orderBy(desc(bookings.createdAt));
+  }
+
+  async getBooking(id: string): Promise<Booking | undefined> {
+    const [booking] = await db.select().from(bookings).where(eq(bookings.id, id));
+    return booking;
+  }
+
+  async createBooking(bookingData: any): Promise<Booking> {
+    const [booking] = await db.insert(bookings).values(bookingData).returning();
+    return booking;
+  }
+
+  async updateBooking(id: string, bookingData: any): Promise<Booking> {
+    const [booking] = await db.update(bookings).set(bookingData).where(eq(bookings.id, id)).returning();
+    return booking;
+  }
+
+  async assignBooking(bookingId: string, assignmentData: any): Promise<any> {
+    const [assignment] = await db.insert(comprehensiveBookingAssignments).values({
+      bookingId,
+      ...assignmentData
+    }).returning();
+    return assignment;
+  }
+
+  // Trip Logs Implementation
+  async getTripLogs(bookingId: string): Promise<TripLog[]> {
+    return await db.select().from(tripLogs).where(eq(tripLogs.bookingId, bookingId)).orderBy(desc(tripLogs.createdAt));
+  }
+
+  async getTripLog(id: string): Promise<TripLog | undefined> {
+    const [tripLog] = await db.select().from(tripLogs).where(eq(tripLogs.id, id));
+    return tripLog;
+  }
+
+  async createTripLog(tripLogData: any): Promise<TripLog> {
+    const [tripLog] = await db.insert(tripLogs).values(tripLogData).returning();
+    return tripLog;
+  }
+
+  async updateTripLog(id: string, tripLogData: any): Promise<TripLog> {
+    const [tripLog] = await db.update(tripLogs).set(tripLogData).where(eq(tripLogs.id, id)).returning();
+    return tripLog;
+  }
+
+  // Comprehensive Billing Implementation
+  async getBilling(bookingId: string): Promise<Billing | undefined> {
+    const [billingRecord] = await db.select().from(billing).where(eq(billing.bookingId, bookingId));
+    return billingRecord;
+  }
+
+  async generateBilling(bookingId: string): Promise<Billing> {
+    // This is a placeholder - the deterministic billing engine will be implemented here
+    const bookingData = await this.getBooking(bookingId);
+    if (!bookingData) {
+      throw new Error("Booking not found");
+    }
+
+    // Basic billing calculation (to be enhanced with proper rate engine)
+    const billingData = {
+      bookingId,
+      baseAmount: "0",
+      subtotalAmount: "0",
+      totalAmount: "0",
+      finalAmount: "0",
+      status: "draft" as const
+    };
+
+    const [billingRecord] = await db.insert(billing).values(billingData).returning();
+    return billingRecord;
+  }
+
+  async overrideBilling(id: string, override: any): Promise<Billing> {
+    const { overrideBy, overrideReason, adjustments } = override;
+    
+    const updateData = {
+      overrideBy,
+      overrideReason,
+      adjustmentAmount: adjustments?.adjustmentAmount || "0",
+      updatedAt: new Date()
+    };
+
+    const [billingRecord] = await db.update(billing).set(updateData).where(eq(billing.id, id)).returning();
+    return billingRecord;
+  }
+
+  // Analytics Methods Implementation (Placeholders for now)
+  async getRateUtilizationMetrics(from: Date, to: Date, clientId?: string, rateCardId?: string): Promise<any> {
+    return {
+      period: { from, to },
+      totalBookings: 0,
+      rateCardUsage: {},
+      clientBreakdown: {},
+      utilization: 0
+    };
+  }
+
+  async getBookingMetrics(from: Date, to: Date, clientId?: string, status?: string): Promise<any> {
+    return {
+      period: { from, to },
+      totalBookings: 0,
+      statusBreakdown: {},
+      clientBreakdown: {},
+      trends: []
+    };
+  }
+
+  async getBillingSummary(from: Date, to: Date, clientId?: string): Promise<any> {
+    return {
+      period: { from, to },
+      totalRevenue: 0,
+      billingAccuracy: 0,
+      clientBreakdown: {},
+      trends: []
+    };
   }
 }
 

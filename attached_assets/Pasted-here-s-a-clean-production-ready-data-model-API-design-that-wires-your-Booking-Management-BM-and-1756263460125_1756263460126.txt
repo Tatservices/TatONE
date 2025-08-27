@@ -1,0 +1,379 @@
+here’s a clean, production-ready data model + API design that wires your Booking Management (BM) and Rate Management (RM) end-to-end so billing is auto-generated at trip close, with admin override and full audit.
+
+I’ve kept it opinionated but extensible. Names are TS/SQL-friendly and map 1:1 to Drizzle ORM easily.
+
+1) Core data model (tables & enums)
+Enums (single source of truth)
+booking_status:  pending | assigned | active | completed | ready_to_bill | billed | cancelled
+allocation_mode: system | manual
+client_type:     b2b | b2c
+ac_option:       ac | non_ac
+vehicle_class:   hatchback | sedan | suv | crysta | tempo_traveller | mini_bus | bus | custom
+booking_type:
+  hourly_4_40 | hourly_8_80 | hourly_12_120 |
+  outstation   | airport_pickup | airport_drop |
+  ets_adhoc | ets_pick_drop | custom
+
+Master data
+
+clients (id, type, company_name, contact_name, phone, email, gstin, ... )
+
+vendors (id, name, phone, email, gstin, pan, address, status)
+
+drivers (id, vendor_id?, name, phone, license_no, license_expiry, badge_no?, badge_expiry?, status)
+
+vehicles (id, vendor_id?, registration_no, vehicle_class, ac_option, make, model, road_tax_expiry, insurance_expiry, fitness_expiry, status)
+
+index on (vehicle_class, ac_option) for assignment
+
+rate_cards (id, version, effective_from, effective_to?, status)
+a container/version record; rates live in rate_rules
+
+rate_rules (id, rate_card_id, client_id?, booking_type, vehicle_class, ac_option, base_rate, base_hours?, base_kms?, extra_hour_rate?, extra_km_rate?, da_day?, da_night?, min_km_per_day?, base_rate_per_day?, -- outstation toll_policy, parking_policy, permit_policy, notes)
+
+client_id is nullable: when set, it overrides generic rates for that client (B2B contract)
+
+toll/parking/permit_policy: 'actual' | 'included' | 'not_applicable'
+
+Booking lifecycle
+
+bookings (id, client_id, client_type, booking_type, vehicle_class, ac_option, requested_at, start_scheduled_at, end_scheduled_at, pickup_location, drop_location, notes, status, allocation_mode, created_by, updated_by)
+
+booking_assignments (id, booking_id, vendor_id?, driver_id?, vehicle_id?, assigned_by, assigned_at, mode)
+(mode duplicates allocation mode at assignment time)
+
+trip_logs (id, booking_id, open_km, open_time, close_km, close_time, toll_amount, parking_amount, permit_amount, other_amount, remarks)
+
+billing (id, booking_id, rate_card_id, rate_rule_id, currency, base_amount, extra_km_amount, extra_hr_amount, da_day_amount, da_night_amount, toll_amount, parking_amount, permit_amount, other_amount, subtotal_amount, adjustment_amount, total_amount, generated_at, generated_by, override_by?, override_reason?, status)
+
+status: draft | confirmed
+
+billing_audit (id, billing_id, field, old_value, new_value, changed_by, changed_at)
+captures admin overrides
+
+Helpful support tables
+
+documents (id, owner_type: 'driver'|'vehicle', owner_id, doc_type, number, issue_date, expiry_date, file_url, status)
+
+sla_rules (id, stage, limit_minutes) — for dashboards/escalation
+
+events (id, scope:'booking'|'billing'|..., scope_id, event_type, meta_json, created_at) — immutable audit trail
+
+2) Calculation rules (RM engine)
+Hourly (4/8/12)
+
+Base includes base_hours & base_kms
+
+extra_hr = max(0, ceil(used_hours - base_hours))
+
+extra_km = max(0, used_km - base_kms)
+
+DA:
+
+night if open/close crosses 22:00–06:00 → add da_night
+
+day (if you want) during 06:00–22:00 → da_day
+
+Toll/Parking: per policy (actual → use trip_logs amounts)
+
+Outstation
+
+Day window 06:00–22:00
+
+min_km_per_day = 300
+
+daily_km = sum_km_per_day (split by calendar day)
+
+charge: days * base_rate_per_day + max(0, total_km - days*min_km_per_day) * extra_km_rate
+
+DA day/night added based on spans crossing day/night windows
+
+Toll/Parking/Permit per policy
+
+Airport / ETS / Custom
+
+Fixed base; custom may include all charges → extras disabled
+
+3) API design (REST)
+
+All endpoints are JWT-protected; admin-only where noted.
+
+Rate Management
+
+GET /api/rates?bookingType=&vehicleClass=&acOption=&clientId=&at=ISO_DATE
+
+returns effective rule chosen by precedence: (client override) → (generic)
+
+POST /api/rate-cards (admin)
+
+POST /api/rate-rules (admin)
+
+PATCH /api/rate-rules/:id (admin)
+
+GET /api/rate-cards/:id|/rules (admin list & audit)
+
+Booking Management
+
+POST /api/bookings
+
+{
+  "clientId": "cl_123",
+  "clientType": "b2b",
+  "bookingType": "hourly_8_80",
+  "vehicleClass": "sedan",
+  "acOption": "ac",
+  "startScheduledAt": "2025-08-26T09:45:00+05:30",
+  "pickupLocation": "PTS",
+  "dropLocation": "Hotel",
+  "notes": "VIP"
+}
+
+
+POST /api/bookings/:id/assign
+
+{
+  "allocationMode": "system",   // or "manual"
+  "vendorId": "v_1",            // optional if manual direct
+  "driverId": "d_1",
+  "vehicleId": "vh_1",
+  "manualDriver": { "name": "Rajesh", "phone": "9..." },   // if not in system
+  "manualVehicle": { "registrationNo": "KA02...", "vehicleClass": "sedan", "acOption": "ac" }
+}
+
+
+POST /api/bookings/:id/start
+
+{ "openKm": 10234, "openTime": "2025-08-26T10:05:00+05:30" }
+
+
+POST /api/bookings/:id/complete
+
+{
+  "closeKm": 10318,
+  "closeTime": "2025-08-26T16:20:00+05:30",
+  "tollAmount": 120,
+  "parkingAmount": 80,
+  "permitAmount": 0,
+  "otherAmount": 0,
+  "remarks": "Smooth trip"
+}
+
+
+→ server sets status completed and triggers billing calc
+
+Billing
+
+POST /api/bookings/:id/generate-bill
+(idempotent; re-computes using locked rule captured at start)
+
+GET /api/billing/:id
+
+PATCH /api/billing/:id/override (admin)
+
+{
+  "adjustmentAmount": -150,
+  "overrideReason": "Contractual goodwill adjustment"
+}
+
+
+POST /api/billing/:id/confirm → marks billed and locks edits
+
+Lookup & flags
+
+GET /api/availability?from=&to=&vehicleClass=&acOption=
+
+GET /api/compliance/expiries?scope=driver|vehicle&withinDays=30
+
+GET /api/allocations/split?from=&to= → returns % system vs % manual
+
+4) Transaction flow (server-side sequence)
+A. Booking → Assign
+
+POST /bookings → create booking (status pending)
+
+POST /bookings/:id/assign
+
+Validate driver/vehicle not busy in window
+
+Validate documents not expired (warn/allow if admin)
+
+Upsert booking_assignments
+
+Status → assigned
+
+B. Start
+
+POST /bookings/:id/start
+
+Save trip_logs.open_km/open_time
+
+Lock rate_rule_id: resolve effective rule at open_time and store in bookings.rate_rule_id_locked
+
+Status → active
+
+C. Complete & Bill
+
+POST /bookings/:id/complete
+
+Save close fields + expenses
+
+Status → completed
+
+Calculate bill (see engine below), create billing (status draft), set booking → ready_to_bill
+
+D. Confirm
+
+POST /billing/:id/confirm → billed, booking → billed
+
+Admin override
+
+PATCH /billing/:id/override → writes adjustment_amount, override_by, override_reason, a row in billing_audit, recalculates total_amount = subtotal + adjustment
+
+5) Billing engine (deterministic)
+
+Pseudocode (TypeScript):
+
+type Rule = {
+  bookingType: string; vehicleClass: string; acOption: string;
+  baseRate?: number; baseHours?: number; baseKms?: number;
+  extraHourRate?: number; extraKmRate?: number;
+  baseRatePerDay?: number; minKmPerDay?: number;
+  daDay?: number; daNight?: number;
+  tollPolicy: 'actual'|'included'|'na';
+  parkingPolicy: 'actual'|'included'|'na';
+  permitPolicy: 'actual'|'included'|'na';
+};
+
+export function generateBill(input: {
+  rule: Rule;
+  openTime: Date; closeTime: Date;
+  openKm: number; closeKm: number;
+  expenses: { toll: number; parking: number; permit: number; other: number; };
+  bookingType: string;
+}): {
+  base: number; extraKm: number; extraHr: number; daDay: number; daNight: number;
+  toll: number; parking: number; permit: number; other: number; subtotal: number;
+} {
+  const usedKm = Math.max(0, input.closeKm - input.openKm);
+  const usedHours = Math.max(0, (input.closeTime.getTime()-input.openTime.getTime())/3600000);
+
+  let base = 0, extraKmAmt = 0, extraHrAmt = 0, daDayAmt = 0, daNightAmt = 0;
+
+  if (input.bookingType.startsWith('hourly')) {
+    base = input.rule.baseRate ?? 0;
+    const extraKm = Math.max(0, usedKm - (input.rule.baseKms ?? 0));
+    const extraHr = Math.max(0, Math.ceil(usedHours - (input.rule.baseHours ?? 0)));
+    extraKmAmt = extraKm * (input.rule.extraKmRate ?? 0);
+    extraHrAmt = extraHr * (input.rule.extraHourRate ?? 0);
+  } else if (input.bookingType === 'outstation') {
+    // split by day
+    const days = Math.max(1, Math.ceil((input.closeTime.getTime()-input.openTime.getTime())/(24*3600000)));
+    const minKm = days * (input.rule.minKmPerDay ?? 300);
+    base = days * (input.rule.baseRatePerDay ?? 0);
+    const extraKm = Math.max(0, usedKm - minKm);
+    extraKmAmt = extraKm * (input.rule.extraKmRate ?? 0);
+    // DA based on timespans:
+    daDayAmt = (input.rule.daDay ?? 0) * days;
+    // If any night overlap across trip: add night DA per overlap day
+    const hasNight = crossesNight(input.openTime, input.closeTime);
+    daNightAmt = hasNight ? (input.rule.daNight ?? 0) * days : 0;
+  } else if (input.bookingType.startsWith('airport') || input.bookingType.startsWith('ets')) {
+    base = input.rule.baseRate ?? 0;
+  } else if (input.bookingType === 'custom') {
+    base = input.rule.baseRate ?? 0; // all-inclusive
+  }
+
+  const tollAmt    = input.rule.tollPolicy    === 'actual' ? input.expenses.toll    : 0;
+  const parkingAmt = input.rule.parkingPolicy === 'actual' ? input.expenses.parking : 0;
+  const permitAmt  = input.rule.permitPolicy  === 'actual' ? input.expenses.permit  : 0;
+
+  const subtotal = base + extraKmAmt + extraHrAmt + daDayAmt + daNightAmt + tollAmt + parkingAmt + permitAmt + (input.expenses.other || 0);
+  return { base, extraKm: extraKmAmt, extraHr: extraHrAmt, daDay: daDayAmt, daNight: daNightAmt, toll: tollAmt, parking: parkingAmt, permit: permitAmt, other: input.expenses.other||0, subtotal };
+}
+
+
+Note: add your special “4→6→8 hour slab carry-forward” rule as a helper in the hourly branch:
+
+If usedHours ≤ 6 && bookingType === hourly_4_40 → charge base_4 + extras within 4 slab
+
+If usedHours > 6 → treat as hourly_8_80 base (upgrade slab)
+
+You can encode that as derived rule selection when generating bills.
+
+6) UI forms (what to build)
+Booking Create (Step 1)
+
+Customer type, company/person, contact, booking type, vehicle class, AC, schedule, pickup/drop, notes.
+
+Assignment (Step 2)
+
+Tabs: From System | Manual
+
+System → selects vendor → driver/vehicle filtered by availability + expiry flags
+
+Manual → inline mini-forms (doesn’t pollute master tables unless “save to master” ticked)
+
+Trip Start/Complete (Step 3/4)
+
+Start: open KM/time (required)
+
+Complete: close KM/time + toll/parking/permit/other
+
+Billing (Step 5)
+
+Read-only breakdown from engine with Admin Override panel
+
+Confirm Bill button
+
+7) Indices & constraints (performance & integrity)
+
+bookings (status, start_scheduled_at) — dashboard tabs
+
+booking_assignments (driver_id, time_range) — availability check (use exclusion constraint if Postgres)
+
+rate_rules (client_id, booking_type, vehicle_class, ac_option, effective_from) — unique per version window
+
+Foreign keys w/ ON UPDATE CASCADE & ON DELETE RESTRICT
+
+8) Validation (Zod snippets)
+import { z } from 'zod';
+
+export const BookingCreateSchema = z.object({
+  clientId: z.string().uuid().optional(),
+  clientType: z.enum(['b2b','b2c']),
+  bookingType: z.enum(['hourly_4_40','hourly_8_80','hourly_12_120','outstation','airport_pickup','airport_drop','ets_adhoc','ets_pick_drop','custom']),
+  vehicleClass: z.enum(['hatchback','sedan','suv','crysta','tempo_traveller','mini_bus','bus','custom']),
+  acOption: z.enum(['ac','non_ac']),
+  startScheduledAt: z.string().datetime(),
+  pickupLocation: z.string().min(2),
+  dropLocation: z.string().min(2),
+  notes: z.string().optional()
+});
+
+9) Events & automation
+
+Emit events for analytics & audits:
+
+booking.created, booking.assigned, booking.started, booking.completed, billing.generated, billing.overridden, billing.confirmed
+
+Consumers (dashboards, notifications, SLA timers) subscribe to these to keep UI fast & decoupled.
+
+10) What you get out of this
+
+Deterministic billing tied to a locked rate rule at trip start.
+
+Admin override with full audit.
+
+Two-path assignment (system/manual) with compliance checks.
+
+Client-specific contract pricing + generic fallback.
+
+Zero touch “Completed → Ready to Bill → Billed” path.
+
+If you want, I can follow up with:
+
+Drizzle ORM schema code for these tables,
+
+A /billing/generate controller in Express (using the engine above), and
+
+React forms (Booking Create, Assignment, Trip Close, Billing Confirm) with shadcn/

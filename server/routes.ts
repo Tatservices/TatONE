@@ -3207,4 +3207,297 @@ export function registerScreenshotRoutes(app: express.Application) {
       });
     }
   });
+
+  // === NEW COMPREHENSIVE BOOKING & RATE MANAGEMENT API ROUTES ===
+
+  // Rate Cards API
+  app.get("/api/rate-cards", async (req: Request, res: Response) => {
+    try {
+      const rateCards = await storage.getRateCards();
+      res.json(rateCards);
+    } catch (error) {
+      console.error("Get rate cards error:", error);
+      res.status(500).json({ message: "Failed to get rate cards" });
+    }
+  });
+
+  app.post("/api/rate-cards", async (req: Request, res: Response) => {
+    try {
+      const { insertRateCardSchema } = await import("../shared/schema");
+      const validatedData = insertRateCardSchema.parse(req.body);
+      const rateCard = await storage.createRateCard(validatedData);
+      res.json(rateCard);
+    } catch (error) {
+      console.error("Create rate card error:", error);
+      res.status(500).json({ message: "Failed to create rate card" });
+    }
+  });
+
+  app.put("/api/rate-cards/:id", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      if (!id) return res.status(400).json({ message: "Rate card ID is required" });
+      
+      const rateCard = await storage.updateRateCard(id, req.body);
+      res.json(rateCard);
+    } catch (error) {
+      console.error("Update rate card error:", error);
+      res.status(500).json({ message: "Failed to update rate card" });
+    }
+  });
+
+  // Rate Rules API
+  app.get("/api/rate-rules", async (req: Request, res: Response) => {
+    try {
+      const { rateCardId, clientId } = req.query as any;
+      const rateRules = await storage.getRateRules(rateCardId, clientId);
+      res.json(rateRules);
+    } catch (error) {
+      console.error("Get rate rules error:", error);
+      res.status(500).json({ message: "Failed to get rate rules" });
+    }
+  });
+
+  app.post("/api/rate-rules", async (req: Request, res: Response) => {
+    try {
+      const { insertRateRuleSchema } = await import("../shared/schema");
+      const validatedData = insertRateRuleSchema.parse(req.body);
+      const rateRule = await storage.createRateRule(validatedData);
+      res.json(rateRule);
+    } catch (error) {
+      console.error("Create rate rule error:", error);
+      res.status(500).json({ message: "Failed to create rate rule" });
+    }
+  });
+
+  app.put("/api/rate-rules/:id", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      if (!id) return res.status(400).json({ message: "Rate rule ID is required" });
+      
+      const rateRule = await storage.updateRateRule(id, req.body);
+      res.json(rateRule);
+    } catch (error) {
+      console.error("Update rate rule error:", error);
+      res.status(500).json({ message: "Failed to update rate rule" });
+    }
+  });
+
+  // Comprehensive Bookings API
+  app.get("/api/bookings", async (req: Request, res: Response) => {
+    try {
+      const { status, clientId } = req.query as any;
+      const bookings = await storage.getBookings(status, clientId);
+      res.json(bookings);
+    } catch (error) {
+      console.error("Get bookings error:", error);
+      res.status(500).json({ message: "Failed to get bookings" });
+    }
+  });
+
+  app.post("/api/bookings", async (req: Request, res: Response) => {
+    try {
+      const { insertBookingSchema } = await import("../shared/schema");
+      const validatedData = insertBookingSchema.parse(req.body);
+      const booking = await storage.createBooking(validatedData);
+      res.json(booking);
+    } catch (error) {
+      console.error("Create booking error:", error);
+      res.status(500).json({ message: "Failed to create booking" });
+    }
+  });
+
+  app.put("/api/bookings/:id", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      if (!id) return res.status(400).json({ message: "Booking ID is required" });
+      
+      const booking = await storage.updateBooking(id, req.body);
+      res.json(booking);
+    } catch (error) {
+      console.error("Update booking error:", error);
+      res.status(500).json({ message: "Failed to update booking" });
+    }
+  });
+
+  app.get("/api/bookings/:id", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      if (!id) return res.status(400).json({ message: "Booking ID is required" });
+      
+      const booking = await storage.getBooking(id);
+      if (!booking) {
+        return res.status(404).json({ message: "Booking not found" });
+      }
+      res.json(booking);
+    } catch (error) {
+      console.error("Get booking error:", error);
+      res.status(500).json({ message: "Failed to get booking" });
+    }
+  });
+
+  // Booking Assignment API
+  app.post("/api/bookings/:id/assign", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      if (!id) return res.status(400).json({ message: "Booking ID is required" });
+      
+      const { assignmentRequestSchema } = await import("../shared/schema");
+      const validatedData = assignmentRequestSchema.parse(req.body);
+      
+      const assignment = await storage.assignBooking(id, validatedData);
+      res.json(assignment);
+    } catch (error) {
+      console.error("Assign booking error:", error);
+      res.status(500).json({ message: "Failed to assign booking" });
+    }
+  });
+
+  // Trip Logs API
+  app.get("/api/trip-logs/:bookingId", async (req: Request, res: Response) => {
+    try {
+      const { bookingId } = req.params;
+      if (!bookingId) return res.status(400).json({ message: "Booking ID is required" });
+      
+      const tripLogs = await storage.getTripLogs(bookingId);
+      res.json(tripLogs);
+    } catch (error) {
+      console.error("Get trip logs error:", error);
+      res.status(500).json({ message: "Failed to get trip logs" });
+    }
+  });
+
+  app.post("/api/trip-logs", async (req: Request, res: Response) => {
+    try {
+      const { insertTripLogSchema } = await import("../shared/schema");
+      const validatedData = insertTripLogSchema.parse(req.body);
+      const tripLog = await storage.createTripLog(validatedData);
+      res.json(tripLog);
+    } catch (error) {
+      console.error("Create trip log error:", error);
+      res.status(500).json({ message: "Failed to create trip log" });
+    }
+  });
+
+  app.put("/api/trip-logs/:id", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      if (!id) return res.status(400).json({ message: "Trip log ID is required" });
+      
+      const tripLog = await storage.updateTripLog(id, req.body);
+      res.json(tripLog);
+    } catch (error) {
+      console.error("Update trip log error:", error);
+      res.status(500).json({ message: "Failed to update trip log" });
+    }
+  });
+
+  // Comprehensive Billing API
+  app.get("/api/billing/:bookingId", async (req: Request, res: Response) => {
+    try {
+      const { bookingId } = req.params;
+      if (!bookingId) return res.status(400).json({ message: "Booking ID is required" });
+      
+      const billing = await storage.getBilling(bookingId);
+      res.json(billing);
+    } catch (error) {
+      console.error("Get billing error:", error);
+      res.status(500).json({ message: "Failed to get billing" });
+    }
+  });
+
+  app.post("/api/billing/generate", async (req: Request, res: Response) => {
+    try {
+      const { bookingId } = req.body;
+      if (!bookingId) return res.status(400).json({ message: "Booking ID is required" });
+      
+      // This will implement the deterministic billing calculation
+      const billing = await storage.generateBilling(bookingId);
+      res.json(billing);
+    } catch (error) {
+      console.error("Generate billing error:", error);
+      res.status(500).json({ message: "Failed to generate billing" });
+    }
+  });
+
+  app.put("/api/billing/:id/override", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      if (!id) return res.status(400).json({ message: "Billing ID is required" });
+      
+      const { overrideBy, overrideReason, adjustments } = req.body;
+      if (!overrideBy || !overrideReason) {
+        return res.status(400).json({ message: "Override user and reason are required" });
+      }
+      
+      const billing = await storage.overrideBilling(id, {
+        overrideBy,
+        overrideReason,
+        adjustments
+      });
+      res.json(billing);
+    } catch (error) {
+      console.error("Override billing error:", error);
+      res.status(500).json({ message: "Failed to override billing" });
+    }
+  });
+
+  // Rate Management Analytics
+  app.get("/api/analytics/rate-utilization", async (req: Request, res: Response) => {
+    try {
+      const { from, to, clientId, rateCardId } = req.query as any;
+      
+      if (!from || !to) {
+        return res.status(400).json({ error: "from and to dates are required" });
+      }
+
+      const fromDate = new Date(from);
+      const toDate = new Date(to);
+      
+      const metrics = await storage.getRateUtilizationMetrics(fromDate, toDate, clientId, rateCardId);
+      res.json(metrics);
+    } catch (error) {
+      console.error("Get rate utilization metrics error:", error);
+      res.status(500).json({ error: "Failed to get rate utilization metrics" });
+    }
+  });
+
+  app.get("/api/analytics/booking-metrics", async (req: Request, res: Response) => {
+    try {
+      const { from, to, clientId, status } = req.query as any;
+      
+      if (!from || !to) {
+        return res.status(400).json({ error: "from and to dates are required" });
+      }
+
+      const fromDate = new Date(from);
+      const toDate = new Date(to);
+      
+      const metrics = await storage.getBookingMetrics(fromDate, toDate, clientId, status);
+      res.json(metrics);
+    } catch (error) {
+      console.error("Get booking metrics error:", error);
+      res.status(500).json({ error: "Failed to get booking metrics" });
+    }
+  });
+
+  // Billing Analytics
+  app.get("/api/analytics/billing-summary", async (req: Request, res: Response) => {
+    try {
+      const { from, to, clientId } = req.query as any;
+      
+      if (!from || !to) {
+        return res.status(400).json({ error: "from and to dates are required" });
+      }
+
+      const fromDate = new Date(from);
+      const toDate = new Date(to);
+      
+      const summary = await storage.getBillingSummary(fromDate, toDate, clientId);
+      res.json(summary);
+    } catch (error) {
+      console.error("Get billing summary error:", error);
+      res.status(500).json({ error: "Failed to get billing summary" });
+    }
+  });
 }
