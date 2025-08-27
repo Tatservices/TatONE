@@ -1405,11 +1405,30 @@ export function registerRoutes(app: express.Application) {
         return res.status(400).json({ error: "File URL is required" });
       }
 
-      // Fetch the uploaded file
-      const fileResponse = await fetch(fileUrl);
+      console.log(`Vendor billing import: Processing file "${fileName}" from URL: ${fileUrl.substring(0, 100)}...`);
+
+      // Fetch the uploaded file with timeout
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
+      
+      const fileResponse = await fetch(fileUrl, { 
+        signal: controller.signal,
+        headers: {
+          'User-Agent': 'TAT-Facility-Management-System/1.0'
+        }
+      });
+      clearTimeout(timeoutId);
+      
       if (!fileResponse.ok) {
-        throw new Error("Failed to fetch uploaded file");
+        console.error(`Failed to fetch file: ${fileResponse.status} ${fileResponse.statusText}`);
+        throw new Error(`Failed to fetch uploaded file: ${fileResponse.status} ${fileResponse.statusText}`);
       }
+      
+      console.log(`Successfully fetched file: ${fileResponse.headers.get('content-length')} bytes`);
+      
+      // Check content type
+      const contentType = fileResponse.headers.get('content-type');
+      console.log(`File content type: ${contentType}`);
       
       const fileBuffer = await fileResponse.arrayBuffer();
       const buffer = Buffer.from(fileBuffer);
