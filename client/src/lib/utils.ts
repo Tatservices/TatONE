@@ -91,6 +91,7 @@ export function generateCustomerMessage(data: {
   dateTime: string;
   vehicleType: string;
   pickupLocation: string;
+  pickupLocationMap?: string;
   dropLocation: string;
   vehicleRegNo: string;
   driverName: string;
@@ -98,6 +99,7 @@ export function generateCustomerMessage(data: {
   companyName?: string;
 }): string {
   const companyInfo = data.companyName ? ` (${data.companyName})` : '';
+  const mapInfo = data.pickupLocationMap ? `\n• Pickup Map: ${data.pickupLocationMap}` : '';
   return `Greeting from TatGO✨
 
 TatGO✨ Booking Confirmed ✅
@@ -110,7 +112,7 @@ Your cab booking has been confirmed.
 • Booking ID: ${data.bookingId}
 • Vehicle: ${data.vehicleType} (${data.vehicleRegNo})
 • Date/Time: ${data.dateTime}
-• Route: ${data.pickupLocation} → ${data.dropLocation}
+• Route: ${data.pickupLocation} → ${data.dropLocation}${mapInfo}
 
 👨‍✈️ Driver Information
 • Name: ${data.driverName}
@@ -132,8 +134,10 @@ export function generateDriverMessage(data: {
   dateTime: string;
   vehicleType: string;
   pickupLocation: string;
+  pickupLocationMap?: string;
   dropLocation: string;
 }): string {
+  const mapInfo = data.pickupLocationMap ? `\n• Pickup Map: ${data.pickupLocationMap}` : '';
   return `Greeting from TatGO✨
 
 New Trip Assignment 🚗
@@ -152,7 +156,7 @@ You have been assigned a new trip.
 • Service Type: ${data.bookingType}
 • Vehicle: ${data.vehicleType}
 • Date/Time: ${data.dateTime}
-• Route: ${data.pickupLocation} → ${data.dropLocation}
+• Route: ${data.pickupLocation} → ${data.dropLocation}${mapInfo}
 
 For support or assistance:
 +91 9886852952

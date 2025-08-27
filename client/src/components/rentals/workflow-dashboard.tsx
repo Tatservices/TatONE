@@ -533,8 +533,12 @@ function BookingTableRow({ booking, onUpdate, onDelete, isSelected, onSelect }: 
         <div className="text-sm text-gray-500">{booking.customerPhone}</div>
       </TableCell>
       <TableCell>
-        <div className="text-sm">{booking.dateTime}</div>
-        <div className="text-xs text-gray-500">{booking.vehicleType}</div>
+        <div className="text-sm">{new Date(booking.dateTime).toLocaleDateString()}</div>
+        <div className="text-xs text-gray-500">{new Date(booking.dateTime).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
+      </TableCell>
+      <TableCell>
+        <div className="text-sm font-medium">{booking.vehicleType}</div>
+        <div className="text-xs text-gray-500">{booking.bookingType}</div>
       </TableCell>
       <TableCell>
         <div className="text-sm">{booking.pickupLocation}</div>
@@ -543,9 +547,9 @@ function BookingTableRow({ booking, onUpdate, onDelete, isSelected, onSelect }: 
       <TableCell>
         {booking.driverName ? (
           <div>
+            {booking.vehicleRegNo && <div className="text-xs text-blue-600 font-medium">{booking.vehicleRegNo}</div>}
             <div className="font-medium text-sm">{booking.driverName}</div>
             <div className="text-xs text-gray-500">{booking.driverMobile}</div>
-            {booking.vehicleRegNo && <div className="text-xs text-blue-600">{booking.vehicleRegNo}</div>}
           </div>
         ) : (
           <span className="text-gray-400 text-sm">Not assigned</span>
@@ -1001,8 +1005,9 @@ export default function WorkflowDashboard({ onCreateBooking }: WorkflowDashboard
                     <TableHead className="font-semibold">Booking Details</TableHead>
                     <TableHead className="font-semibold">Customer</TableHead>
                     <TableHead className="font-semibold">Trip Schedule</TableHead>
+                    <TableHead className="font-semibold">Booking Type</TableHead>
                     <TableHead className="font-semibold">Route</TableHead>
-                    <TableHead className="font-semibold">Driver & Vehicle</TableHead>
+                    <TableHead className="font-semibold">Veh No & Driver</TableHead>
                     <TableHead className="font-semibold">Status & Priority</TableHead>
                     <TableHead className="font-semibold text-center">Actions & Messages</TableHead>
                   </TableRow>

@@ -252,6 +252,7 @@ export const carRentals = pgTable("car_rentals", {
   bookingType: text("booking_type").notNull(),
   dateTime: text("date_time").notNull(),
   pickupLocation: text("pickup_location").notNull(),
+  pickupLocationMap: text("pickup_location_map"), // Google Maps URL for enhanced location sharing
   dropLocation: text("drop_location").notNull(),
   vehicleType: text("vehicle_type").notNull(),
   acOption: text("ac_option").notNull(),

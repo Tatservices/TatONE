@@ -24,7 +24,8 @@ const rentalSchema = z.object({
   dateTime: z.string().min(1, "Date & time is required"),
   vehicleType: z.enum(VEHICLE_TYPES),
   acOption: z.enum(AC_OPTIONS),
-  pickupLocation: z.string().min(1, "Pickup location is required"),
+  pickupLocation: z.string().min(1, "Pickup address is required"),
+  pickupLocationMap: z.string().optional(),
   dropLocation: z.string().min(1, "Drop location is required"),
   specialRequirements: z.string().optional(),
   // Driver and vehicle details will be assigned later in workflow
@@ -74,6 +75,7 @@ export default function RentalForm({ editingRental, onCancel }: RentalFormProps)
       vehicleType: (editingRental?.vehicleType as any) || "Hatchback",
       acOption: (editingRental?.acOption as any) || "AC",
       pickupLocation: editingRental?.pickupLocation || "",
+      pickupLocationMap: editingRental?.pickupLocationMap || "",
       dropLocation: editingRental?.dropLocation || "",
       specialRequirements: editingRental?.specialRequirements || "",
       driverName: editingRental?.driverName || "",
@@ -102,6 +104,7 @@ export default function RentalForm({ editingRental, onCancel }: RentalFormProps)
           vehicleType: editingRental.vehicleType as any,
           acOption: (editingRental.acOption as any) || "AC",
           pickupLocation: editingRental.pickupLocation,
+          pickupLocationMap: editingRental.pickupLocationMap,
           dropLocation: editingRental.dropLocation,
           specialRequirements: editingRental.specialRequirements,
           vehicleRegNo: editingRental.vehicleRegNo,
@@ -489,9 +492,9 @@ export default function RentalForm({ editingRental, onCancel }: RentalFormProps)
               name="pickupLocation"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Pickup Location *</FormLabel>
+                  <FormLabel>Pickup Address *</FormLabel>
                   <FormControl>
-                    <Input placeholder="Enter pickup location" className="tat-form-input" {...field} />
+                    <Input placeholder="Enter pickup address" className="tat-form-input" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -511,6 +514,22 @@ export default function RentalForm({ editingRental, onCancel }: RentalFormProps)
               )}
             />
           </div>
+
+          {/* Pickup Location Map */}
+          <FormField
+            control={form.control}
+            name="pickupLocationMap"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Pickup Location Map</FormLabel>
+                <FormControl>
+                  <Input placeholder="Enter Google Maps URL for precise location sharing" className="tat-form-input" {...field} />
+                </FormControl>
+                <FormMessage />
+                <p className="text-xs text-gray-500">Optional: Add Google Maps URL to help driver and customer locate pickup point easily</p>
+              </FormItem>
+            )}
+          />
 
           {/* Special Requirements */}
           <FormField
