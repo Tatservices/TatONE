@@ -11,11 +11,10 @@ import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import type { ActiveClient, ClientRate } from '@shared/schema';
 import { VEHICLE_TYPES } from '@/types';
-import { Plus, CreditCard, Edit, Trash2, Grid3X3, FileSpreadsheet } from 'lucide-react';
+import { Edit, Trash2, FileSpreadsheet, Plus } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import MultiCategoryRateCard from './multi-category-rate-card';
 import RateCardExcelImport from './rate-card-excel-import';
 
 const SERVICE_TYPES = ['Local', 'Outstation', 'Airport Transfer', 'Custom Trip'];
@@ -42,9 +41,7 @@ type RateFormData = z.infer<typeof rateFormSchema>;
 export default function RateManagement() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [isMultiCategoryOpen, setIsMultiCategoryOpen] = useState(false);
   const [isExcelImportOpen, setIsExcelImportOpen] = useState(false);
   const [selectedRate, setSelectedRate] = useState<ClientRate | null>(null);
 
@@ -68,23 +65,22 @@ export default function RateManagement() {
     return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(parseFloat(amount));
   };
 
-  // Create rate mutation
-  const createRateMutation = useMutation({
-    mutationFn: async (data: RateFormData) => {
-      return await apiRequest('POST', '/api/client-rates', data);
+  // Delete rate mutation
+  const deleteRateMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return await apiRequest('DELETE', `/api/client-rates/${id}`);
     },
     onSuccess: () => {
       toast({
         title: 'Success',
-        description: 'Rate card created successfully',
+        description: 'Rate card deleted successfully',
       });
       queryClient.invalidateQueries({ queryKey: ['/api/client-rates'] });
-      setIsCreateDialogOpen(false);
     },
     onError: () => {
       toast({
         title: 'Error',
-        description: 'Failed to create rate card',
+        description: 'Failed to delete rate card',
         variant: 'destructive',
       });
     },
@@ -113,27 +109,6 @@ export default function RateManagement() {
     },
   });
 
-  // Delete rate mutation
-  const deleteRateMutation = useMutation({
-    mutationFn: async (id: string) => {
-      return await apiRequest('DELETE', `/api/client-rates/${id}`);
-    },
-    onSuccess: () => {
-      toast({
-        title: 'Success',
-        description: 'Rate card deleted successfully',
-      });
-      queryClient.invalidateQueries({ queryKey: ['/api/client-rates'] });
-    },
-    onError: () => {
-      toast({
-        title: 'Error',
-        description: 'Failed to delete rate card',
-        variant: 'destructive',
-      });
-    },
-  });
-
   return (
     <div className="space-y-6">
       {/* Header with Enhanced Title */}
@@ -149,44 +124,13 @@ export default function RateManagement() {
             </div>
           </div>
           <div>
-            <div className="flex gap-3">
-              <Button 
-                className="bg-white text-blue-600 hover:bg-blue-50 font-semibold px-6 py-3 shadow-lg"
-                onClick={() => setIsExcelImportOpen(true)}
-              >
-                <FileSpreadsheet className="w-5 h-5 mr-2" />
-                Excel Import
-              </Button>
-              
-              <Button 
-                variant="outline"
-                className="bg-white text-gray-700 hover:bg-gray-50 font-semibold px-6 py-3 shadow-lg"
-                onClick={() => setIsMultiCategoryOpen(true)}
-              >
-                <Grid3X3 className="w-5 h-5 mr-2" />
-                Multi-Category
-              </Button>
-              
-              <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button variant="outline" className="bg-white text-gray-700 hover:bg-gray-50 font-semibold px-4 py-3 shadow-lg">
-                    <Plus className="w-5 h-5 mr-2" />
-                    Single Rate
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-                  <DialogHeader>
-                    <DialogTitle>Create Single Rate Card</DialogTitle>
-                  </DialogHeader>
-                  <RateCardForm
-                    onSubmit={createRateMutation.mutate}
-                    isLoading={createRateMutation.isPending}
-                    clients={activeClients || []}
-                    onCancel={() => setIsCreateDialogOpen(false)}
-                  />
-                </DialogContent>
-              </Dialog>
-            </div>
+            <Button 
+              className="bg-white text-blue-600 hover:bg-blue-50 font-semibold px-6 py-3 shadow-lg"
+              onClick={() => setIsExcelImportOpen(true)}
+            >
+              <FileSpreadsheet className="w-5 h-5 mr-2" />
+              Excel Import
+            </Button>
           </div>
         </div>
       </div>
@@ -309,11 +253,6 @@ export default function RateManagement() {
         </DialogContent>
       </Dialog>
       
-      {/* Multi-Category Rate Card Dialog */}
-      <MultiCategoryRateCard 
-        isOpen={isMultiCategoryOpen} 
-        onClose={() => setIsMultiCategoryOpen(false)} 
-      />
       
       {/* Excel Import Dialog */}
       <RateCardExcelImport 

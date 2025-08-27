@@ -164,16 +164,16 @@ export default function RateCardExcelImport({ isOpen, onClose }: RateCardExcelIm
             serviceType: rate.serviceType,
             vehicleType: rate.vehicleType,
             baseRate: rate.baseRate.toString(),
-            extraKmsRate: rate.extraKmsRate ? rate.extraKmsRate.toString() : null,
-            extraHourRate: rate.extraHourRate ? rate.extraHourRate.toString() : null,
-            dayAllowanceRate: rate.dayAllowanceRate ? rate.dayAllowanceRate.toString() : null,
-            nightAllowanceRate: rate.nightAllowanceRate ? rate.nightAllowanceRate.toString() : null,
-            tollFees: rate.tollFees ? rate.tollFees.toString() : null,
-            parkingFees: rate.parkingFees ? rate.parkingFees.toString() : null,
+            extraKmsRate: rate.extraKmsRate ? rate.extraKmsRate.toString() : undefined,
+            extraHourRate: rate.extraHourRate ? rate.extraHourRate.toString() : undefined,
+            dayAllowanceRate: rate.dayAllowanceRate ? rate.dayAllowanceRate.toString() : undefined,
+            nightAllowanceRate: rate.nightAllowanceRate ? rate.nightAllowanceRate.toString() : undefined,
+            tollFees: rate.tollFees ? rate.tollFees.toString() : undefined,
+            parkingFees: rate.parkingFees ? rate.parkingFees.toString() : undefined,
             gstPercentage: rate.gstPercentage ? rate.gstPercentage.toString() : '18.00',
             effectiveDate: data.effectiveDate,
             isActive: true,
-            notes: rate.notes || null,
+            notes: rate.notes || undefined,
           })
         );
       return Promise.all(promises);
