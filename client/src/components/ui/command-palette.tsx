@@ -58,10 +58,24 @@ const quickActions = [
 
 const allCommands = [...navigationItems, ...systemActions, ...quickActions];
 
-// Feedback logging utility - now saves to server with enhanced rejection tracking
-function saveFeedback(query: string, aiPath: string, feedback: "correct" | "wrong" | "not_helpful" | "dismissed", userAction?: string) {
-  // Save to localStorage for immediate access
+// Enhanced feedback logging utility with duplicate prevention
+function saveFeedback(query: string, aiPath: string, feedback: "correct" | "wrong" | "not_helpful" | "dismissed", userAction?: string, onComplete?: () => void) {
+  // Check for recent duplicate feedback
   const logs = JSON.parse(localStorage.getItem("ai_feedback") || "[]");
+  const recentFeedback = logs.slice(-5).find((entry: any) => 
+    entry.query === query && 
+    entry.ai_suggestion === aiPath && 
+    entry.feedback === feedback &&
+    (Date.now() - new Date(entry.timestamp).getTime()) < 2000 // Within 2 seconds
+  );
+  
+  if (recentFeedback) {
+    console.log("Duplicate feedback prevented");
+    if (onComplete) onComplete();
+    return;
+  }
+  
+  // Save to localStorage for immediate access
   const entry = { 
     query, 
     ai_suggestion: aiPath, 
@@ -83,7 +97,14 @@ function saveFeedback(query: string, aiPath: string, feedback: "correct" | "wron
       path: userAction || aiPath,
       userId: "current-user" // TODO: get from auth context
     })
-  }).catch(err => console.log("Failed to save feedback to server:", err));
+  })
+  .then(() => {
+    if (onComplete) onComplete();
+  })
+  .catch(err => {
+    console.log("Failed to save feedback to server:", err);
+    if (onComplete) onComplete();
+  });
 }
 
 // Track when AI suggestions are dismissed without action
@@ -104,6 +125,7 @@ function AICopilotPanel({ query, onNavigate, onSuggestionReceived }: {
   onSuggestionReceived?: (query: string, path: string) => void;
 }) {
   const [loading, setLoading] = useState(false);
+  const [feedbackSubmitted, setFeedbackSubmitted] = useState<string | null>(null);
   const [result, setResult] = useState<{ 
     action?: string; 
     path?: string; 
@@ -115,6 +137,7 @@ function AICopilotPanel({ query, onNavigate, onSuggestionReceived }: {
   useEffect(() => {
     if (!query.trim()) {
       setResult(null);
+      setFeedbackSubmitted(null);
       return;
     }
     
@@ -216,14 +239,17 @@ function AICopilotPanel({ query, onNavigate, onSuggestionReceived }: {
             <div className="space-y-2">
               <Button 
                 onClick={() => {
-                  saveFeedback(query, result.path!, "correct");
+                  if (feedbackSubmitted) return;
+                  setFeedbackSubmitted("navigated");
+                  saveFeedback(query, result.path!, "correct", result.path!);
                   onNavigate(result.path!);
                 }} 
                 className="bg-blue-600 hover:bg-blue-700 w-full"
+                disabled={feedbackSubmitted === "navigated"}
                 data-testid="ai-action-button"
               >
                 <Sparkles className="h-4 w-4 mr-2" />
-                {result.action}
+                {feedbackSubmitted === "navigated" ? "Navigating..." : result.action}
               </Button>
               
               {/* Enhanced Feedback buttons with rejection tracking */}
@@ -232,43 +258,84 @@ function AICopilotPanel({ query, onNavigate, onSuggestionReceived }: {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => saveFeedback(query, result.path!, "correct")}
-                    className="flex-1 text-xs bg-green-50 hover:bg-green-100 text-green-700 border-green-200"
+                    onClick={() => {
+                      if (feedbackSubmitted) return;
+                      setFeedbackSubmitted("correct");
+                      saveFeedback(query, result.path!, "correct", result.path!, () => {
+                        setTimeout(() => setFeedbackSubmitted(null), 1500);
+                      });
+                    }}
+                    disabled={!!feedbackSubmitted}
+                    className={`flex-1 text-xs transition-all ${
+                      feedbackSubmitted === "correct" 
+                        ? "bg-green-200 text-green-800 border-green-300"
+                        : "bg-green-50 hover:bg-green-100 text-green-700 border-green-200"
+                    }`}
                     data-testid="feedback-correct"
                   >
-                    ✅ Helpful
+                    {feedbackSubmitted === "correct" ? "✅ Thanks!" : "✅ Helpful"}
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => saveFeedback(query, result.path!, "wrong")}
-                    className="flex-1 text-xs bg-red-50 hover:bg-red-100 text-red-700 border-red-200"
+                    onClick={() => {
+                      if (feedbackSubmitted) return;
+                      setFeedbackSubmitted("wrong");
+                      saveFeedback(query, result.path!, "wrong", result.path!, () => {
+                        setTimeout(() => setFeedbackSubmitted(null), 1500);
+                      });
+                    }}
+                    disabled={!!feedbackSubmitted}
+                    className={`flex-1 text-xs transition-all ${
+                      feedbackSubmitted === "wrong" 
+                        ? "bg-red-200 text-red-800 border-red-300"
+                        : "bg-red-50 hover:bg-red-100 text-red-700 border-red-200"
+                    }`}
                     data-testid="feedback-wrong"
                   >
-                    ❌ Wrong
+                    {feedbackSubmitted === "wrong" ? "❌ Noted" : "❌ Wrong"}
                   </Button>
                 </div>
                 <div className="flex gap-2">
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => saveFeedback(query, result.path!, "not_helpful")}
-                    className="flex-1 text-xs bg-orange-50 hover:bg-orange-100 text-orange-700 border-orange-200"
+                    onClick={() => {
+                      if (feedbackSubmitted) return;
+                      setFeedbackSubmitted("not_helpful");
+                      saveFeedback(query, result.path!, "not_helpful", result.path!, () => {
+                        setTimeout(() => setFeedbackSubmitted(null), 1500);
+                      });
+                    }}
+                    disabled={!!feedbackSubmitted}
+                    className={`flex-1 text-xs transition-all ${
+                      feedbackSubmitted === "not_helpful" 
+                        ? "bg-orange-200 text-orange-800 border-orange-300"
+                        : "bg-orange-50 hover:bg-orange-100 text-orange-700 border-orange-200"
+                    }`}
                     data-testid="feedback-not-helpful"
                   >
-                    🤔 Not Helpful
+                    {feedbackSubmitted === "not_helpful" ? "🤔 Got it" : "🤔 Not Helpful"}
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => {
-                      saveFeedback(query, result.path!, "dismissed", "manual_dismiss");
-                      // Could close the panel or clear the query here
+                      if (feedbackSubmitted) return;
+                      setFeedbackSubmitted("dismissed");
+                      saveFeedback(query, result.path!, "dismissed", "manual_dismiss", () => {
+                        setTimeout(() => setFeedbackSubmitted(null), 1500);
+                      });
                     }}
-                    className="flex-1 text-xs bg-gray-50 hover:bg-gray-100 text-gray-700 border-gray-200"
+                    disabled={!!feedbackSubmitted}
+                    className={`flex-1 text-xs transition-all ${
+                      feedbackSubmitted === "dismissed" 
+                        ? "bg-gray-200 text-gray-800 border-gray-300"
+                        : "bg-gray-50 hover:bg-gray-100 text-gray-700 border-gray-200"
+                    }`}
                     data-testid="feedback-dismiss"
                   >
-                    🚫 Dismiss
+                    {feedbackSubmitted === "dismissed" ? "🚫 Dismissed" : "🚫 Dismiss"}
                   </Button>
                 </div>
               </div>
