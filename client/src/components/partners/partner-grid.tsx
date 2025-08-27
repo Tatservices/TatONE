@@ -81,10 +81,6 @@ export default function PartnerGrid() {
             </form>
           </div>
           <div className="flex gap-2">
-            <Button className="bg-blue-600 hover:bg-blue-700 text-white" data-testid="button-add-partner">
-              <span className="material-icons mr-2">add</span>
-              Add Partner
-            </Button>
             <Button 
               variant="outline" 
               className="border-gray-300" 
