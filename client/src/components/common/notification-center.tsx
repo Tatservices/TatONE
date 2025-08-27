@@ -126,11 +126,13 @@ export default function NotificationCenter() {
         })
         .slice(0, 5) // Limit to 5 most recent
         .forEach(enquiry => {
+          const companyName = enquiry.companyName || 'Unknown Company';
+          const services = enquiry.serviceCategories?.join(', ') || 'services';
           notifications.push({
             id: `enquiry-${enquiry.id}`,
             type: 'enquiry',
             title: 'New Client Enquiry',
-            message: `${enquiry.companyName} requested ${enquiry.serviceCategories?.join(', ') || 'services'}`,
+            message: `${companyName} requested ${services}`,
             timestamp: new Date(enquiry.createdAt),
             priority: 'medium',
             read: false,
@@ -146,11 +148,12 @@ export default function NotificationCenter() {
         .slice(0, 5) // Limit to 5 most recent
         .forEach(ticket => {
           const priority = ticket.priority === 'critical' ? 'high' : ticket.priority === 'high' ? 'medium' : 'low';
+          const ticketMessage = ticket.issue || ticket.description || 'No description available';
           notifications.push({
             id: `ticket-${ticket.id}`,
             type: 'ticket',
             title: 'Service Ticket Requires Attention',
-            message: `${ticket.ticketId}: ${ticket.issue.substring(0, 50)}${ticket.issue.length > 50 ? '...' : ''}`,
+            message: `${ticket.ticketId || 'N/A'}: ${ticketMessage.substring(0, 50)}${ticketMessage.length > 50 ? '...' : ''}`,
             timestamp: new Date(ticket.createdAt),
             priority,
             read: false,
