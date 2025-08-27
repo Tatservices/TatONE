@@ -26,6 +26,7 @@ import { StatusChip } from "@/components/ui/status-chip";
 import { DashboardCardSkeleton } from "@/components/ui/skeleton";
 import { useSimpleAuth } from "@/components/auth/SimpleAuthProvider";
 import { useToast } from "@/hooks/use-toast";
+import NotificationCenter from "@/components/common/notification-center";
 import { DashboardTopKpis } from "@/features/dashboard/DashboardTopKpis";
 
 // KPI Cards Component for Partners - Positioned at the very top
@@ -810,25 +811,8 @@ export default function Dashboard() {
               Import
             </Button>
             
-            {/* Notification Icon */}
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              className="relative text-white hover:bg-blue-600"
-              onClick={() => {
-                toast({
-                  title: "Notifications",
-                  description: `You have ${stats?.totalEnquiries || 0} pending enquiries and ${stats?.openTickets || 0} open tickets.`,
-                });
-              }}
-            >
-              <Bell size={20} />
-              {((stats?.totalEnquiries || 0) + (stats?.openTickets || 0)) > 0 && (
-                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
-                  {(stats?.totalEnquiries || 0) + (stats?.openTickets || 0)}
-                </span>
-              )}
-            </Button>
+            {/* Enhanced Notification Center */}
+            <NotificationCenter />
 
 
             {/* Enhanced User Profile Dropdown 2.0 */}
