@@ -1407,12 +1407,19 @@ export function registerRoutes(app: express.Application) {
 
       console.log(`Vendor billing import: Processing file "${fileName}" from URL: ${fileUrl.substring(0, 100)}...`);
 
+      // For Google Cloud Storage, we need to convert the PUT upload URL to a GET download URL
+      // The uploaded file URL should be accessible with GET method
+      const downloadUrl = fileUrl.split('?')[0]; // Remove query parameters as they're for PUT only
+      
+      console.log(`Attempting to download from: ${downloadUrl}`);
+      
       // Fetch the uploaded file with timeout
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
       
-      const fileResponse = await fetch(fileUrl, { 
+      const fileResponse = await fetch(downloadUrl, { 
         signal: controller.signal,
+        method: 'GET',
         headers: {
           'User-Agent': 'TAT-Facility-Management-System/1.0'
         }

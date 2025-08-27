@@ -296,23 +296,7 @@ export default function ClientGrid() {
             </div>
             
             <div className="flex gap-2">
-              <Dialog>
-                <DialogTrigger asChild>
-                  <Button
-                    className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white flex items-center gap-2"
-                    data-testid="button-add-client"
-                  >
-                    <Plus className="h-4 w-4" />
-                    Add Client
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
-                  <DialogHeader>
-                    <DialogTitle>Add New Active Client</DialogTitle>
-                  </DialogHeader>
-                  <ClientForm />
-                </DialogContent>
-              </Dialog>
+              {/* Add Client button removed - using the one in page header instead */}
             </div>
           </div>
         </div>

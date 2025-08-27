@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { getStatusColor } from "@/lib/utils";
@@ -11,19 +11,42 @@ import { ServicePartner } from "@shared/schema";
 import { useIsAdmin } from "@/lib/admin-utils";
 import { Download, Search, Plus, Edit, MessageSquare, Trash2, Star, Building } from "lucide-react";
 import PartnerForm from "@/components/partners/partner-form";
+import { openModalParam, closeModalParam, currentModal, modalId } from "@/lib/url";
 
 export default function PartnerGrid() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedPartner, setSelectedPartner] = useState<ServicePartner | null>(null);
+  const [internalModalOpen, setInternalModalOpen] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const isAdmin = useIsAdmin();
 
-  const handleEditSuccess = () => {
-    setIsEditDialogOpen(false);
-    setSelectedPartner(null);
-  };
+  // Modal state management
+  const isNewModalOpen = currentModal() === 'partner-new';
+  const isEditModalOpen = currentModal() === 'partner-edit';
+  const editPartnerId = modalId();
+
+  useEffect(() => {
+    const open = isNewModalOpen || isEditModalOpen;
+    setInternalModalOpen(open);
+    
+    if (isEditModalOpen && editPartnerId) {
+      const partner = partners?.find(p => p.id === editPartnerId);
+      setSelectedPartner(partner || null);
+    } else {
+      setSelectedPartner(null);
+    }
+  }, [isNewModalOpen, isEditModalOpen, editPartnerId, partners]);
+
+  useEffect(() => {
+    const onPop = () => {
+      const modal = currentModal();
+      setInternalModalOpen(modal === 'partner-new' || modal === 'partner-edit');
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
 
   const { data: partners, isLoading } = useQuery<ServicePartner[]>({
     queryKey: ["/api/service-partners", searchQuery],
@@ -93,10 +116,7 @@ export default function PartnerGrid() {
             <Button 
               className="bg-blue-600 hover:bg-blue-700 text-white" 
               data-testid="button-add-partner"
-              onClick={() => {
-                // Navigate to the main partners page that has the dialog
-                window.location.href = '/partners';
-              }}
+              onClick={() => openModalParam('partner-new')}
               title="Add new service partner"
             >
               <Plus className="h-4 w-4 mr-2" />
@@ -131,7 +151,11 @@ export default function PartnerGrid() {
             </div>
             <h3 className="text-lg font-medium text-gray-900 mb-2">No Service Partners</h3>
             <p className="text-gray-600 mb-6">Add your first service partner to get started.</p>
-            <Button className="bg-blue-600 hover:bg-blue-700 text-white" title="Add new service partner">
+            <Button 
+              className="bg-blue-600 hover:bg-blue-700 text-white" 
+              title="Add new service partner"
+              onClick={() => openModalParam('partner-new')}
+            >
               <Plus className="h-4 w-4 mr-2" />
               Add Partner
             </Button>
@@ -199,10 +223,7 @@ export default function PartnerGrid() {
                           size="sm" 
                           variant="outline"
                           className="h-8 w-8 p-0"
-                          onClick={() => {
-                            setSelectedPartner(partner);
-                            setIsEditDialogOpen(true);
-                          }}
+                          onClick={() => openModalParam('partner-edit', { id: partner.id })}
                           title="Edit partner information"
                           data-testid={`button-edit-${partner.id}`}
                         >
@@ -253,25 +274,30 @@ export default function PartnerGrid() {
         )}
       </div>
 
-      {/* Edit Partner Dialog */}
-      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+      {/* Partner Modal Dialog */}
+      <Dialog open={internalModalOpen} onOpenChange={(v) => !v && closeModalParam()}>
         <DialogContent 
           className="sm:max-w-4xl w-[min(92vw,920px)] max-h-[85vh] overflow-y-auto rounded-2xl
-                     border-0 shadow-2xl z-[70] bg-white dark:bg-neutral-900"
+                     border-0 shadow-2xl z-[80] bg-white dark:bg-neutral-900"
           aria-describedby={undefined}
         >
           <DialogHeader>
-            <DialogTitle>Edit Service Partner</DialogTitle>
+            <DialogTitle>{isNewModalOpen ? "Add Service Partner" : "Edit Service Partner"}</DialogTitle>
             <DialogDescription>
-              Update the service partner information and capabilities
+              {isNewModalOpen 
+                ? "Add a new service partner to your network" 
+                : "Update the service partner information and capabilities"
+              }
             </DialogDescription>
           </DialogHeader>
-          {selectedPartner && (
-            <PartnerForm 
-              initialData={selectedPartner} 
-              onSuccess={handleEditSuccess} 
-            />
-          )}
+          <PartnerForm 
+            initialData={isEditModalOpen ? selectedPartner : undefined} 
+            onSuccess={() => {
+              closeModalParam();
+              setInternalModalOpen(false);
+              queryClient.invalidateQueries({ queryKey: ["/api/service-partners"] });
+            }} 
+          />
         </DialogContent>
       </Dialog>
     </div>
