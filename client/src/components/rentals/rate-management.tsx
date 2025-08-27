@@ -11,11 +11,12 @@ import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import type { ActiveClient, ClientRate } from '@shared/schema';
 import { VEHICLE_TYPES } from '@/types';
-import { Plus, CreditCard, Edit, Trash2, Grid3X3 } from 'lucide-react';
+import { Plus, CreditCard, Edit, Trash2, Grid3X3, FileSpreadsheet } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import MultiCategoryRateCard from './multi-category-rate-card';
+import RateCardExcelImport from './rate-card-excel-import';
 
 const SERVICE_TYPES = ['Local', 'Outstation', 'Airport Transfer', 'Custom Trip'];
 
@@ -44,6 +45,7 @@ export default function RateManagement() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isMultiCategoryOpen, setIsMultiCategoryOpen] = useState(false);
+  const [isExcelImportOpen, setIsExcelImportOpen] = useState(false);
   const [selectedRate, setSelectedRate] = useState<ClientRate | null>(null);
 
   // Fetch active clients
@@ -150,17 +152,26 @@ export default function RateManagement() {
             <div className="flex gap-3">
               <Button 
                 className="bg-white text-blue-600 hover:bg-blue-50 font-semibold px-6 py-3 shadow-lg"
+                onClick={() => setIsExcelImportOpen(true)}
+              >
+                <FileSpreadsheet className="w-5 h-5 mr-2" />
+                Excel Import
+              </Button>
+              
+              <Button 
+                variant="outline"
+                className="bg-white text-gray-700 hover:bg-gray-50 font-semibold px-6 py-3 shadow-lg"
                 onClick={() => setIsMultiCategoryOpen(true)}
               >
                 <Grid3X3 className="w-5 h-5 mr-2" />
-                Multi-Category Rate Card
+                Multi-Category
               </Button>
               
               <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
                 <DialogTrigger asChild>
-                  <Button variant="outline" className="bg-white text-gray-700 hover:bg-gray-50 font-semibold px-6 py-3 shadow-lg">
+                  <Button variant="outline" className="bg-white text-gray-700 hover:bg-gray-50 font-semibold px-4 py-3 shadow-lg">
                     <Plus className="w-5 h-5 mr-2" />
-                    Single Rate Card
+                    Single Rate
                   </Button>
                 </DialogTrigger>
                 <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -302,6 +313,12 @@ export default function RateManagement() {
       <MultiCategoryRateCard 
         isOpen={isMultiCategoryOpen} 
         onClose={() => setIsMultiCategoryOpen(false)} 
+      />
+      
+      {/* Excel Import Dialog */}
+      <RateCardExcelImport 
+        isOpen={isExcelImportOpen} 
+        onClose={() => setIsExcelImportOpen(false)} 
       />
     </div>
   );

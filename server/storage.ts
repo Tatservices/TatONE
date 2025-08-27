@@ -648,7 +648,7 @@ export class DatabaseStorage implements IStorage {
         customerComplaints: feedbackData.customerComplaints,
         feedbackDate: sql`now()`,
         feedbackStatus: "received",
-        status: "feedback_pending",
+        status: "billing_pending", // Move to billing step after feedback
         updatedAt: sql`now()`,
       })
       .where(eq(carRentals.id, id))

@@ -114,7 +114,7 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
 
   const userRole = currentUser?.role || currentUser?.user?.role;
   const isAdmin = userRole === "admin" || userRole === "super_admin";
-  const isWorkflowCompleted = ["closed", "billing_pending"].includes(booking.status);
+  const isWorkflowCompleted = ["closed"].includes(booking.status);
   
   // Debug log
   console.log("Edit Form - User Role:", userRole, "Is Admin:", isAdmin, "Workflow Completed:", isWorkflowCompleted, "Booking Status:", booking.status);
@@ -183,10 +183,13 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
                 <Car className="w-4 h-4 mr-2" />
                 Trip Details
               </TabsTrigger>
-              <TabsTrigger value="billing">
-                <Receipt className="w-4 h-4 mr-2" />
-                {booking.billingStatus === "generated" ? "Bill View" : "Billing"}
-              </TabsTrigger>
+              {/* Show Billing tab when feedback is received or booking is in billing stage */}
+              {(booking.feedbackStatus === "received" || ["billing_pending", "closed"].includes(booking.status)) && (
+                <TabsTrigger value="billing">
+                  <Receipt className="w-4 h-4 mr-2" />
+                  {booking.billingStatus === "generated" ? "Bill View" : "Billing"}
+                </TabsTrigger>
+              )}
               {booking.billingStatus === "generated" && isAdmin && (
                 <TabsTrigger value="billing-edit">
                   <Receipt className="w-4 h-4 mr-2" />
@@ -563,15 +566,17 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
               </Card>
             </TabsContent>
 
-            <TabsContent value="billing" className="space-y-4">
-              {/* Show billing display if bill is generated (check both billingStatus and invoiceNumber) */}
-              {(booking.billingStatus === "generated" || booking.invoiceNumber) ? (
-                <BillingDisplay 
-                  booking={booking} 
-                  onEdit={() => setActiveTab("billing-edit")}
-                  readonly={!isAdmin}
-                />
-              ) : (
+            {/* Show Billing tab content when feedback is received or booking is in billing stage */}
+            {(booking.feedbackStatus === "received" || ["billing_pending", "closed"].includes(booking.status)) && (
+              <TabsContent value="billing" className="space-y-4">
+                {/* Show billing display if bill is generated (check both billingStatus and invoiceNumber) */}
+                {(booking.billingStatus === "generated" || booking.invoiceNumber) ? (
+                  <BillingDisplay 
+                    booking={booking} 
+                    onEdit={() => setActiveTab("billing-edit")}
+                    readonly={!isAdmin}
+                  />
+                ) : (
                 <>
                   {/* Automated Billing Component */}
                   <AutomatedBilling 
@@ -592,8 +597,9 @@ export default function ComprehensiveEditForm({ booking, onSuccess, onCancel }: 
                   
                   <EnhancedBillingForm form={form} booking={booking} />
                 </>
-              )}
-            </TabsContent>
+                )}
+              </TabsContent>
+            )}
 
             <TabsContent value="billing-edit" className="space-y-4">
               <div className="mb-4">
