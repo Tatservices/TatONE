@@ -1,0 +1,156 @@
+Below is a drop-in React + Tailwind header that:
+
+Highlights the TatONE wordmark with a subtle gradient
+
+Shows the tagline “One Unified Platform”
+
+Preserves your Export / Import / Notifications / Avatar buttons
+
+Sticks to the top with blur, works great on small screens
+
+1) Branding header component
+
+src/components/layout/TatOneHeader.tsx
+
+import { Download, Upload, Bell, ChevronDown } from "lucide-react";
+
+/** Wordmark with TatONE emphasis */
+function TatOneWordmark({ className = "" }: { className?: string }) {
+  return (
+    <div className={`leading-tight ${className}`}>
+      <div className="flex items-baseline gap-2">
+        <span className="text-xs font-medium text-slate-500 tracking-wide uppercase">
+          TAT Integrated Facility Management
+        </span>
+      </div>
+      <div className="flex items-end gap-3">
+        <h1 className="font-heading font-semibold text-[22px] sm:text-[24px] -mt-0.5 tracking-[-0.02em]">
+          Operate faster with{" "}
+          <span className="bg-gradient-to-r from-[#1E40AF] to-[#16A34A] bg-clip-text text-transparent">
+            TatONE
+          </span>
+        </h1>
+        <span className="hidden sm:inline text-[12px] text-slate-600 pl-2">
+          • <span className="font-medium text-slate-700">One Unified Platform</span>
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export default function TatOneHeader() {
+  return (
+    <header className="sticky top-0 z-40 border-b bg-white/80 backdrop-blur supports-[backdrop-filter]:bg-white/60">
+      <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
+        <div className="flex h-16 items-center justify-between gap-3">
+          {/* Left: brand */}
+          <div className="min-w-0">
+            <TatOneWordmark />
+          </div>
+
+          {/* Right: actions (kept from your header) */}
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <button
+              type="button"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#f97316] text-white px-3 py-2 text-sm hover:brightness-95"
+              aria-label="Export data"
+            >
+              <Download className="h-4 w-4" />
+              <span className="hidden sm:inline">Export</span>
+            </button>
+
+            <button
+              type="button"
+              className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-slate-50"
+              aria-label="Import data"
+            >
+              <Upload className="h-4 w-4" />
+              <span className="hidden sm:inline">Import</span>
+            </button>
+
+            <button
+              type="button"
+              className="relative rounded-lg p-2 hover:bg-slate-50"
+              aria-label="Notifications"
+            >
+              <Bell className="h-5 w-5 text-slate-600" />
+              {/* optional unread dot */}
+              {/* <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-emerald-500" /> */}
+            </button>
+
+            {/* Profile */}
+            <div className="h-6 w-px bg-slate-200 mx-1 hidden sm:block" />
+            <button
+              type="button"
+              className="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 hover:bg-slate-50"
+              aria-haspopup="menu"
+              aria-expanded="false"
+            >
+              <div className="size-6 rounded-full bg-gradient-to-br from-indigo-500 to-blue-600 text-white grid place-items-center text-xs font-semibold">
+                A
+              </div>
+              <span className="hidden sm:inline text-sm">admin</span>
+              <ChevronDown className="h-4 w-4 text-slate-500" />
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+2) Use it in your layout
+// src/components/layout/AppLayout.tsx
+import TatOneHeader from "@/components/layout/TatOneHeader";
+
+export default function AppLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <TatOneHeader />
+      <main className="mx-auto max-w-[1200px] px-4 sm:px-6 py-6">
+        {children}
+      </main>
+    </div>
+  );
+}
+
+3) Typography & color reminders
+
+Make sure you’ve set the fonts and colors we used earlier:
+
+Fonts: Poppins for headings (font-heading), Inter for body (font-body)
+
+Brand colors:
+
+tat.blue #1E40AF
+
+tat.green #16A34A
+
+(We used a gradient from these on “TatONE”)
+
+If you haven’t yet, add to tailwind.config.js:
+
+extend: {
+  colors: { tat: { blue:"#1E40AF", green:"#16A34A" } },
+  fontFamily: { heading:["Poppins","ui-sans-serif"], body:["Inter","ui-sans-serif"] },
+}
+
+4) Micro-copy options
+
+If you want a shorter line under the brand:
+
+“One Unified Platform for Enquiries, Partners, Bookings, SLAs & Billing”
+
+“Plan, Execute, Measure — from booking to billing”
+
+Replace the little bullet line accordingly in TatOneWordmark.
+
+Why this works
+
+TatONE visually pops (gradient + tracking), while the tagline anchors the brand promise.
+
+Actions remain exactly where users expect (right side, compact labels on mobile).
+
+Sticky + blur header keeps the workspace feeling premium and consistent.
+
+Want a dark-mode variant or add a slim sub-header (date filter / breadcrumbs) beneath this? Say the word and I’ll drop it in.
