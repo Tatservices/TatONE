@@ -1642,7 +1642,18 @@ export function registerRoutes(app: express.Application) {
       }
 
       // Fetch the uploaded file
-      const fileResponse = await fetch(fileUrl);
+      // For Google Cloud Storage, we need to convert the PUT upload URL to a GET download URL
+      // The uploaded file URL should be accessible with GET method
+      const downloadUrl = fileUrl.split('?')[0]; // Remove query parameters as they're for PUT only
+      
+      console.log(`Client billing import: Processing file "${fileName}" from URL: ${downloadUrl}`);
+      
+      const fileResponse = await fetch(downloadUrl, { 
+        method: 'GET',
+        headers: {
+          'User-Agent': 'TAT-Facility-Management-System/1.0'
+        }
+      });
       if (!fileResponse.ok) {
         throw new Error("Failed to fetch uploaded file");
       }
@@ -2947,7 +2958,18 @@ Format as bullet points, each 1-2 lines. Focus on actionable improvements.`;
       const { fileUrl, fileName, type } = req.body;
       
       // Download file from object storage
-      const response = await fetch(fileUrl);
+      // For Google Cloud Storage, we need to convert the PUT upload URL to a GET download URL
+      // The uploaded file URL should be accessible with GET method
+      const downloadUrl = fileUrl.split('?')[0]; // Remove query parameters as they're for PUT only
+      
+      console.log(`Admin import: Processing file "${fileName}" from URL: ${downloadUrl}`);
+      
+      const response = await fetch(downloadUrl, { 
+        method: 'GET',
+        headers: {
+          'User-Agent': 'TAT-Facility-Management-System/1.0'
+        }
+      });
       const buffer = Buffer.from(await response.arrayBuffer());
       
       // Parse Excel file
