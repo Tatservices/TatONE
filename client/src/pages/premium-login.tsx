@@ -13,6 +13,7 @@ import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { useSimpleAuth } from "@/components/auth/SimpleAuthProvider";
 import logoImage from "@assets/jpg-01_1754366846628.jpg";
+import LoginHero from "../components/branding/LoginHero";
 
 const brand = {
   primary: "from-[#0b4fcf] to-[#0a3aa2]",
@@ -87,58 +88,18 @@ export default function PremiumLoginPage() {
       {/* Split layout */}
       <div className="mx-auto max-w-7xl px-4 pb-4">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Left value panel */}
+          {/* Left value panel - TatONE LoginHero */}
           <motion.section
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35 }}
-            className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-white/70 to-white/40 dark:from-white/5 dark:to-white/10 backdrop-blur-xl border border-white/60 dark:border-white/10 p-6"
+            className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-white/70 to-white/40 dark:from-white/5 dark:to-white/10 backdrop-blur-xl border border-white/60 dark:border-white/10"
           >
             <div className="absolute -top-24 -left-24 h-72 w-72 rounded-full bg-gradient-to-br from-blue-200/40 to-indigo-200/40 blur-3xl dark:from-blue-600/20 dark:to-indigo-600/20" />
             <div className="absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-gradient-to-tl from-blue-100/50 to-indigo-100/50 blur-3xl dark:from-blue-700/10 dark:to-indigo-700/10" />
-
-            <div className="flex items-center gap-2 mb-3">
-              <Badge variant="secondary" className="bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-200">
-                <Sparkles className="h-4 w-4 mr-1" /> Enterprise Platform
-              </Badge>
-              <Badge variant="secondary" className="bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-200">
-                <BadgeCheck className="h-4 w-4 mr-1" /> Production-Ready
-              </Badge>
-            </div>
-
-            <h2 className="text-2xl lg:text-3xl font-semibold text-slate-900 dark:text-white">
-              Operate faster with <span className="font-semibold"><span className="text-[#1E40AF]">Tat</span><span className="text-[#16A34A]">ONE</span></span>
-            </h2>
-            <p className="mt-1 text-sm font-bold text-slate-700 dark:text-slate-200 tracking-wider" style={{fontVariant: 'small-caps'}}>
-              <span className="bg-gradient-to-r from-[#1E40AF] to-[#16A34A] bg-clip-text text-transparent">Operations · Network · Excellence</span>
-            </p>
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 max-w-xl">
-              Seamless booking and facility management with built-in billing, compliance, and analytics — 
-              <span className="font-medium">everything you need to run smarter operations.</span>
-            </p>
-
-            {/* Feature grid */}
-            <div className="mt-4 grid sm:grid-cols-2 gap-3">
-              <Feature icon={Workflow} title="Smart Workflows" text="From booking request to billing — all in one smooth workflow." />
-              <Feature icon={BarChart3} title="Analytics" text="Real-time dashboards to track revenue, SLAs, and performance." />
-              <Feature icon={GaugeCircle} title="Six Sigma" text="DMAIC insights to continuously improve service quality." />
-              <Feature icon={ShieldCheck} title="Enterprise Security" text="Role-based access, audit trails, and enterprise-grade protection." />
-            </div>
-
-            {/* Mini KPI strip */}
-            <div className="mt-4 grid grid-cols-3 gap-3">
-              <KPI label="System Allocation" value="61.6%" />
-              <KPI label="SLA Compliance" value="97.9%" />
-              <KPI label="Invoice Accuracy" value="99.2%" />
-            </div>
-
-            {/* Footer: trust bar */}
-            <Separator className="my-4" />
-            <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
-              <div className="flex items-center gap-1"><Building2 className="h-4 w-4" /> CIN: U79110KA2025PTC201464</div>
-              <div className="flex items-center gap-1"><Globe className="h-4 w-4" /> Bangalore, Karnataka</div>
-              <div className="flex items-center gap-1"><Mail className="h-4 w-4" /> ifm@tatservices.in</div>
-              <div className="flex items-center gap-1"><Phone className="h-4 w-4" /> +91 9620909040</div>
+            
+            <div className="relative z-10">
+              <LoginHero />
             </div>
           </motion.section>
 
