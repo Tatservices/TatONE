@@ -10,7 +10,7 @@ import { getStatusColor } from "@/lib/utils";
 import { ActiveClient } from "@shared/schema";
 import { useIsAdmin } from "@/lib/admin-utils";
 import { DateRangeFilter, filterByDateRange } from "@/components/common/date-range-filter";
-import { Search, Filter, TrendingUp, Users, AlertCircle, Download } from "lucide-react";
+import { Search, Filter, TrendingUp, Users, AlertCircle, Download, Plus } from "lucide-react";
 
 // Function to determine client data completeness status
 const getClientCompletionStatus = (client: ActiveClient) => {
@@ -290,6 +290,22 @@ export default function ClientGrid() {
               </div>
             </div>
             
+            <div className="flex gap-2">
+              <Button
+                onClick={() => {
+                  toast({
+                    title: "Add New Client",
+                    description: "Opening client registration form",
+                  });
+                  // TODO: Navigate to client form or open modal
+                }}
+                className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white flex items-center gap-2"
+                data-testid="button-add-client"
+              >
+                <Plus className="h-4 w-4" />
+                Add Client
+              </Button>
+            </div>
           </div>
         </div>
       </div>
@@ -303,7 +319,7 @@ export default function ClientGrid() {
             </div>
             <h3 className="text-lg font-medium text-gray-900 mb-2">No Active Clients</h3>
             <p className="text-gray-600 mb-6">Convert enquiries to active clients or add clients directly.</p>
-            <p className="text-sm text-gray-500">Use the "New Client" button in the header to add your first client.</p>
+            <p className="text-sm text-gray-500">Use the "Add Client" button above to add your first client.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
