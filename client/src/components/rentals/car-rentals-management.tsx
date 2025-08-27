@@ -304,8 +304,8 @@ export default function CarRentalsManagement({ activeTab = "bookings" }: CarRent
               <div className="space-y-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="text-lg font-semibold text-gray-900">TatGO Style Rate Management</h3>
-                    <p className="text-gray-500 text-sm">Manage client rate cards with TatGO tabular format</p>
+                    <h3 className="text-lg font-semibold text-gray-900">TAT IFM Style Rate Management</h3>
+                    <p className="text-gray-500 text-sm">Manage client rate cards with TAT IFM tabular format</p>
                   </div>
                   <TatgoStyleRateCard />
                 </div>

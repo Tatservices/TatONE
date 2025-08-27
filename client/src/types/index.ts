@@ -62,8 +62,8 @@ export const SERVICE_CATEGORIES = {
   ]
 } as const;
 
-// TatGo Service Types (updated to booking types)
-export const TATGO_SERVICE_TYPES = [
+// TAT IFM Service Types (updated to booking types)
+export const TAT_IFM_SERVICE_TYPES = [
   "Select Service",
   "Hourly – 4hrs/40kms",
   "Hourly – 8hrs/80kms", 

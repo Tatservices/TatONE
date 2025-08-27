@@ -1,0 +1,67 @@
+Since this is an enterprise-controlled internal/external system, you don’t need Google/Microsoft/OTP buttons unless you plan federation/SSO later. Removing them will declutter and make the login page more focused.
+
+Here’s how I’d refine things:
+
+🔑 Suggested Login Page Adjustments
+
+Remove SSO/OTP options
+
+Just keep Username + Password (with “Forgot Password?”).
+
+You can leave space for future SSO if enterprise clients demand it, but hide it for now.
+
+Update tagline (stronger, less technical wording):
+Instead of:
+
+“Manage enquiries, vendors, drivers, bookings, billing, SLAs and Six-Sigma analytics — built for B2B & B2C mobility at scale.”
+
+Try something more benefit-driven:
+
+“A complete platform to streamline bookings, vendors, drivers, billing, and service performance — designed for enterprise mobility and facility operations.”
+
+Or even punchier:
+
+“Seamless booking and facility management with built-in billing, compliance, and analytics — everything you need to run smarter operations.”
+
+Feature section wording tweaks
+
+Smart Workflows → “From booking request to billing — all in one smooth workflow.”
+
+Analytics → “Real-time dashboards to track revenue, SLAs, and performance.”
+
+Six Sigma → “DMAIC insights to continuously improve service quality.”
+
+Enterprise Security → “Role-based access, audit trails, and enterprise-grade protection.”
+
+Bottom links (must actually work):
+
+Platform features → /features (overview page or doc)
+
+Help center → /help (FAQs or Zendesk if you add later)
+
+System status → /status (basic uptime page, can even be mocked initially)
+
+Request a Demo → Instead of just text, make it open a small modal:
+“Contact us at ifm@tatservices.in
+ for a personalized demo.”
+
+KPI Strip (System Allocation, SLA Compliance, Invoice Accuracy):
+
+Keep it — it’s brilliant as “social proof” and sets the enterprise tone.
+
+✨ Final Visual Flow
+
+Left panel:
+• Headline: Operate Faster with TatGO
+• Subheading: “Seamless booking & facility operations platform for enterprises.”
+• 4 feature cards (shortened punchlines)
+• KPI mini-strip
+• CIN / GST info at bottom (trust signals)
+
+Right panel:
+• Secure Access Portal
+• Username / Password
+• Remember Me + Forgot Password
+• Login button (single, clean)
+• Privacy & Security link
+• Footer links: Platform Features · Help Center · System Status · Request Demo (→ opens modal with email)

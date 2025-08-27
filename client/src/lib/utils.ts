@@ -98,9 +98,9 @@ export function generateCustomerMessage(data: {
   companyName?: string;
 }): string {
   const companyInfo = data.companyName ? ` (${data.companyName})` : '';
-  return `Greeting from TatGO✨
+  return `Greeting from TAT IFM✨
 
-TatGO✨ Booking Confirmed ✅
+TAT IFM✨ Booking Confirmed ✅
 
 Dear ${data.customerName}${companyInfo},
 
@@ -134,7 +134,7 @@ export function generateDriverMessage(data: {
   pickupLocation: string;
   dropLocation: string;
 }): string {
-  return `Greeting from TatGO✨
+  return `Greeting from TAT IFM✨
 
 New Trip Assignment 🚗
 
@@ -157,6 +157,6 @@ You have been assigned a new trip.
 For support or assistance:
 +91 9886852952
 
-TatGO✨ Services
+TAT IFM✨ Services
 "Delivering Excellence in Every Journey"`;
 }

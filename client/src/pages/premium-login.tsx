@@ -107,19 +107,19 @@ export default function PremiumLoginPage() {
             </div>
 
             <h2 className="text-3xl lg:text-4xl font-semibold text-slate-900 dark:text-white">
-              Operate faster with <span className="bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">TatGO</span>
+              Operate faster with <span className="bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">TAT IFM</span>
             </h2>
             <p className="mt-3 text-slate-600 dark:text-slate-300 max-w-xl">
-              One workspace to manage enquiries, vendors, drivers, bookings, billing, SLAs and Six-Sigma analytics — built for
-              <span className="font-medium"> B2B & B2C mobility</span> at scale.
+              Seamless booking and facility management with built-in billing, compliance, and analytics — 
+              <span className="font-medium">everything you need to run smarter operations.</span>
             </p>
 
             {/* Feature grid */}
             <div className="mt-6 grid sm:grid-cols-2 gap-4">
-              <Feature icon={Workflow} title="Smart Workflows" text="Enquiry → Assignment → Trip → Billing with SLAs." />
-              <Feature icon={BarChart3} title="Analytics" text="Live KPIs, breach trend, revenue & conversion." />
-              <Feature icon={GaugeCircle} title="Six Sigma" text="DMAIC dashboards & AI insights." />
-              <Feature icon={ShieldCheck} title="Enterprise Security" text="RBAC, audit logs, and token auth." />
+              <Feature icon={Workflow} title="Smart Workflows" text="From booking request to billing — all in one smooth workflow." />
+              <Feature icon={BarChart3} title="Analytics" text="Real-time dashboards to track revenue, SLAs, and performance." />
+              <Feature icon={GaugeCircle} title="Six Sigma" text="DMAIC insights to continuously improve service quality." />
+              <Feature icon={ShieldCheck} title="Enterprise Security" text="Role-based access, audit trails, and enterprise-grade protection." />
             </div>
 
             {/* Mini KPI strip */}
@@ -151,7 +151,7 @@ export default function PremiumLoginPage() {
                   <img src={logoImage} alt="TAT IFM" className="h-10 w-10 rounded-full object-contain" />
                   <div>
                     <h3 className="text-xl font-semibold text-slate-900 dark:text-white">Secure Access Portal</h3>
-                    <p className="text-sm text-slate-500 dark:text-slate-400">Sign in to continue to TatGO</p>
+                    <p className="text-sm text-slate-500 dark:text-slate-400">Sign in to continue to TAT IFM</p>
                   </div>
                 </div>
 
@@ -254,49 +254,14 @@ export default function PremiumLoginPage() {
                   <div className="text-center text-xs text-slate-500 dark:text-slate-400">
                     Protected by enterprise security policies & audit logs
                   </div>
-
-                  <Separator className="my-2" />
-                  {/* SSO & OTP */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    <Button 
-                      type="button" 
-                      variant="outline" 
-                      className="w-full" 
-                      disabled={isLoading}
-                      onClick={() => {/* Future SSO implementation */}}
-                    >
-                      <img alt="G" src="https://www.gstatic.com/images/branding/product/1x/googleg_18dp.png" className="h-4 w-4 mr-2" />
-                      Google
-                    </Button>
-                    <Button 
-                      type="button" 
-                      variant="outline" 
-                      className="w-full" 
-                      disabled={isLoading}
-                      onClick={() => {/* Future SSO implementation */}}
-                    >
-                      <img alt="Ms" src="https://upload.wikimedia.org/wikipedia/commons/4/44/Microsoft_logo.svg" className="h-4 w-4 mr-2" />
-                      Microsoft
-                    </Button>
-                    <Button 
-                      type="button" 
-                      variant="secondary" 
-                      className="w-full" 
-                      disabled={isLoading}
-                      onClick={() => (window.location.href = "/otp-login")}
-                    >
-                      <Smartphone className="h-4 w-4 mr-2" />
-                      OTP Login
-                    </Button>
-                  </div>
                 </form>
 
                 {/* mini menu */}
                 <div className="mt-6 grid grid-cols-2 gap-2 text-xs">
-                  <QuickLink href="/features" label="Platform features" />
-                  <QuickLink href="/help" label="Help center" />
-                  <QuickLink href="/status" label="System status" />
-                  <QuickLink href="/contact" label="Contact support" />
+                  <QuickLink href="#" label="Platform features" />
+                  <QuickLink href="#" label="Help center" />
+                  <QuickLink href="#" label="System status" />
+                  <QuickLink href="mailto:tatifmservices@gmail.com" label="Contact support" />
                 </div>
               </div>
 
@@ -307,7 +272,7 @@ export default function PremiumLoginPage() {
                   ISO-ready processes • SLA controls • Audit logs
                 </div>
                 <a
-                  href="/request-demo"
+                  href="mailto:tatifmservices@gmail.com?subject=Request%20TAT%20IFM%20Demo&body=Hello,%20I%20would%20like%20to%20request%20a%20personalized%20demo%20of%20the%20TAT%20IFM%20platform."
                   className="inline-flex items-center text-blue-700 hover:underline dark:text-blue-300"
                 >
                   Request a demo <ArrowRight className="h-4 w-4 ml-1" />
