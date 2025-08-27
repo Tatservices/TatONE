@@ -11,6 +11,14 @@ import healthRoutes from "./routes/health";
 import analyticsRoutes from "./routes/analytics";
 import { ObjectStorageService } from "./objectStorage";
 
+// Auth middleware to require authentication
+function requireAuth(req: express.Request, res: express.Response, next: express.NextFunction) {
+  if (!req.user) {
+    return res.status(401).json({ message: "Authentication required" });
+  }
+  next();
+}
+
 export function registerRoutes(app: express.Application) {
   // Configure multer for file uploads
   const upload = multer({ storage: multer.memoryStorage() });
@@ -1397,7 +1405,7 @@ export function registerRoutes(app: express.Application) {
   });
 
   // Vendor Billing Import
-  app.post("/api/vendor-billing/import", async (req: Request, res: Response) => {
+  app.post("/api/vendor-billing/import", requireAuth, async (req: Request, res: Response) => {
     try {
       const { fileUrl, fileName } = req.body;
       
@@ -1632,7 +1640,7 @@ export function registerRoutes(app: express.Application) {
   });
 
   // Client Billing Import
-  app.post("/api/client-billing/import", async (req: Request, res: Response) => {
+  app.post("/api/client-billing/import", requireAuth, async (req: Request, res: Response) => {
     try {
       const { fileUrl, fileName } = req.body;
       

@@ -25,9 +25,13 @@ export default function BillingImport({ type }: BillingImportProps) {
   const { toast } = useToast();
 
   const handleGetUploadParameters = async () => {
+    const token = localStorage.getItem('tat_access_token');
     const response = await fetch('/api/objects/upload', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' }
+      headers: { 
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      }
     });
     
     if (!response.ok) {
@@ -48,9 +52,13 @@ export default function BillingImport({ type }: BillingImportProps) {
       
       try {
         // Process the uploaded Excel file
+        const token = localStorage.getItem('tat_access_token');
         const response = await fetch(`/api/${type}-billing/import`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
           body: JSON.stringify({ 
             fileUrl: uploadedFile.uploadURL,
             fileName: uploadedFile.name 
