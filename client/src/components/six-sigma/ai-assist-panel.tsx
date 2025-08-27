@@ -54,7 +54,7 @@ export default function AIAssistPanel() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `TAT-IFM-SixSigma-Report-${new Date().toISOString().split('T')[0]}.pdf`;
+      a.download = `TatGO-SixSigma-Report-${new Date().toISOString().split('T')[0]}.pdf`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);

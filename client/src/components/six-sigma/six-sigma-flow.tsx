@@ -242,7 +242,7 @@ export default function SixSigmaFlow() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `TAT-IFM-SixSigma-Report-${new Date().toISOString().split('T')[0]}.pdf`;
+      a.download = `TatGO-SixSigma-Report-${new Date().toISOString().split('T')[0]}.pdf`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -324,7 +324,7 @@ export default function SixSigmaFlow() {
           <div>
             <h1 className="text-3xl font-bold flex items-center gap-3">
               <Brain className="text-blue-500" />
-              TAT IFM Six Sigma Workflow
+              TatGO Six Sigma Workflow
             </h1>
             <p className="text-sm opacity-70 mt-1">
               DMAIC methodology mapped to car rental operations with real-time KPIs and AI insights

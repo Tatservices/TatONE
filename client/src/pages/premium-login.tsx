@@ -71,7 +71,7 @@ export default function PremiumLoginPage() {
       {/* Top bar */}
       <div className="flex items-center justify-between px-6 py-4">
         <div className="flex items-center gap-3">
-          <img src={logoImage} alt="TAT IFM" className="h-9 w-9 rounded-full ring-2 ring-white shadow object-contain" />
+          <img src={logoImage} alt="TAT IFM" className="h-16 w-16 rounded-full ring-2 ring-white shadow object-contain" />
           <div className="leading-tight">
             <p className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-300">Welcome to</p>
             <h1 className="font-semibold text-slate-900 dark:text-white">
@@ -148,7 +148,7 @@ export default function PremiumLoginPage() {
             <div className="w-full">
               <div className="rounded-3xl p-6 md:p-8 bg-white dark:bg-[#0b1220] border border-slate-200/70 dark:border-white/10 shadow-xl">
                 <div className="flex items-center gap-3">
-                  <img src={logoImage} alt="TAT IFM" className="h-10 w-10 rounded-full object-contain" />
+                  <img src={logoImage} alt="TAT IFM" className="h-16 w-16 rounded-full object-contain" />
                   <div>
                     <h3 className="text-xl font-semibold text-slate-900 dark:text-white">Secure Access Portal</h3>
                     <p className="text-sm text-slate-500 dark:text-slate-400">Sign in to continue to TAT IFM</p>

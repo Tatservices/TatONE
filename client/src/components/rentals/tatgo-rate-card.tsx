@@ -14,9 +14,9 @@ import { Plus, Edit, Trash2, Save, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import type { ActiveClient, ClientRate, InsertClientRate } from '@shared/schema';
-import { VEHICLE_TYPES, TAT_IFM_SERVICE_TYPES } from '@/types';
+import { VEHICLE_TYPES, TATGO_SERVICE_TYPES } from '@/types';
 
-// TAT IFM Style Rate Form Schema
+// TatGO Style Rate Form Schema
 const tatgoRateSchema = z.object({
   clientId: z.string().min(1, 'Client is required'),
   effectiveDate: z.string().min(1, 'Effective date is required'),
