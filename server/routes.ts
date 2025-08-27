@@ -560,7 +560,7 @@ export function registerRoutes(app: express.Application) {
   });
 
   // Active Clients Export
-  app.get("/api/active-clients/export", async (req: Request, res: Response) => {
+  app.get("/api/active-clients/export", requireAuth, async (req: Request, res: Response) => {
     try {
       const clients = await storage.getActiveClients();
       

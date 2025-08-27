@@ -244,12 +244,41 @@ export default function ClientGrid() {
               <div className="flex gap-2">
                 <Button 
                   variant="outline" 
-                  onClick={() => {
-                    window.location.href = '/api/active-clients/export';
-                    toast({
-                      title: "Export Started", 
-                      description: "Downloading filtered client data",
-                    });
+                  onClick={async () => {
+                    try {
+                      const token = localStorage.getItem('tat_access_token');
+                      const response = await fetch('/api/active-clients/export', {
+                        method: 'GET',
+                        headers: {
+                          'Authorization': `Bearer ${token}`
+                        }
+                      });
+                      
+                      if (!response.ok) {
+                        throw new Error(`Export failed: ${response.status}`);
+                      }
+                      
+                      const blob = await response.blob();
+                      const url = window.URL.createObjectURL(blob);
+                      const link = document.createElement('a');
+                      link.href = url;
+                      link.download = 'active-clients.xlsx';
+                      document.body.appendChild(link);
+                      link.click();
+                      document.body.removeChild(link);
+                      window.URL.revokeObjectURL(url);
+                      
+                      toast({
+                        title: "Export Successful", 
+                        description: "Client data downloaded successfully",
+                      });
+                    } catch (error) {
+                      toast({
+                        title: "Export Failed",
+                        description: error instanceof Error ? error.message : "Failed to export data",
+                        variant: "destructive",
+                      });
+                    }
                   }}
                   data-testid="button-export-clients"
                 >
@@ -425,7 +454,9 @@ export default function ClientGrid() {
                           variant="outline"
                           className="h-8 w-8 p-0 text-purple-600 border-purple-600 hover:bg-purple-50"
                           onClick={() => {
-                            window.location.href = `/service-partners?client=${encodeURIComponent(client.companyName)}`;
+                            const url = `/service-partners?client=${encodeURIComponent(client.companyName)}`;
+                            window.history.pushState({}, '', url);
+                            window.dispatchEvent(new PopStateEvent('popstate'));
                           }}
                           title="Assign service partners"
                           data-testid={`button-assignment-${client.id}`}
