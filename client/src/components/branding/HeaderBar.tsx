@@ -1,4 +1,4 @@
-import { Bell, Upload, Download, LogOut, Settings, Shield, User, Sun, Moon } from "lucide-react";
+import { Bell, Upload, Download, LogOut, Settings, Shield, User, Sun, Moon, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -96,6 +96,97 @@ export default function HeaderBar() {
     input.click();
   };
 
+  const handleDownloadTemplate = () => {
+    // Create CSV template with all car rental database fields
+    const templateHeaders = [
+      "Booking ID",
+      "Customer Type",
+      "Company Name",
+      "Customer Name", 
+      "Customer Phone",
+      "Customer Email",
+      "Booking Type",
+      "Date & Time",
+      "Pickup Location",
+      "Pickup Location Map",
+      "Drop Location",
+      "Vehicle Type",
+      "AC Option",
+      "Special Requirements",
+      "Priority",
+      "Status",
+      "Driver Name",
+      "Driver Mobile",
+      "Driver License",
+      "Vehicle Reg No",
+      "Vehicle Model",
+      "Vehicle Color",
+      "Actual Pickup Location",
+      "Actual Drop Location",
+      "Odometer Start",
+      "Odometer End",
+      "Customer Rating",
+      "Customer Feedback",
+      "Customer Complaints",
+      "Notes"
+    ];
+
+    // Sample data showing expected format
+    const sampleData = [
+      "280825T123",
+      "B2B",
+      "ABC Corporation", 
+      "John Doe",
+      "9876543210",
+      "john@abc.com",
+      "Hourly – 4hrs/40kms",
+      "2025-08-28 10:00 AM",
+      "Bangalore Airport",
+      "https://maps.google.com/...",
+      "Electronic City",
+      "Sedan",
+      "AC",
+      "VIP customer - priority service",
+      "high",
+      "pending",
+      "Raj Kumar",
+      "9988776655",
+      "KA123456789",
+      "KA-01-AB-1234",
+      "Swift Dzire",
+      "White",
+      "Terminal 1 Gate 5",
+      "Phase 1 Main Gate",
+      "45000",
+      "45085",
+      "5",
+      "Excellent service",
+      "None",
+      "Handle with care"
+    ];
+
+    const csvContent = [
+      templateHeaders.join(","),
+      sampleData.map(field => `"${field}"`).join(",")
+    ].join("\n");
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = window.URL.createObjectURL(blob);
+    
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `car-rental-template-${new Date().toISOString().split('T')[0]}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+
+    toast({
+      title: "Template Downloaded",
+      description: "Car rental template downloaded successfully with sample data",
+    });
+  };
+
   const getRoleColor = (role: string) => {
     switch (role) {
       case 'admin': return 'text-red-500';
@@ -156,16 +247,29 @@ export default function HeaderBar() {
 
         {/* Right: actions */}
         <div className="flex items-center gap-2">
-          <HeaderBtn 
-            icon={<Download className="h-4 w-4" />} 
-            label="Export" 
-            onClick={handleExport}
-          />
-          <HeaderBtn 
-            icon={<Upload className="h-4 w-4" />} 
-            label="Import" 
-            onClick={handleImport}
-          />
+          <div className="flex flex-col gap-1">
+            <div className="flex gap-1">
+              <HeaderBtn 
+                icon={<Download className="h-4 w-4" />} 
+                label="Export" 
+                onClick={handleExport}
+                size="sm"
+              />
+              <HeaderBtn 
+                icon={<Upload className="h-4 w-4" />} 
+                label="Import" 
+                onClick={handleImport}
+                size="sm"
+              />
+            </div>
+            <HeaderBtn 
+              icon={<FileSpreadsheet className="h-4 w-4" />} 
+              label="Download Template" 
+              onClick={handleDownloadTemplate}
+              size="sm"
+              className="w-full"
+            />
+          </div>
           
           {/* Theme Toggle Switch */}
           <div className="flex items-center gap-2 ml-2">
@@ -238,11 +342,19 @@ function Dot() {
   return <span className="mx-1 inline-block h-1 w-1 rounded-full bg-white/70" />;
 }
 
-function HeaderBtn({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick?: () => void }) {
+function HeaderBtn({ icon, label, onClick, size = "default", className = "" }: { 
+  icon: React.ReactNode; 
+  label: string; 
+  onClick?: () => void;
+  size?: "sm" | "default";
+  className?: string;
+}) {
+  const sizeClasses = size === "sm" ? "px-2 py-1 text-[11px]" : "px-3 py-1.5 text-[13px]";
+  
   return (
     <button 
       onClick={onClick}
-      className="inline-flex items-center gap-2 rounded-lg bg-white/15 px-3 py-1.5 text-[13px] font-medium hover:bg-white/25 transition"
+      className={`inline-flex items-center gap-1.5 rounded-lg bg-white/15 font-medium hover:bg-white/25 transition ${sizeClasses} ${className}`}
     >
       {icon}
       {label}
