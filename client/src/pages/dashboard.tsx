@@ -30,6 +30,9 @@ import { useToast } from "@/hooks/use-toast";
 import NotificationCenter from "@/components/common/notification-center";
 import { DashboardTopKpis } from "@/features/dashboard/DashboardTopKpis";
 import HeaderBar from "@/components/branding/HeaderBar";
+import RevenueChart from "@/components/analytics/revenue-chart";
+import ServiceDistributionChart from "@/components/analytics/service-distribution-chart";
+import RealTimeMetrics from "@/components/analytics/real-time-metrics";
 
 // KPI Cards Component for Partners - Positioned at the very top
 function PartnerKPICards() {
@@ -789,82 +792,14 @@ export default function Dashboard() {
               <p className="text-gray-600">Comprehensive insights into your facility management operations</p>
             </div>
             
-            {/* Analytics Charts Placeholder */}
+            {/* Real Analytics Charts */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <Card className="rounded-2xl shadow-md bg-white" data-testid="card-revenue-trends">
-                <CardContent className="p-6">
-                  <h3 className="text-lg font-medium text-gray-900 mb-4">Revenue Trends</h3>
-                  <div className="h-64 bg-gray-100 rounded-lg flex items-center justify-center">
-                    <div className="text-center">
-                      <TrendingUp className="h-16 w-16 text-gray-400 mb-2" />
-                      <p className="text-gray-500">Revenue Chart</p>
-                      <p className="text-sm text-gray-400">(Chart.js Integration)</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="rounded-2xl shadow-md bg-white" data-testid="card-service-distribution">
-                <CardContent className="p-6">
-                  <h3 className="text-lg font-medium text-gray-900 mb-4">Service Distribution</h3>
-                  <div className="h-64 bg-gray-100 rounded-lg flex items-center justify-center">
-                    <div className="text-center">
-                      <DollarSign className="h-16 w-16 text-gray-400 mb-2" />
-                      <p className="text-gray-500">Service Pie Chart</p>
-                      <p className="text-sm text-gray-400">(Chart.js Integration)</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+              <RevenueChart />
+              <ServiceDistributionChart />
             </div>
 
-            {/* Key Metrics */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              <Card className="shadow-lg rounded-2xl border-none bg-white" data-testid="card-metric-revenue-growth">
-                <CardContent className="flex items-center gap-4 p-6">
-                  <div className="p-3 rounded-full bg-green-100 text-green-600">
-                    <TrendingUp size={24} />
-                  </div>
-                  <div>
-                    <p className="text-gray-500 text-sm">Revenue Growth</p>
-                    <h2 className="text-xl font-semibold text-green-600">+15.3%</h2>
-                  </div>
-                </CardContent>
-              </Card>
-              <Card className="shadow-lg rounded-2xl border-none bg-white" data-testid="card-metric-client-satisfaction">
-                <CardContent className="flex items-center gap-4 p-6">
-                  <div className="p-3 rounded-full bg-blue-100 text-blue-600">
-                    <Users size={24} />
-                  </div>
-                  <div>
-                    <p className="text-gray-500 text-sm">Client Satisfaction</p>
-                    <h2 className="text-xl font-semibold text-blue-600">94.2%</h2>
-                  </div>
-                </CardContent>
-              </Card>
-              <Card className="shadow-lg rounded-2xl border-none bg-white" data-testid="card-metric-service-completion">
-                <CardContent className="flex items-center gap-4 p-6">
-                  <div className="p-3 rounded-full bg-purple-100 text-purple-600">
-                    <FileText size={24} />
-                  </div>
-                  <div>
-                    <p className="text-gray-500 text-sm">Service Completion</p>
-                    <h2 className="text-xl font-semibold text-purple-600">98.7%</h2>
-                  </div>
-                </CardContent>
-              </Card>
-              <Card className="shadow-lg rounded-2xl border-none bg-white" data-testid="card-metric-response-time">
-                <CardContent className="flex items-center gap-4 p-6">
-                  <div className="p-3 rounded-full bg-yellow-100 text-yellow-600">
-                    <DollarSign size={24} />
-                  </div>
-                  <div>
-                    <p className="text-gray-500 text-sm">Avg Response Time</p>
-                    <h2 className="text-xl font-semibold text-yellow-600">1.2h</h2>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
+            {/* Real-time Analytics Metrics */}
+            <RealTimeMetrics />
           </div>
         );
 
