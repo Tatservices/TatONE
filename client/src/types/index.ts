@@ -62,17 +62,17 @@ export const SERVICE_CATEGORIES = {
   ]
 } as const;
 
-// TatGo Service Types (updated to booking types)
+// TatGo Service Types (standardized booking types)
 export const TATGO_SERVICE_TYPES = [
   "Select Service",
   "Hourly – 4hrs/40kms",
   "Hourly – 8hrs/80kms", 
-  "Hourly – 12hrs/120kms",
-  "Outstation Trip",
+  "Hourly – 12hrs/120km",
   "Airport Pickup",
   "Airport Drop",
-  "ETS – Adhoc",
   "ETS – Pickup & Drop",
+  "ETS – Adhoc",
+  "Package",
   "Custom"
 ] as const;
 
@@ -110,11 +110,16 @@ export const VEHICLE_TYPES = [
   "Hatchback",
   "Sedan", 
   "SUV",
-  "Crysta",
-  "Tempo Traveller",
-  "Mini Bus",
-  "Bus",
-  "Custom"
+  "Innova",
+  "Tempo Traveller (6 - 8 Seater)",
+  "Tempo Traveller (9 - 14 Seater)",
+  "Premium Car",
+  "Premium SUV",
+  "Luxury Car",
+  "Luxury SUV",
+  "Mini Bus (15 - 26 Seater)",
+  "Bus (26 - 40 Seater)",
+  "Volvo"
 ] as const;
 
 export const AC_OPTIONS = [
@@ -125,12 +130,12 @@ export const AC_OPTIONS = [
 export const BOOKING_TYPES = [
   "Hourly – 4hrs/40kms",
   "Hourly – 8hrs/80kms", 
-  "Hourly – 12hrs/120kms",
-  "Outstation Trip",
+  "Hourly – 12hrs/120km",
   "Airport Pickup",
   "Airport Drop",
-  "ETS – Adhoc",
   "ETS – Pickup & Drop",
+  "ETS – Adhoc",
+  "Package",
   "Custom"
 ] as const;
 

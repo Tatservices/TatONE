@@ -1,0 +1,323 @@
+0) Quick start (one command)
+
+Add these scripts (monorepo root):
+
+{
+  "scripts": {
+    "typecheck": "tsc -b",
+    "lint": "eslint \"{client,server}/**/*.{ts,tsx}\"",
+    "test:api": "vitest run -r server",
+    "test:e2e": "playwright test --reporter=list",
+    "test:a11y": "playwright test tests/a11y.spec.ts",
+    "test:perf": "lighthouse-ci autorun",
+    "test:contracts": "vitest run tests/contracts.spec.ts",
+    "test:roundtrip": "vitest run tests/roundtrip-import-export.spec.ts",
+    "qa": "npm run typecheck && npm run lint && npm run test:api && npm run test:contracts && npm run test:roundtrip && npm run test:e2e"
+  }
+}
+
+
+Run: npm run qa
+
+1) E2E navigation & form coverage (Playwright)
+
+Install:
+
+npm i -D @playwright/test @axe-core/playwright zod csv-parse
+
+
+Create tests/e2e.smoke.spec.ts:
+
+import { test, expect } from "@playwright/test";
+
+const BASE = process.env.APP_URL ?? "https://tatifmservices.replit.app";
+const USER = process.env.QA_USER ?? "admin";
+const PASS = process.env.QA_PASS ?? "TATAdmin@2025!";
+
+// Helper: fail on console errors/network 4xx/5xx
+test.beforeEach(async ({ page }) => {
+  page.on("console", msg => {
+    const type = msg.type();
+    if (["error"].includes(type)) test.info().attach("console-error", { body: msg.text() });
+    expect(type, `Console error: ${msg.text()}`).not.toBe("error");
+  });
+  page.on("requestfinished", req => {
+    const res = req.response();
+    if (!res) return;
+    const sc = res.status();
+    expect(sc, `Network ${sc} for ${req.url()}`).toBeLessThan(400);
+  });
+});
+
+test("full navigation + forms are interactive", async ({ page }) => {
+  await page.goto(BASE, { waitUntil: "domcontentloaded" });
+
+  // Login
+  await page.getByPlaceholder(/name@company\.com|username/i).fill(USER);
+  await page.getByPlaceholder(/password/i).fill(PASS);
+  await page.getByRole("button", { name: /login/i }).click();
+  await expect(page.getByText(/tat integrated facility/i)).toBeVisible();
+
+  // Side menu routes to load without errors
+  const menus = [
+    "Dashboard","TatGo Services","Client Enquiries","Service Partners",
+    "Active Clients","Client Billing","Vendor Billing","Service Tickets","Analytics","Admin"
+  ];
+  for (const label of menus) {
+    await page.getByRole("link", { name: new RegExp(label, "i") }).click();
+    await expect(page).toHaveURL(new RegExp(".+"));
+    // Basic sanity on each page: header visible & no empty layout crash
+    await expect(page.locator("header,nav").first()).toBeVisible();
+  }
+
+  // Client Enquiry modal/dialog opens (not blank full page)
+  await page.getByRole("link", { name: /client enquiries/i }).click();
+  await page.getByRole("button", { name: /add enquiry|new enquiry/i }).click();
+  // The modal should exist (role=dialog)
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  // Required field errors inline
+  await dialog.getByRole("button", { name: /save|submit/i }).click();
+  await expect(dialog.getByText(/required/i)).toBeVisible();
+  await dialog.getByRole("button", { name: /cancel|close/i }).click();
+});
+
+
+Fix “opens as full page instead of modal”
+
+Your test asserts role=dialog. If it fails, ensure your Add Enquiry button toggles a component with role="dialog" (Radix Dialog/Shadcn) and does not navigate. Confirm on the button:
+
+<Button onClick={() => setOpen(true)} data-testid="add-enquiry-btn" />
+
+
+and remove any href/to accidentally attached.
+
+2) Import/Export round-trip & DB parity
+
+Assumption: you have an admin API to read vendor billing and a protected import endpoint. Add a test-only environment variable such as QA_API_KEY to allow read-only listing.
+
+tests/roundtrip-import-export.spec.ts:
+
+import { test, expect } from "@playwright/test";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { parse } from "csv-parse/sync";
+
+const BASE = process.env.APP_URL!;
+const API = process.env.API_URL!;       // e.g., https://api.tatifmservices.replit.app
+const KEY = process.env.QA_API_KEY!;    // read-only key
+
+test("vendor billing import/export matches DB", async ({ page, context }) => {
+  await page.goto(BASE);
+  // login helper omitted; reuse from smoke
+
+  // Navigate to Vendor Billing
+  await page.getByRole("link", { name: /vendor billing/i }).click();
+  await page.getByRole("button", { name: /import/i }).click();
+
+  // Upload a well-formed sample file
+  const file = path.resolve(__dirname, "fixtures/vendor-billing-sample.xlsx");
+  await page.setInputFiles("input[type=file]", file);
+  await page.getByRole("button", { name: /upload/i }).click();
+  await expect(page.getByText(/Upload complete|Valid Records/i)).toBeVisible();
+
+  // Export CSV
+  const [ download ] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: /export/i }).click()
+  ]);
+  const csvPath = path.join(process.cwd(), "tmp-export.csv");
+  await download.saveAs(csvPath);
+  const csv = parse(await fs.readFile(csvPath), { columns: true });
+
+  // Query DB via QA read-only endpoint and compare invoice numbers
+  const res = await (await fetch(`${API}/qa/vendor-billing?limit=100`, {
+    headers: { "X-QA-KEY": KEY }
+  })).json();
+  const dbInvoices = new Set(res.items.map((r: any) => r.invoiceNo));
+  const exportedInvoices = new Set(csv.map((r: any) => r["Invoice Number"]));
+
+  for (const inv of exportedInvoices) {
+    expect(dbInvoices.has(inv), `Missing in DB: ${inv}`).toBeTruthy();
+  }
+});
+
+
+Server (read-only QA route):
+
+app.get("/qa/vendor-billing", (req, res) => {
+  if (req.header("X-QA-KEY") !== process.env.QA_API_KEY) return res.sendStatus(403);
+  // return minimal list for parity check
+  db.select().from(vendorBilling).limit(Number(req.query.limit ?? 100))
+    .then(items => res.json({ items }));
+});
+
+3) API contracts (Zod + Supertest/Vitest)
+
+Create shared Zod schemas and assert every endpoint returns what the UI expects.
+
+tests/contracts.spec.ts:
+
+import { describe, it, expect } from "vitest";
+import request from "supertest";
+import { z } from "zod";
+
+const API = process.env.API_URL!;
+
+const Vendor = z.object({
+  id: z.string(),
+  name: z.string(),
+  status: z.enum(["active","pending","inactive"]),
+  contactPhone: z.string().nullable(),
+});
+const VendorsList = z.object({ items: z.array(Vendor) });
+
+describe("API contracts", () => {
+  it("GET /api/service-partners returns VendorsList", async () => {
+    const r = await request(API).get("/api/service-partners").expect(200);
+    expect(() => VendorsList.parse(r.body)).not.toThrow();
+  });
+
+  it("POST /api/vendor-billing/import requires auth and accepts multipart", async () => {
+    await request(API).post("/api/vendor-billing/import").expect(401);
+    // Optionally attach a small file and auth header for 200
+  });
+});
+
+4) A11y smoke (axe-core)
+
+tests/a11y.spec.ts:
+
+import { test, expect } from "@playwright/test";
+import Axe from "@axe-core/playwright";
+
+const pages = [
+  "/", "/?tab=bookings", "/?tab=partners", "/?tab=vehicles",
+  "/?tab=drivers", "/?tab=client-billing", "/?tab=vendor-billing",
+  "/?tab=service-tickets", "/analytics", "/admin"
+];
+
+test("pages have no critical accessibility violations", async ({ page }) => {
+  const axe = new Axe(page);
+  for (const p of pages) {
+    await page.goto(`${process.env.APP_URL}${p}`);
+    const results = await axe.analyze();
+    const critical = results.violations.filter(v => v.impact === "critical");
+    expect(critical, `${p} has critical a11y issues`).toHaveLength(0);
+  }
+});
+
+5) Performance & console health (Lighthouse-CI)
+
+lighthouserc.json:
+
+{
+  "ci": {
+    "collect": { "url": ["https://tatifmservices.replit.app/"] },
+    "assert": {
+      "assertions": {
+        "categories:performance": ["warn", {"minScore": 0.8}],
+        "categories:best-practices": ["error", {"minScore": 0.9}],
+        "categories:accessibility": ["warn", {"minScore": 0.9}]
+      }
+    }
+  }
+}
+
+
+Run: npm run test:perf
+
+6) Schema & migration checks (Drizzle)
+
+Fail CI if migrations drift:
+
+drizzle-kit check
+
+
+Add a DB smoke in tests/db.smoke.ts:
+
+import { describe, it, expect } from "vitest";
+import { db } from "../server/storage"; // your Drizzle instance
+import { servicePartners } from "../server/schema";
+
+describe("DB health", () => {
+  it("tables exist & minimal counts work", async () => {
+    const partners = await db.select().from(servicePartners).limit(1);
+    expect(Array.isArray(partners)).toBe(true);
+  });
+});
+
+7) Static safety net
+
+npm run typecheck (strict) – catches UI/contract mismatches
+
+npm run lint – consistent code, no accidental unused href pushing your modal into a full-page route
+
+Bundle guard: add Playwright assert that no service worker is registered during tests (avoids stale UI):
+
+const sw = await page.evaluate(() => navigator.serviceWorker?.getRegistrations().then(r => r.length) ?? 0);
+expect(sw, "Service worker should not be active in test").toBe(0);
+
+8) Test Data, IDs, and Observability
+
+Add stable data-testid attributes on critical buttons/fields so tests don’t rely on text.
+
+Seed a tiny QA dataset (one vendor, one driver, one rate card) via a script:
+
+node scripts/seed-qa.ts
+
+
+Client-side error trap during E2E:
+
+page.on("pageerror", err => expect(err).toBeUndefined());
+
+9) Coverage Matrix (use this as the team’s checklist)
+Area	What we test	Tool
+Routing & menus	Every side/top-nav link loads, no 4xx/5xx, no console errors	Playwright smoke
+Forms	Required validations, inline errors, success toasts	Playwright
+Enquiry modal	Opens as dialog (not full page), submit/cancel	Playwright + ARIA role check
+Bookings flow	Create → assign vendor/driver → start → end → billing preview	Playwright
+Import/Export	Upload Excel → summary shows → CSV export → DB parity	Playwright + server QA route
+API contracts	JSON shapes via shared Zod schemas	Vitest + Supertest
+DB	Tables reachable, migrations in sync	Drizzle check + Vitest
+A11y	No critical axe issues	Playwright + axe
+Perf	Lighthouse score thresholds	LHCI
+Errors	Console, pageerror, network status < 400	Playwright hooks
+10) CI wiring (GitHub Actions snippet)
+name: QA
+on: [push]
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci
+      - run: npx playwright install --with-deps
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test:api
+      - run: npm run test:contracts
+      - run: npm run test:roundtrip
+      - env:
+          APP_URL: https://tatifmservices.replit.app
+          API_URL: ${{ secrets.API_URL }}
+          QA_API_KEY: ${{ secrets.QA_API_KEY }}
+          QA_USER: admin
+          QA_PASS: TATAdmin@2025!
+        run: npm run test:e2e
+
+Why this works
+
+One command fails fast on real regressions (not guesswork).
+
+E2E blocks deploys on hidden console errors/network 401/403.
+
+Import/Export is proved by a round-trip + DB parity check, not just a toast.
+
+Modal vs full-page bugs are caught with ARIA role assertions.
+
+Contracts stay honest via shared Zod.
+
+If you want, paste one failing page (route + component) and I’ll add a focused Playwright spec for it, including the exact selectors you use (Shadcn/Radix).

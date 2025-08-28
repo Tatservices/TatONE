@@ -14,12 +14,13 @@ export const clientTypeEnum = pgEnum('client_type', ['b2b', 'b2c']);
 export const acOptionEnum = pgEnum('ac_option', ['ac', 'non_ac']);
 
 export const vehicleClassEnum = pgEnum('vehicle_class', [
-  'hatchback', 'sedan', 'suv', 'crysta', 'tempo_traveller', 'mini_bus', 'bus', 'custom'
+  'hatchback', 'sedan', 'suv', 'innova', 'tempo_traveller_6_8', 'tempo_traveller_9_14',
+  'premium_car', 'premium_suv', 'luxury_car', 'luxury_suv', 'mini_bus_15_26', 'bus_26_40', 'volvo'
 ]);
 
 export const bookingTypeEnum = pgEnum('booking_type', [
-  'hourly_4_40', 'hourly_8_80', 'hourly_12_120', 'outstation', 
-  'airport_pickup', 'airport_drop', 'ets_adhoc', 'ets_pick_drop', 'custom'
+  'hourly_4_40', 'hourly_8_80', 'hourly_12_120', 'airport_pickup', 'airport_drop',
+  'ets_pickup_drop', 'ets_adhoc', 'package', 'custom'
 ]);
 
 export const tollPolicyEnum = pgEnum('toll_policy', ['actual', 'included', 'not_applicable']);
@@ -619,7 +620,7 @@ export const serviceTicketsRelations = relations(serviceTickets, ({ one }) => ({
 export const clientBillingRelations = relations(clientBilling, ({ one }) => ({
   client: one(activeClients, {
     fields: [clientBilling.clientId],
-    references: [clientBilling.clientId],
+    references: [activeClients.id],
   }),
 }));
 
