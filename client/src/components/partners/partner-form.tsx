@@ -19,7 +19,6 @@ const partnerSchema = z.object({
   contactPerson: z.string().min(1, "Contact person is required"),
   email: z.string().email("Invalid email").optional().or(z.literal("")),
   phone: z.string().min(1, "Phone is required"),
-  address: z.string().optional(),
   city: z.string().min(1, "City is required"),
   state: z.string().min(1, "State is required"),
   pinCode: z.string().optional(),
@@ -27,9 +26,9 @@ const partnerSchema = z.object({
     category: z.string(),
     subCategory: z.string(),
   })).min(1, "At least one service category is required"),
+  rateCardReceived: z.boolean().default(false),
   status: z.enum(["active", "inactive", "pending"]).default("active"),
   rating: z.string().optional(),
-  notes: z.string().optional(),
 });
 
 type PartnerFormData = z.infer<typeof partnerSchema>;
@@ -55,13 +54,12 @@ export default function PartnerForm({ initialData, onSuccess }: PartnerFormProps
       contactPerson: initialData?.contactPerson || "",
       email: initialData?.email || "",
       phone: initialData?.phone || "",
-      address: initialData?.address || "",
       city: initialData?.city || "",
       state: initialData?.state || "",
       pinCode: initialData?.pinCode || "",
-      status: initialData?.status || "active",
-      rating: initialData?.rating || "",
-      notes: initialData?.notes || "",
+      rateCardReceived: initialData?.rateCardReceived || false,
+      status: (initialData?.status as "active" | "inactive" | "pending") || "active",
+      rating: initialData?.rating?.toString() || "",
       serviceCategories: initialCategories,
     },
   });
@@ -216,21 +214,8 @@ export default function PartnerForm({ initialData, onSuccess }: PartnerFormProps
           </div>
 
           <div className="bg-gray-50 rounded-lg p-4">
-            <h4 className="text-lg font-medium text-gray-900 mb-4">Address Details</h4>
+            <h4 className="text-lg font-medium text-gray-900 mb-4">Location Details</h4>
             <div className="space-y-4">
-              <FormField
-                control={form.control}
-                name="address"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Address</FormLabel>
-                    <FormControl>
-                      <Textarea placeholder="Complete address..." {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <FormField
                   control={form.control}
@@ -339,11 +324,33 @@ export default function PartnerForm({ initialData, onSuccess }: PartnerFormProps
               onClick={addServiceCategory}
               className="mt-4 flex items-center tat-btn-success"
             >
-              Service Category
+              + Add Service Category
             </Button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <FormField
+              control={form.control}
+              name="rateCardReceived"
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                  <div className="space-y-0.5">
+                    <FormLabel className="text-base">Rate Card Received</FormLabel>
+                    <div className="text-sm text-muted-foreground">
+                      Has the vendor provided their rate card?
+                    </div>
+                  </div>
+                  <FormControl>
+                    <input
+                      type="checkbox"
+                      checked={field.value}
+                      onChange={(e) => field.onChange(e.target.checked)}
+                      className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
             <FormField
               control={form.control}
               name="status"
@@ -381,19 +388,6 @@ export default function PartnerForm({ initialData, onSuccess }: PartnerFormProps
             />
           </div>
 
-          <FormField
-            control={form.control}
-            name="notes"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Notes</FormLabel>
-                <FormControl>
-                  <Textarea rows={3} placeholder="Additional notes about the partner..." {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
 
           <div className="flex justify-end space-x-4">
             <Button type="button" variant="outline" onClick={() => form.reset()}>

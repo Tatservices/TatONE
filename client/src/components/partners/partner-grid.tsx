@@ -319,7 +319,7 @@ export default function PartnerGrid() {
             </DialogDescription>
           </DialogHeader>
           <PartnerForm 
-            initialData={isEditModalOpen ? selectedPartner : undefined} 
+            initialData={isEditModalOpen && selectedPartner ? selectedPartner : undefined} 
             onSuccess={() => {
               closeModalParam();
               setInternalModalOpen(false);

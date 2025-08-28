@@ -507,6 +507,52 @@ export function registerRoutes(app: express.Application) {
   });
 
   // Service Partners Export
+  // Service Partners template endpoint
+  app.get("/api/service-partners/template", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const headers = [
+        "Vendor ID",
+        "Company Name",
+        "Contact Person", 
+        "Phone",
+        "Email",
+        "State",
+        "City",
+        "Pin Code",
+        "Service Categories",
+        "Rate Card Received",
+        "Rating",
+        "Status"
+      ];
+      
+      // Create sample data that matches the actual database schema
+      const sampleData = [{
+        "Vendor ID": "VND001",
+        "Company Name": "Sample Service Provider Ltd",
+        "Contact Person": "John Doe",
+        "Phone": "9876543210",
+        "Email": "contact@sample.com",
+        "State": "Karnataka",
+        "City": "Bangalore",
+        "Pin Code": "560001", 
+        "Service Categories": "Facility Support Services-Housekeeping; Security Services-Manned Security",
+        "Rate Card Received": "Yes",
+        "Rating": "4.5",
+        "Status": "active"
+      }];
+      
+      const buffer = createExcelTemplate(headers, sampleData);
+      
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', 'attachment; filename="service-partners-template.xlsx"');
+      res.setHeader('Content-Length', buffer.length);
+      res.send(buffer);
+    } catch (error) {
+      console.error("Template creation error:", error);
+      res.status(500).json({ message: "Failed to create template" });
+    }
+  });
+
   app.get("/api/service-partners/export", requireAuth, async (req: Request, res: Response) => {
     try {
       const partners = await storage.getServicePartners();
@@ -555,6 +601,76 @@ export function registerRoutes(app: express.Application) {
     } catch (error) {
       console.error("Export error:", error);
       res.status(500).json({ message: "Failed to export data" });
+    }
+  });
+
+  // Service Partners import endpoint
+  app.post("/api/service-partners/import", requireAuth, upload.single('file'), async (req: Request, res: Response) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+
+      const data = parseExcelFile(req.file.buffer);
+      
+      if (data.length === 0) {
+        return res.status(400).json({ message: "No data found in file" });
+      }
+
+      const results = { success: 0, errors: [] };
+
+      for (const row of data) {
+        try {
+          const rowData = row as any;
+          
+          // Parse service categories from the format "Category1-SubCategory1; Category2-SubCategory2"
+          let serviceCategories = [];
+          if (rowData['Service Categories']) {
+            const categories = rowData['Service Categories'].split(';').map((cat: string) => cat.trim());
+            serviceCategories = categories.map((cat: string) => {
+              const [category, subCategory] = cat.split('-').map((s: string) => s.trim());
+              return { category: category || '', subCategory: subCategory || '' };
+            }).filter(cat => cat.category && cat.subCategory);
+          }
+          
+          if (serviceCategories.length === 0) {
+            (results.errors as string[]).push(`Row missing valid service categories: ${JSON.stringify(rowData)}`);
+            continue;
+          }
+
+          const partner = {
+            vendorId: rowData['Vendor ID'] || rowData['vendorId'],
+            companyName: rowData['Company Name'] || rowData['companyName'],
+            contactPerson: rowData['Contact Person'] || rowData['contactPerson'],
+            phone: rowData['Phone'] || rowData['phone'],
+            email: rowData['Email'] || rowData['email'] || '',
+            state: rowData['State'] || rowData['state'],
+            city: rowData['City'] || rowData['city'],
+            pinCode: rowData['Pin Code'] || rowData['pinCode'],
+            serviceCategories: serviceCategories,
+            rateCardReceived: (rowData['Rate Card Received'] || '').toLowerCase() === 'yes',
+            rating: rowData['Rating'] || rowData['rating'] ? parseFloat(rowData['Rating'] || rowData['rating']) : null,
+            status: (rowData['Status'] || rowData['status'] || 'active').toLowerCase()
+          };
+
+          // Validate required fields
+          if (!partner.companyName || !partner.contactPerson || !partner.phone || 
+              !partner.state || !partner.city || !partner.pinCode) {
+            (results.errors as string[]).push(`Row missing required fields: ${JSON.stringify(rowData)}`);
+            continue;
+          }
+
+          await storage.createServicePartner(partner as any);
+          results.success++;
+        } catch (error: any) {
+          (results.errors as string[]).push(`Row processing error: ${error.message}`);
+        }
+      }
+
+      res.json(results);
+    } catch (error) {
+      console.error("Service partner import error:", error);
+      res.status(500).json({ message: "Failed to import service partners" });
     }
   });
 
