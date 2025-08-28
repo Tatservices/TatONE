@@ -9,6 +9,7 @@ import * as XLSX from "xlsx";
 import multer from "multer";
 import healthRoutes from "./routes/health";
 import analyticsRoutes from "./routes/analytics";
+import sixSigmaRoutes from "./routes/six-sigma";
 import { ObjectStorageService } from "./objectStorage";
 
 // Robust date parsing utility
@@ -63,6 +64,9 @@ export function registerRoutes(app: express.Application) {
 
   // Register analytics routes
   app.use("/api/analytics", analyticsRoutes);
+
+  // Register Six Sigma routes
+  app.use("/api/six-sigma", sixSigmaRoutes);
 
   // Register AI routes
   registerAIRoutes(app);

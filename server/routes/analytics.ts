@@ -4,21 +4,47 @@ import { storage } from "../storage";
 
 const router = express.Router();
 
-// % System vs Direct (uses booking_assignments table we discussed earlier)
+// % System vs Direct allocation using real booking data
 router.get("/allocations", async (req, res) => {
   const from = req.query.from ? new Date(String(req.query.from)) : dayjs().subtract(7, "day").toDate();
   const to   = req.query.to   ? new Date(String(req.query.to))   : new Date();
 
   try {
-    // For now, mock the data since we don't have the booking_assignments table yet
-    const system = Math.floor(Math.random() * 50) + 30; // 30-80
-    const direct = Math.floor(Math.random() * 40) + 20; // 20-60
-    const total = system + direct || 1;
+    console.log("📊 Fetching real allocation data...");
+    
+    // Get real booking data
+    const carRentals = await storage.getCarRentals();
+    
+    // Filter bookings by date range
+    const filteredBookings = carRentals.filter((booking: any) => {
+      const bookingDate = new Date(booking.dateTime || booking.createdAt);
+      return bookingDate >= from && bookingDate <= to;
+    });
+    
+    // Calculate system vs direct assignments
+    const systemAssigned = filteredBookings.filter((booking: any) => 
+      booking.assignedVendorId && booking.vendorAssignedBy === 'system'
+    ).length;
+    
+    const directAssigned = filteredBookings.filter((booking: any) => 
+      booking.assignedVendorId && booking.vendorAssignedBy !== 'system'
+    ).length;
+    
+    const total = systemAssigned + directAssigned || 1;
+
+    console.log("✅ Real allocation data:", {
+      systemAssigned,
+      directAssigned,
+      total,
+      dateRange: `${from.toISOString()} to ${to.toISOString()}`
+    });
 
     res.json({
-      system, direct, total,
-      systemRate: +(system/total*100).toFixed(1),
-      directRate: +(direct/total*100).toFixed(1)
+      system: systemAssigned,
+      direct: directAssigned,
+      total,
+      systemRate: +(systemAssigned/total*100).toFixed(1),
+      directRate: +(directAssigned/total*100).toFixed(1)
     });
   } catch (error) {
     console.error("Allocation metrics error:", error);
