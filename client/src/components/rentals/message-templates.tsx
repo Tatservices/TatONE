@@ -28,11 +28,12 @@ export const generateCustomerMessage = (booking: CarRental): string => {
   
   // Build pickup location section with proper labeling
   let pickupInfo = `• Pickup Address: ${pickupAddress}`;
+  pickupInfo += `\n• Pickup Location: ${pickupAddress}`; // Add extra pickup location field
   if (actualPickupLocation && actualPickupLocation.trim()) {
     pickupInfo += `\n• Actual Pickup Location: ${actualPickupLocation}`;
   }
   if (pickupLocationMap && pickupLocationMap.trim()) {
-    pickupInfo += `\n• Pickup Map Link: ${pickupLocationMap}`;
+    pickupInfo += `\n• Pickup Location Map: ${pickupLocationMap}`;
   }
   
   return `TatGO Booking Confirmed ✅
@@ -71,11 +72,12 @@ export const generateDriverMessage = (booking: CarRental): string => {
   
   // Build pickup location section with proper labeling
   let pickupInfo = `Pickup Address: ${pickupAddress}`;
+  pickupInfo += `\nPickup Location: ${pickupAddress}`; // Add extra pickup location field
   if (actualPickupLocation && actualPickupLocation.trim()) {
     pickupInfo += `\nActual Pickup Location: ${actualPickupLocation}`;
   }
   if (pickupLocationMap && pickupLocationMap.trim()) {
-    pickupInfo += `\nPickup Map Link: ${pickupLocationMap}`;
+    pickupInfo += `\nPickup Location Map: ${pickupLocationMap}`;
   }
   
   return `Greeting from TAT Services ✨
