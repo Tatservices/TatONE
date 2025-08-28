@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { RefreshCw } from "lucide-react";
+import { apiFetch } from "@/lib/apiFetch";
 
 const HEALTH_KEY = import.meta.env.VITE_HEALTH_KEY;
 
@@ -31,11 +32,9 @@ export default function HealthDashboard() {
       if (HEALTH_KEY) {
         headers["x-tat-service-key"] = HEALTH_KEY;
       }
-      const r = await fetch("/api/health/full", {
-        credentials: "include",
+      const data = await apiFetch("/api/health/full", {
         headers
       });
-      const data = await r.json();
       setHealth(data);
     } catch (error) {
       console.error("Health check failed:", error);

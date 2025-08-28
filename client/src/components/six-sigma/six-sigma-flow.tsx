@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { apiFetch } from "@/lib/apiFetch";
 import { ArrowRight, UserCheck, Timer, Mail, FileText, Target, TrendingUp, AlertTriangle, CheckCircle, BarChart3, Brain } from "lucide-react";
 import AIAssistPanel from "./ai-assist-panel";
 
@@ -266,11 +267,9 @@ export default function SixSigmaFlow() {
   const { data: metrics, isLoading } = useQuery<KPIMetrics>({
     queryKey: ["/api/six-sigma/metrics"],
     queryFn: async () => {
-      const token = localStorage.getItem('auth-token');
-      const response = await fetch("/api/six-sigma/metrics", {
-        headers: token ? { "Authorization": `Bearer ${token}` } : {}
-      });
-      if (!response.ok) {
+      try {
+        return await apiFetch("/api/six-sigma/metrics");
+      } catch (error) {
         // Return zero data if endpoint fails
         return {
           pending: { assignTimeMin: 0, slaBreachesPct: 0, backlog: 0 },
@@ -280,7 +279,6 @@ export default function SixSigmaFlow() {
           closed: { slaCompliancePct: 0, weeklyVolume: 0, avgCycleTime: 0 }
         };
       }
-      return response.json();
     },
   });
 

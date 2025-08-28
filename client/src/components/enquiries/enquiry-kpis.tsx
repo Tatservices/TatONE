@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Enquiry } from "@shared/schema";
+import { apiFetch } from "@/lib/apiFetch";
 import { 
   FileText, 
   CheckCircle, 
@@ -21,9 +22,7 @@ export default function EnquiryKPIs() {
   const { data: enquiries = [], isLoading } = useQuery<Enquiry[]>({
     queryKey: ["/api/enquiries"],
     queryFn: async () => {
-      const response = await fetch("/api/enquiries");
-      if (!response.ok) throw new Error("Failed to fetch enquiries");
-      return response.json();
+      return await apiFetch("/api/enquiries");
     },
   });
 
