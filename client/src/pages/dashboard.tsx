@@ -140,6 +140,25 @@ export default function Dashboard() {
   const [isDarkMode, setIsDarkMode] = useState(false);
   const { user, logout } = useSimpleAuth();
   const { toast } = useToast();
+  
+  // Pre-load essential dashboard data to prevent refresh behavior
+  const { data: dashboardStats, isLoading: dashboardLoading } = useQuery({
+    queryKey: ["/api/dashboard/stats"],
+    staleTime: 3 * 60 * 1000, // 3 minutes cache
+  });
+  
+  const { data: partners, isLoading: partnersLoading } = useQuery({
+    queryKey: ["/api/service-partners"],
+    staleTime: 3 * 60 * 1000, // 3 minutes cache
+  });
+  
+  const { data: clients, isLoading: clientsLoading } = useQuery({
+    queryKey: ["/api/active-clients"],
+    staleTime: 3 * 60 * 1000, // 3 minutes cache
+  });
+  
+  // Combined loading state for core dashboard data
+  const isDashboardDataLoading = dashboardLoading || partnersLoading || clientsLoading;
 
   // Toggle theme function
   const toggleTheme = () => {
@@ -630,6 +649,24 @@ export default function Dashboard() {
   };
 
   const renderTabContent = () => {
+    // Show unified loading state for dashboard to prevent refresh behavior
+    if (activeTab === "dashboard" && isDashboardDataLoading) {
+      return (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {[1,2,3,4].map(i => (
+              <DashboardCardSkeleton key={i} />
+            ))}
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {[1,2].map(i => (
+              <DashboardCardSkeleton key={i} />
+            ))}
+          </div>
+        </div>
+      );
+    }
+
     switch (activeTab) {
       case "dashboard":
         return <EnhancedDashboardView />;
