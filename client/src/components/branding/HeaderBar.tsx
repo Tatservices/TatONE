@@ -101,187 +101,520 @@ export default function HeaderBar() {
     // Create comprehensive Excel template with multiple sheets for all data types
     const workbook = XLSX.utils.book_new();
 
-    // 1. Car Rentals Sheet
+    // 1. Car Rentals Sheet - EXACT DATABASE SCHEMA MATCH
     const carRentalsData = [
       {
-        "Booking ID": "280825T123",
-        "Customer Type": "B2B",
-        "Company Name": "ABC Corporation",
-        "Customer Name": "John Doe",
-        "Customer Phone": "9876543210",
-        "Customer Email": "john@abc.com",
-        "Booking Type": "Hourly – 4hrs/40kms",
-        "Date & Time": "2025-08-28 10:00 AM",
-        "Pickup Location": "Bangalore Airport",
-        "Pickup Location Map": "https://maps.google.com/...",
-        "Drop Location": "Electronic City",
-        "Vehicle Type": "Sedan",
-        "AC Option": "AC",
-        "Special Requirements": "VIP customer - priority service",
-        "Priority": "high",
-        "Status": "pending",
-        "Driver Name": "Raj Kumar",
-        "Driver Mobile": "9988776655",
-        "Driver License": "KA123456789",
-        "Vehicle Reg No": "KA-01-AB-1234",
-        "Vehicle Model": "Swift Dzire",
-        "Vehicle Color": "White",
-        "Actual Pickup Location": "Terminal 1 Gate 5",
-        "Actual Drop Location": "Phase 1 Main Gate",
-        "Odometer Start": "45000",
-        "Odometer End": "45085",
-        "Customer Rating": "5",
-        "Customer Feedback": "Excellent service",
-        "Customer Complaints": "None",
-        "Notes": "Handle with care"
+        "bookingId": "280825T123",
+        "customerType": "B2B",
+        "companyName": "ABC Corporation",
+        "customerName": "John Doe",
+        "customerPhone": "9876543210",
+        "customerEmail": "john@abc.com",
+        "bookingType": "Hourly – 4hrs/40kms",
+        "dateTime": "2025-08-28 10:00 AM",
+        "pickupLocation": "Bangalore Airport",
+        "pickupLocationMap": "https://maps.google.com/...",
+        "dropLocation": "Electronic City",
+        "vehicleType": "Sedan",
+        "acOption": "AC",
+        "specialRequirements": "VIP customer - priority service",
+        "priority": "high",
+        "status": "pending",
+        "driverName": "Raj Kumar",
+        "driverMobile": "9988776655",
+        "driverLicense": "KA123456789",
+        "vehicleRegNo": "KA-01-AB-1234",
+        "vehicleModel": "Swift Dzire",
+        "vehicleColor": "White",
+        "actualPickupLocation": "Terminal 1 Gate 5",
+        "actualDropLocation": "Phase 1 Main Gate",
+        "odometerStart": "45000",
+        "odometerEnd": "45085",
+        "customerRating": "5",
+        "customerFeedback": "Excellent service",
+        "customerComplaints": "None",
+        "estimatedAmount": "2500.00",
+        "actualAmount": "2750.00",
+        "extraCharges": "250.00",
+        "extraChargesReason": "Toll charges",
+        "notes": "Handle with care"
       }
     ];
 
-    // 2. Client Enquiries Sheet
+    // 2. Client Enquiries Sheet - EXACT DATABASE SCHEMA MATCH
     const clientEnquiriesData = [
       {
-        "Enquiry ID": "ENQ001",
-        "Customer Type": "B2B",
-        "Company Name": "Tech Solutions Ltd",
-        "Contact Person": "Jane Smith",
-        "Phone": "9876543210",
-        "Email": "jane@techsolutions.com",
-        "Service Categories": "housekeeping,security,maintenance",
-        "Location": "Bangalore",
-        "Budget Range": "50000-100000",
-        "Timeline": "Immediate",
-        "Requirements": "Office cleaning and security",
-        "Source": "website",
-        "Status": "new",
-        "Priority": "medium",
-        "Notes": "Premium client inquiry"
+        "clientId": "ENQ001",
+        "companyName": "Tech Solutions Ltd",
+        "contactPerson": "Jane Smith",
+        "phone": "9876543210",
+        "email": "jane@techsolutions.com",
+        "enquiryMode": "website",
+        "address": "Electronic City, Bangalore",
+        "state": "Karnataka",
+        "city": "Bangalore",
+        "pinCode": "560100",
+        "expectedBudget": "100000.00",
+        "serviceCategories": "[{\"category\":\"housekeeping\",\"subCategory\":\"office cleaning\"},{\"category\":\"security\",\"subCategory\":\"manned guarding\"}]",
+        "requirements": "Office cleaning and security services",
+        "status": "pending",
+        "followUpDate": "2025-08-30"
       }
     ];
 
-    // 3. Service Partners Sheet
+    // 3. Service Partners Sheet - EXACT DATABASE SCHEMA MATCH
     const servicePartnersData = [
       {
-        "Partner ID": "VEN001",
-        "Company Name": "Clean Pro Services",
-        "Contact Person": "Ravi Kumar",
-        "Phone": "9123456789",
-        "Email": "ravi@cleanpro.com",
-        "Services": "housekeeping,maintenance",
-        "Rating": "4.5",
-        "Location": "Bangalore",
-        "PAN": "ABCDE1234F",
-        "GST": "29ABCDE1234F1Z5",
-        "Bank Account": "1234567890",
-        "IFSC": "HDFC0001234",
-        "Status": "active",
-        "Joined Date": "2024-01-15",
-        "Notes": "Reliable partner"
+        "vendorId": "VEN001",
+        "companyName": "Clean Pro Services",
+        "contactPerson": "Ravi Kumar",
+        "phone": "9123456789",
+        "email": "ravi@cleanpro.com",
+        "state": "Karnataka",
+        "city": "Bangalore",
+        "pinCode": "560037",
+        "serviceCategories": "[{\"category\":\"housekeeping\",\"subCategory\":\"office cleaning\"},{\"category\":\"maintenance\",\"subCategory\":\"facility maintenance\"}]",
+        "rateCardReceived": "true",
+        "rating": "4.5",
+        "status": "active",
+        "documentPath": "/documents/vendor001.pdf"
       }
     ];
 
-    // 4. Active Clients Sheet
+    // 4. Active Clients Sheet - EXACT DATABASE SCHEMA MATCH
     const activeClientsData = [
       {
-        "Client ID": "CLI001",
-        "Company Name": "Global Tech Park",
-        "Contact Person": "Amit Sharma",
-        "Phone": "9876543210",
-        "Email": "amit@globaltech.com",
-        "Address": "Electronic City, Bangalore",
-        "Services": "housekeeping,security,maintenance",
-        "Contract Value": "500000",
-        "Contract Start": "2024-01-01",
-        "Contract End": "2024-12-31",
-        "Status": "active",
-        "Payment Terms": "monthly",
-        "Notes": "Key client - priority service"
+        "clientId": "CLI001",
+        "companyName": "Global Tech Park",
+        "gstNumber": "29ABCDE1234F1Z5",
+        "contactPerson": "Amit Sharma",
+        "email": "amit@globaltech.com",
+        "phone": "9876543210",
+        "billingCycle": "monthly",
+        "billingType": "post_paid",
+        "tatSpoc": "Manager TAT",
+        "agreementSigned": "true",
+        "pocAssigned": "true",
+        "gstVerified": "true",
+        "bankDetailsReceived": "true",
+        "description": "Key client - priority service"
       }
     ];
 
-    // 5. Service Tickets Sheet
+    // 5. Service Tickets Sheet - EXACT DATABASE SCHEMA MATCH
     const serviceTicketsData = [
       {
-        "Ticket ID": "TKT001",
-        "Client Name": "Global Tech Park",
-        "Service Type": "maintenance",
-        "Issue": "AC not working in conference room",
-        "Priority": "high",
-        "Status": "open",
-        "Assigned To": "Clean Pro Services",
-        "Created Date": "2025-08-28",
-        "Due Date": "2025-08-29",
-        "Estimated Cost": "5000",
-        "Actual Cost": "",
-        "Resolution": "",
-        "Notes": "Urgent repair needed"
+        "ticketId": "TKT001",
+        "clientId": "CLI001",
+        "serviceType": "maintenance",
+        "serviceCategory": "hvac",
+        "serviceSubCategory": "air conditioning",
+        "clientCustomerStatement": "AC not working in conference room",
+        "slaDays": "1",
+        "slaHours": "4",
+        "assignedPartnerId": "VEN001",
+        "partnerSpocName": "Ravi Kumar",
+        "priority": "high",
+        "status": "open",
+        "description": "Urgent repair needed for conference room AC"
       }
     ];
 
-    // 6. Client Billing Sheet
+    // 6. Client Billing Sheet - EXACT DATABASE SCHEMA MATCH
     const clientBillingData = [
       {
-        "Bill ID": "BILL001",
-        "Client Name": "Global Tech Park",
-        "Bill Date": "2025-08-01",
-        "Service Period": "July 2025",
-        "Services": "housekeeping,security",
-        "Base Amount": "45000",
-        "GST Amount": "8100",
-        "Total Amount": "53100",
-        "Status": "paid",
-        "Payment Date": "2025-08-15",
-        "Payment Method": "bank_transfer",
-        "Due Date": "2025-08-31",
-        "Notes": "Regular monthly billing"
+        "invoiceNumber": "INV2025001",
+        "amount": "53100.00",
+        "status": "paid",
+        "issueDate": "2025-08-01",
+        "dueDate": "2025-08-31",
+        "serviceType": "housekeeping",
+        "billingPeriod": "July 2025",
+        "items": "[{\"description\":\"Housekeeping Services\",\"amount\":45000},{\"description\":\"Security Services\",\"amount\":8100}]",
+        "subtotal": "45000.00",
+        "taxRate": "18.00",
+        "taxAmount": "8100.00",
+        "notes": "Regular monthly billing"
       }
     ];
 
-    // 7. Vendor Billing Sheet
+    // 7. Vendor Billing Sheet - EXACT DATABASE SCHEMA MATCH
     const vendorBillingData = [
       {
-        "Bill ID": "VBILL001",
-        "Vendor Name": "Clean Pro Services",
-        "Bill Date": "2025-08-01",
-        "Service Period": "July 2025",
-        "Services": "housekeeping,maintenance",
-        "Amount": "30000",
-        "GST": "5400",
-        "Total": "35400",
-        "Status": "pending",
-        "Due Date": "2025-08-31",
-        "Notes": "Monthly service payment"
+        "invoiceNumber": "VINV2025001",
+        "amount": "35400.00",
+        "status": "pending",
+        "invoiceDate": "2025-08-01",
+        "paymentDue": "2025-08-31",
+        "serviceType": "housekeeping",
+        "serviceSubCategory": "office cleaning",
+        "billingPeriod": "July 2025",
+        "description": "Monthly cleaning services",
+        "approvedBy": "Manager TAT",
+        "paidDate": null
       }
     ];
 
-    // 8. Rate Cards Sheet
+    // 8. Rate Cards Sheet - EXACT DATABASE SCHEMA MATCH
     const rateCardsData = [
       {
-        "Service Type": "Local",
-        "Vehicle Type": "Sedan",
-        "Base Rate": "1000",
-        "Extra KM Rate": "10",
-        "Extra Hour Rate": "50",
-        "Day Allowance": "300",
-        "Night Allowance": "400",
-        "Toll Fees": "0",
-        "Parking Fees": "0",
-        "GST %": "18",
-        "Notes": "Standard rates for local trips"
+        "serviceType": "Local",
+        "vehicleType": "Sedan",
+        "baseRate": "1000.00",
+        "extraKmRate": "10.00",
+        "extraHourRate": "50.00",
+        "dayAllowanceRate": "300.00",
+        "nightAllowanceRate": "400.00",
+        "tollFees": "0.00",
+        "parkingFees": "0.00",
+        "gstPercentage": "18.00",
+        "effectiveDate": "2025-01-01",
+        "isActive": "true",
+        "notes": "Standard rates for local trips"
       }
     ];
 
-    // 9. Users Sheet
+    // 9. Users Sheet - EXACT DATABASE SCHEMA MATCH
     const usersData = [
       {
-        "Username": "admin",
-        "Password": "TATAdmin@2025!",
-        "Role": "admin",
-        "Full Name": "System Administrator",
-        "Email": "admin@tatservices.in",
-        "Phone": "9886852952",
-        "Status": "active",
-        "Created Date": "2025-01-01",
-        "Notes": "System admin account"
+        "username": "admin",
+        "password": "TATAdmin@2025!",
+        "role": "admin",
+        "permissions": "[\"all\"]",
+        "isActive": "true",
+        "lastLogin": null
+      }
+    ];
+
+    // 10. INSTRUCTIONS SHEET - Detailed Format Guide
+    const instructionsData = [
+      {
+        "Sheet Name": "Car Rentals",
+        "Field Name": "bookingId",
+        "Data Type": "Text",
+        "Required": "Yes",
+        "Format": "DDMMYYTXXX (e.g., 280825T123)",
+        "Description": "Unique booking identifier with date and sequence number"
+      },
+      {
+        "Sheet Name": "Car Rentals",
+        "Field Name": "customerType",
+        "Data Type": "Text",
+        "Required": "Yes",
+        "Format": "B2B or B2C",
+        "Description": "Business-to-business or business-to-consumer customer type"
+      },
+      {
+        "Sheet Name": "Car Rentals",
+        "Field Name": "companyName",
+        "Data Type": "Text",
+        "Required": "For B2B only",
+        "Format": "Company Name (e.g., ABC Corporation)",
+        "Description": "Required for B2B customers, optional for B2C"
+      },
+      {
+        "Sheet Name": "Car Rentals",
+        "Field Name": "customerName",
+        "Data Type": "Text",
+        "Required": "Yes",
+        "Format": "Full Name (e.g., John Doe)",
+        "Description": "Customer or contact person name"
+      },
+      {
+        "Sheet Name": "Car Rentals",
+        "Field Name": "customerPhone",
+        "Data Type": "Text",
+        "Required": "Yes",
+        "Format": "10-digit number (e.g., 9876543210)",
+        "Description": "Customer phone number without +91"
+      },
+      {
+        "Sheet Name": "Car Rentals",
+        "Field Name": "customerEmail",
+        "Data Type": "Text",
+        "Required": "No",
+        "Format": "Valid email (e.g., john@company.com)",
+        "Description": "Customer email address"
+      },
+      {
+        "Sheet Name": "Car Rentals",
+        "Field Name": "bookingType",
+        "Data Type": "Text",
+        "Required": "Yes",
+        "Format": "Hourly – 4hrs/40kms, Hourly – 8hrs/80kms, Airport pickup, etc.",
+        "Description": "Type of booking service required"
+      },
+      {
+        "Sheet Name": "Car Rentals",
+        "Field Name": "dateTime",
+        "Data Type": "Text",
+        "Required": "Yes",
+        "Format": "YYYY-MM-DD HH:MM AM/PM (e.g., 2025-08-28 10:00 AM)",
+        "Description": "Scheduled pickup date and time"
+      },
+      {
+        "Sheet Name": "Car Rentals",
+        "Field Name": "pickupLocation",
+        "Data Type": "Text",
+        "Required": "Yes",
+        "Format": "Full address or landmark (e.g., Bangalore Airport)",
+        "Description": "Customer pickup location"
+      },
+      {
+        "Sheet Name": "Car Rentals",
+        "Field Name": "pickupLocationMap",
+        "Data Type": "Text",
+        "Required": "No",
+        "Format": "Google Maps URL",
+        "Description": "Map link for precise pickup location"
+      },
+      {
+        "Sheet Name": "Car Rentals",
+        "Field Name": "dropLocation",
+        "Data Type": "Text",
+        "Required": "Yes",
+        "Format": "Full address or landmark (e.g., Electronic City)",
+        "Description": "Customer drop location"
+      },
+      {
+        "Sheet Name": "Car Rentals",
+        "Field Name": "vehicleType",
+        "Data Type": "Text",
+        "Required": "Yes",
+        "Format": "Hatchback, Sedan, SUV, Innova, etc.",
+        "Description": "Type of vehicle requested"
+      },
+      {
+        "Sheet Name": "Car Rentals",
+        "Field Name": "acOption",
+        "Data Type": "Text",
+        "Required": "Yes",
+        "Format": "AC or Non-AC",
+        "Description": "Air conditioning preference"
+      },
+      {
+        "Sheet Name": "Car Rentals",
+        "Field Name": "specialRequirements",
+        "Data Type": "Text",
+        "Required": "No",
+        "Format": "Any special instructions",
+        "Description": "Additional customer requirements or notes"
+      },
+      {
+        "Sheet Name": "Car Rentals",
+        "Field Name": "priority",
+        "Data Type": "Text",
+        "Required": "No",
+        "Format": "low, medium, high, urgent",
+        "Description": "Booking priority level, defaults to medium"
+      },
+      {
+        "Sheet Name": "Car Rentals",
+        "Field Name": "status",
+        "Data Type": "Text",
+        "Required": "No",
+        "Format": "pending, vendor_assigned, driver_assigned, in_progress, completed, closed",
+        "Description": "Current booking status, defaults to pending"
+      },
+      {
+        "Sheet Name": "Client Enquiries",
+        "Field Name": "clientId",
+        "Data Type": "Text",
+        "Required": "No",
+        "Format": "ENQXXX or similar unique ID",
+        "Description": "Unique enquiry identifier"
+      },
+      {
+        "Sheet Name": "Client Enquiries",
+        "Field Name": "companyName",
+        "Data Type": "Text",
+        "Required": "Yes",
+        "Format": "Company Name",
+        "Description": "Name of the enquiring company"
+      },
+      {
+        "Sheet Name": "Client Enquiries",
+        "Field Name": "contactPerson",
+        "Data Type": "Text",
+        "Required": "Yes",
+        "Format": "Full Name",
+        "Description": "Primary contact person name"
+      },
+      {
+        "Sheet Name": "Client Enquiries",
+        "Field Name": "serviceCategories",
+        "Data Type": "JSON",
+        "Required": "Yes",
+        "Format": "[{\"category\":\"housekeeping\",\"subCategory\":\"office cleaning\"}]",
+        "Description": "JSON array of service categories and subcategories"
+      },
+      {
+        "Sheet Name": "Service Partners",
+        "Field Name": "vendorId",
+        "Data Type": "Text",
+        "Required": "No",
+        "Format": "VENXXX or similar unique ID",
+        "Description": "Unique vendor identifier"
+      },
+      {
+        "Sheet Name": "Service Partners",
+        "Field Name": "serviceCategories",
+        "Data Type": "JSON",
+        "Required": "Yes",
+        "Format": "[{\"category\":\"housekeeping\",\"subCategory\":\"office cleaning\"}]",
+        "Description": "JSON array of services offered by partner"
+      },
+      {
+        "Sheet Name": "Service Partners",
+        "Field Name": "rateCardReceived",
+        "Data Type": "Boolean",
+        "Required": "No",
+        "Format": "true or false",
+        "Description": "Whether rate card has been received from partner"
+      },
+      {
+        "Sheet Name": "Active Clients",
+        "Field Name": "clientId",
+        "Data Type": "Text",
+        "Required": "No",
+        "Format": "CLIXXX or similar unique ID",
+        "Description": "Unique client identifier"
+      },
+      {
+        "Sheet Name": "Active Clients",
+        "Field Name": "billingCycle",
+        "Data Type": "Text",
+        "Required": "Yes",
+        "Format": "monthly, quarterly, annually",
+        "Description": "How often client is billed"
+      },
+      {
+        "Sheet Name": "Active Clients",
+        "Field Name": "billingType",
+        "Data Type": "Text",
+        "Required": "Yes",
+        "Format": "pre_paid, post_paid",
+        "Description": "Payment terms for the client"
+      },
+      {
+        "Sheet Name": "Service Tickets",
+        "Field Name": "ticketId",
+        "Data Type": "Text",
+        "Required": "No",
+        "Format": "TKTXXX or similar unique ID",
+        "Description": "Unique service ticket identifier"
+      },
+      {
+        "Sheet Name": "Service Tickets",
+        "Field Name": "slaDays",
+        "Data Type": "Number",
+        "Required": "No",
+        "Format": "Integer (e.g., 1, 2, 3)",
+        "Description": "Service level agreement in days"
+      },
+      {
+        "Sheet Name": "Service Tickets",
+        "Field Name": "slaHours",
+        "Data Type": "Number",
+        "Required": "No",
+        "Format": "Integer (e.g., 4, 8, 24)",
+        "Description": "Service level agreement in hours"
+      },
+      {
+        "Sheet Name": "Client Billing",
+        "Field Name": "invoiceNumber",
+        "Data Type": "Text",
+        "Required": "Yes",
+        "Format": "INVYYYYNNN (e.g., INV2025001)",
+        "Description": "Unique invoice number with year and sequence"
+      },
+      {
+        "Sheet Name": "Client Billing",
+        "Field Name": "amount",
+        "Data Type": "Decimal",
+        "Required": "Yes",
+        "Format": "NNNN.NN (e.g., 53100.00)",
+        "Description": "Total invoice amount with 2 decimal places"
+      },
+      {
+        "Sheet Name": "Client Billing",
+        "Field Name": "items",
+        "Data Type": "JSON",
+        "Required": "No",
+        "Format": "[{\"description\":\"Service\",\"amount\":1000}]",
+        "Description": "JSON array of invoice line items"
+      },
+      {
+        "Sheet Name": "Users",
+        "Field Name": "username",
+        "Data Type": "Text",
+        "Required": "Yes",
+        "Format": "Alphanumeric, no spaces",
+        "Description": "Unique username for system login"
+      },
+      {
+        "Sheet Name": "Users",
+        "Field Name": "role",
+        "Data Type": "Text",
+        "Required": "Yes",
+        "Format": "admin, manager, user",
+        "Description": "User role determining system permissions"
+      },
+      {
+        "Sheet Name": "Users",
+        "Field Name": "permissions",
+        "Data Type": "JSON",
+        "Required": "No",
+        "Format": "[\"permission1\",\"permission2\"]",
+        "Description": "JSON array of specific permissions"
+      },
+      {
+        "Sheet Name": "Users",
+        "Field Name": "isActive",
+        "Data Type": "Boolean",
+        "Required": "No",
+        "Format": "true or false",
+        "Description": "Whether user account is active, defaults to true"
+      },
+      {
+        "Sheet Name": "GENERAL",
+        "Field Name": "Date Fields",
+        "Data Type": "Various",
+        "Required": "Varies",
+        "Format": "YYYY-MM-DD for dates, YYYY-MM-DD HH:MM:SS for timestamps",
+        "Description": "All date fields should follow ISO format"
+      },
+      {
+        "Sheet Name": "GENERAL",
+        "Field Name": "Boolean Fields",
+        "Data Type": "Boolean",
+        "Required": "Varies",
+        "Format": "true or false (lowercase)",
+        "Description": "All boolean fields accept true/false values only"
+      },
+      {
+        "Sheet Name": "GENERAL",
+        "Field Name": "JSON Fields",
+        "Data Type": "JSON",
+        "Required": "Varies",
+        "Format": "Valid JSON format with double quotes",
+        "Description": "All JSON fields must be properly formatted JSON strings"
+      },
+      {
+        "Sheet Name": "GENERAL",
+        "Field Name": "Required Fields",
+        "Data Type": "Various",
+        "Required": "Yes",
+        "Format": "Cannot be empty",
+        "Description": "All required fields must have valid values"
+      },
+      {
+        "Sheet Name": "GENERAL",
+        "Field Name": "ID Fields",
+        "Data Type": "Text",
+        "Required": "Auto-generated",
+        "Format": "Leave empty for auto-generation",
+        "Description": "System will auto-generate unique IDs if left empty"
       }
     ];
 
@@ -295,6 +628,7 @@ export default function HeaderBar() {
     const vendorBillingSheet = XLSX.utils.json_to_sheet(vendorBillingData);
     const rateCardsSheet = XLSX.utils.json_to_sheet(rateCardsData);
     const usersSheet = XLSX.utils.json_to_sheet(usersData);
+    const instructionsSheet = XLSX.utils.json_to_sheet(instructionsData);
 
     // Add sheets to workbook
     XLSX.utils.book_append_sheet(workbook, carRentalsSheet, "Car Rentals");
@@ -306,10 +640,11 @@ export default function HeaderBar() {
     XLSX.utils.book_append_sheet(workbook, vendorBillingSheet, "Vendor Billing");
     XLSX.utils.book_append_sheet(workbook, rateCardsSheet, "Rate Cards");
     XLSX.utils.book_append_sheet(workbook, usersSheet, "Users");
+    XLSX.utils.book_append_sheet(workbook, instructionsSheet, "Instructions");
 
     // Set column widths for better readability
     const colWidths = Array(30).fill({ wch: 15 });
-    [carRentalsSheet, enquiriesSheet, partnersSheet, clientsSheet, ticketsSheet, clientBillingSheet, vendorBillingSheet, rateCardsSheet, usersSheet].forEach(sheet => {
+    [carRentalsSheet, enquiriesSheet, partnersSheet, clientsSheet, ticketsSheet, clientBillingSheet, vendorBillingSheet, rateCardsSheet, usersSheet, instructionsSheet].forEach(sheet => {
       sheet['!cols'] = colWidths;
     });
 
@@ -318,7 +653,7 @@ export default function HeaderBar() {
     
     toast({
       title: "Universal Template Downloaded",
-      description: "Comprehensive Excel template with 9 sheets downloaded successfully",
+      description: "Comprehensive Excel template with 10 sheets including detailed instructions downloaded successfully",
     });
   };
 

@@ -1,0 +1,199 @@
+You’ve done something most people never do: take a real ops workflow, ship v1, and get it in front of users. Now the job is stability and correctness—so fixes don’t break other areas and the whole workflow (BM + RM) works end-to-end every time.
+
+Below is a battle-tested plan that works well for “v1 on Replit” apps. It tells you:
+
+how to stabilize the codebase (without big rewrites),
+
+how to evaluate the whole app systematically, and
+
+exactly what to do on Replit to make this practical.
+
+1) Freeze & Stabilize (1–2 days)
+
+Goal: stop the whack-a-mole. No new features until the app is green.
+
+Feature freeze: only bug fixes behind small PRs (or Replit branches).
+
+One source of truth for API calls: a single apiFetch with auth, retries, and consistent headers. (If you already added something like this, ensure everything uses it—including import/export, modals, and “Add” buttons.)
+
+Global error boundary + toasts so blank screens never happen:
+
+UI errors → ErrorBoundary shows a friendly message.
+
+Network errors → toasts with action (“Retry”, “Go to Login”).
+
+Turn on “DevGuard”: in dev/staging, fail if:
+
+any console error occurs,
+
+any network call returns ≥ 400,
+
+any route renders without its expected header (cheap smoke).
+
+This immediately exposes all “silent” breakages that were slipping through.
+
+2) Observability (same week)
+
+Minimum viable observability you can add on Replit today:
+
+Client log hook
+
+// client/src/lib/observe.ts
+export function attachClientGuards() {
+  window.addEventListener("error", e => console.error("UIError:", e.message));
+  window.addEventListener("unhandledrejection", e => console.error("UIRejection:", e.reason));
+  const origFetch = window.fetch;
+  window.fetch = async (...args) => {
+    const res = await origFetch(...args);
+    if (!res.ok) console.error("HTTP", res.status, (args[0] as any));
+    return res;
+  };
+}
+
+
+Call once in your app root. This alone surfaces 90% of “it works here but breaks there”.
+
+Server health routes
+
+/health (always 200, returns versions, env flags)
+
+/ready (200 only if DB & critical dependencies reachable)
+
+/qa/* read-only endpoints (guarded with X-QA-KEY) for tests to confirm DB parity after imports/exports.
+
+3) Functional correctness (workflow, not pages)
+
+Your two core flows are Booking Management (BM) and Rate Management (RM). Make them finite state machines so screens can’t “accidentally” jump:
+
+BM states
+
+draft → assigned → in_progress → completed → billed
+
+
+RM states
+
+draft → active(version N, effective_from T) → superseded
+
+
+Every mutation checks current_state → next_state is allowed.
+
+UI buttons appear only if the transition is valid.
+
+“Overwrite billing” = special admin-only transition from completed → billed with a “recalculate/override” dialog and an audit trail.
+
+This removes a whole class of bugs caused by ad-hoc conditionals sprinkled in components.
+
+4) Systematic app evaluation (repeatable)
+
+Add a test harness so you can check everything at once after each change:
+
+Playwright smoke: clicks every side-menu, checks no console errors or HTTP ≥ 400, and verifies key modals (e.g., Add Enquiry is a dialog, not a full page).
+
+Round-trip import/export: uploads your vendor billing template, expects “Valid: N” and then exports CSV and confirms those rows exist via a QA read-only API.
+
+Contract tests: shared Zod schemas ensure each API returns the shape the UI expects.
+
+A11y & perf smoke: axe (no critical violations), Lighthouse (>= 0.8 perf, >= 0.9 best practices).
+
+DB drift: migration check (Drizzle) must pass.
+
+You already saw a version of this harness earlier. The important part now is to run it every time before you hit “Deploy” on Replit.
+
+5) Fix the specific issues you hit
+
+Here are the concrete, recurring problems you reported and how to neutralize them:
+
+A) “Add Enquiry opens as a full page”
+
+Ensure the button doesn’t have href/to. It should only set state:
+
+<Button onClick={() => setOpen(true)}>Add Enquiry</Button>
+<Dialog open={open} onOpenChange={setOpen} modal>
+  <DialogContent role="dialog" aria-describedby={undefined}>…</DialogContent>
+</Dialog>
+
+
+In tests, assert getByRole('dialog') appears. That prevents regressions.
+
+B) Vendor Billing import → value.toISOString is not a function
+
+You’re likely parsing Excel dates as strings/numbers. Normalize before zod/server save:
+
+import dayjs from "dayjs";
+const toISO = (v: unknown) => {
+  if (v == null || v === "") return null;
+  // handles '2025-08-27', '27/08/2025', Excel serials
+  if (typeof v === "number") return dayjs("1899-12-30").add(v, "day").toISOString();
+  const s = String(v).trim().replace(/\./g, "-").replace(/\//g, "-");
+  const d = dayjs(s, ["YYYY-MM-DD","DD-MM-YYYY","MM-DD-YYYY"], true);
+  if (!d.isValid()) throw new Error(`Bad date: ${v}`);
+  return d.toISOString();
+};
+
+
+Use this in your import mapper so every date field becomes a real ISO string.
+
+C) 403 / Unauthorized on import
+
+Import endpoints need auth and CORS to match Replit preview domain.
+
+Ensure your unified apiFetch adds Authorization: Bearer <token> for multipart requests too.
+
+Allow Content-Type: multipart/form-data and Authorization in CORS.
+
+If you generated presigned URLs for uploads, make sure the backend consumes the uploaded file using the same session (or include X-Import-Session and validate it).
+
+D) “After deleting server data, old UI still shows records”
+
+That’s almost always client cache + service worker.
+
+Disable SW in your app unless you truly need PWA: remove registration in prod until you set up versioned caching.
+
+In TanStack Query, use small staleTime and invalidate queries after mutations:
+
+queryClient.invalidateQueries({ queryKey: ["vendors"] });
+
+
+Also clear localStorage keys you used for demos.
+
+E) Unresponsive buttons
+
+Typical causes:
+
+invisible overlay with higher z-index,
+
+pointer-events disabled, or
+
+the button is actually a <Link> pointing nowhere (navigates to same page and resets state).
+
+Add a quick Playwright checker that logs the topmost element at click point and asserts it is the button. (Catches overlays instantly.)
+
+6) Replit-friendly workflow
+
+Two repls: tatone-dev and tatone-prod. Dev auto-deploys on save; Prod deploys only when your test harness passes locally.
+
+Put secrets (DB URL, QA_API_KEY) in Replit Secrets.
+
+Use branches in Replit (or GitHub mirroring) and run the QA script before promoting.
+
+7) How I can help (concretely)
+
+Give me the repo (or key files list) and I’ll prepare the Playwright + Zod contract tests tailored to your routes and components (using your exact selectors).
+
+I’ll also provide a minimal Excel fixture for vendor billing and a tiny QA read-only route for DB parity checks.
+
+Together, we’ll run the harness once; from then on, you’ll have a single green/red answer before every deploy.
+
+Your 5 next actions
+
+Freeze features for 1 week.
+
+Add the observe hooks and unified apiFetch everywhere (imports too).
+
+Wire the modal correctly for Enquiries (no href), add role="dialog".
+
+Patch date normalization in the import pipeline (no toISOString on raw values).
+
+Add the QA harness and run it; don’t deploy unless it’s green.
+
+If you want, paste a snippet of your Enquiry button + dialog component and your import route handler, and I’ll show the exact changes to make them bulletproof.
