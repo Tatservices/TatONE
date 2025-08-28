@@ -82,9 +82,6 @@ export default function WorkingLoginPage() {
             Direct Login
           </Button>
           
-          <Button onClick={goToDashboard} variant="outline" className="w-full">
-            Go to Dashboard (bypass auth)
-          </Button>
           
           {status && (
             <div className="p-3 bg-gray-100 rounded text-sm">
@@ -92,9 +89,6 @@ export default function WorkingLoginPage() {
             </div>
           )}
           
-          <div className="text-xs text-gray-600 text-center">
-            <p>Try: admin / TATAdmin@2025!</p>
-          </div>
         </CardContent>
       </Card>
     </div>

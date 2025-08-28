@@ -1,8 +1,8 @@
 import { useState } from "react";
 
 export default function DirectAuth() {
-  const [username, setUsername] = useState("admin");
-  const [password, setPassword] = useState("TATAdmin@2025!");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [status, setStatus] = useState("");
 
   const handleDirectAuth = async () => {
@@ -112,21 +112,6 @@ export default function DirectAuth() {
           LOGIN NOW - WORKING VERSION
         </button>
         
-        <button
-          onClick={() => window.location.href = "/"}
-          style={{
-            width: '100%',
-            padding: '0.75rem',
-            backgroundColor: '#6b7280',
-            color: 'white',
-            border: 'none',
-            borderRadius: '4px',
-            fontSize: '1rem',
-            cursor: 'pointer'
-          }}
-        >
-          Go Direct to Dashboard
-        </button>
         
         {status && (
           <div style={{
@@ -140,17 +125,6 @@ export default function DirectAuth() {
           </div>
         )}
         
-        <div style={{
-          marginTop: '1.5rem',
-          padding: '1rem',
-          backgroundColor: '#f9fafb',
-          borderRadius: '4px',
-          fontSize: '0.75rem',
-          textAlign: 'center'
-        }}>
-          <strong>Default Login:</strong><br/>
-          admin / TATAdmin@2025!
-        </div>
       </div>
     </div>
   );

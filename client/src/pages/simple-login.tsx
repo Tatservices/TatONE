@@ -166,16 +166,6 @@ export default function SimpleLoginPage() {
             </form>
           </Form>
           
-          <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
-            <div className="text-sm text-gray-600 dark:text-gray-400 text-center">
-              <p className="font-medium mb-2">Default Credentials:</p>
-              <div className="space-y-1 text-xs">
-                <p><strong>Admin:</strong> admin / TATAdmin@2025!</p>
-                <p><strong>Manager:</strong> manager / TATAdmin@2025!</p>
-                <p><strong>User:</strong> user / TATAdmin@2025!</p>
-              </div>
-            </div>
-          </div>
         </CardContent>
       </Card>
     </div>
