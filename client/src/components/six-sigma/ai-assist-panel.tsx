@@ -30,13 +30,24 @@ export default function AIAssistPanel() {
       });
       return response.json();
     },
-    onSuccess: (data: AIResponse) => {
-      setResponse(data);
+    onSuccess: (data: any) => {
+      // Ensure data has the right structure for AIResponse
+      const formattedResponse: AIResponse = {
+        explanation: typeof data.explanation === 'string' ? data.explanation : 
+                    typeof data === 'string' ? data : 
+                    'AI analysis completed',
+        path: data.path || undefined,
+        confidence: data.confidence || undefined,
+        alternatives: Array.isArray(data.alternatives) ? data.alternatives : undefined,
+        recommendations: Array.isArray(data.recommendations) ? data.recommendations : undefined,
+      };
+      setResponse(formattedResponse);
     },
-    onError: () => {
+    onError: (error: any) => {
+      console.error('AI mutation error:', error);
       toast({
         title: "Error",
-        description: "Failed to get AI insights",
+        description: typeof error === 'string' ? error : "Failed to get AI insights",
         variant: "destructive",
       });
     },

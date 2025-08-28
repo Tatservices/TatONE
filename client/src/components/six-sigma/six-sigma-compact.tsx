@@ -76,10 +76,23 @@ export default function SixSigmaCompact() {
       });
       return response.json();
     },
-    onSuccess: (data) => {
+    onSuccess: (data: any) => {
+      // Safe handling of AI response to prevent object rendering
+      const explanation = typeof data.explanation === 'string' ? data.explanation : 
+                         typeof data === 'string' ? data :
+                         JSON.stringify(data, null, 2);
+      
       toast({
         title: "AI Insight",
-        description: data.explanation || "Analysis complete",
+        description: explanation || "Analysis complete",
+      });
+    },
+    onError: (error: any) => {
+      console.error('AI mutation error:', error);
+      toast({
+        title: "Error",
+        description: typeof error === 'string' ? error : "Failed to get AI insights",
+        variant: "destructive",
       });
     },
   });
