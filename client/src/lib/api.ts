@@ -12,8 +12,8 @@ export interface ApiError extends Error {
 
 function createApiError(message: string, status?: number, url?: string, retryCount = 0): ApiError {
   const error = new Error(message) as ApiError;
-  error.status = status;
-  error.url = url;
+  error.status = status ?? undefined;
+  error.url = url ?? undefined;
   error.timestamp = new Date();
   error.retryCount = retryCount;
   return error;

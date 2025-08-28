@@ -62,12 +62,12 @@ export default function BillingImport({ type }: BillingImportProps) {
       
       try {
         // Process the uploaded Excel file
-        const token = localStorage.getItem('tat_access_token');
-        const response = await fetch(`/api/${type}-billing/import`, {
+        // Use unified API client for stability and proper auth handling
+        const { apiFetch } = await import('@/lib/apiFetch');
+        const response = await apiFetch(`/api/${type}-billing/import`, {
           method: 'POST',
           headers: { 
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
+            'Content-Type': 'application/json'
           },
           body: JSON.stringify({ 
             fileUrl: uploadedFile.uploadURL,
@@ -132,12 +132,10 @@ export default function BillingImport({ type }: BillingImportProps) {
 
   const downloadTemplate = async () => {
     try {
-      const token = localStorage.getItem('tat_access_token');
-      const response = await fetch(`/api/${type}-billing/template`, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
+      // Use unified API client for consistency
+      const { apiFetch } = await import('@/lib/apiFetch');
+      const response = await apiFetch(`/api/${type}-billing/template`, {
+        method: 'GET'
       });
       
       if (!response.ok) {

@@ -176,14 +176,9 @@ const ORIGINS = [
 
 app.set("trust proxy", 1); // required if behind a proxy/CDN
 
-app.use(cors({
-  origin: (origin, cb) => cb(null, !origin || ORIGINS.some(o =>
-    o.includes("*") ? new RegExp("^" + o.replace(/\./g,"\\.").replace("*",".*") + "$").test(origin) : o === origin
-  )),
-  credentials: true,
-  allowedHeaders: ["Authorization","Content-Type","X-Requested-With"],
-  methods: ["GET","POST","PUT","PATCH","DELETE","OPTIONS"],
-}));
+// Enhanced CORS configuration for stability
+import { corsMw } from './cors';
+app.use(corsMw);
 
 app.use(cookieParser());
 app.use(express.json({ limit: '10mb' })); // Increased limit for file uploads
