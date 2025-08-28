@@ -7,8 +7,8 @@ export const queryClient = new QueryClient({
   defaultOptions: { 
     queries: { 
       retry: 1, 
-      staleTime: 0, // Force fresh data during testing phase
-      refetchOnWindowFocus: "always", // Always refetch on focus to prevent stale data
+      staleTime: 2 * 60 * 1000, // Cache data for 2 minutes - reduces unnecessary refetches
+      refetchOnWindowFocus: false, // Don't refetch on window focus - prevents constant refreshing
       refetchInterval: 5 * 60 * 1000, // Auto-refetch every 5 minutes
       // DEFAULT QUERY FUNCTION - This fixes the "ghost data" issue
       queryFn: async ({ queryKey }) => {
