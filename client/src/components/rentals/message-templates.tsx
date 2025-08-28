@@ -20,25 +20,22 @@ const copyToClipboard = async (text: string): Promise<void> => {
 
 // Generate customer message with actual booking data
 export const generateCustomerMessage = (booking: CarRental): string => {
-  // Debug logging to check what data we're receiving
-  console.log('🔍 Customer Message Debug - Full booking object:', booking);
-  console.log('🔍 Customer Message Debug - Specific fields:', {
-    bookingId: booking.bookingId,
-    customerName: booking.customerName,
-    pickupLocation: booking.pickupLocation,
-    dropLocation: booking.dropLocation,
-    pickupLocationMap: booking.pickupLocationMap,
-    hasPickupLocation: !!booking.pickupLocation,
-    pickupLocationLength: booking.pickupLocation?.length || 0,
-    allKeys: Object.keys(booking)
-  });
-
-  // Ensure pickup and drop locations are not empty
-  const pickupLocation = booking.pickupLocation || '[Pickup location not specified]';
+  // Extract pickup location details properly
+  const pickupAddress = booking.pickupLocation || '[Pickup address not specified]';
+  const actualPickupLocation = booking.actualPickupLocation || null;
+  const pickupLocationMap = booking.pickupLocationMap || null;
   const dropLocation = booking.dropLocation || '[Drop location not specified]';
-  const mapInfo = booking.pickupLocationMap ? `\n• Pickup Map: ${booking.pickupLocationMap}` : '';
   
-  return `TatGO Booking Confirmed
+  // Build pickup location section with proper labeling
+  let pickupInfo = `• Pickup Address: ${pickupAddress}`;
+  if (actualPickupLocation && actualPickupLocation.trim()) {
+    pickupInfo += `\n• Actual Pickup Location: ${actualPickupLocation}`;
+  }
+  if (pickupLocationMap && pickupLocationMap.trim()) {
+    pickupInfo += `\n• Pickup Map Link: ${pickupLocationMap}`;
+  }
+  
+  return `TatGO Booking Confirmed ✅
 
 Dear ${booking.customerName},
 
@@ -48,9 +45,9 @@ Your booking has been CONFIRMED!
 • Booking ID: ${booking.bookingId}
 • Service: Car Rentals
 • Service Type: ${booking.bookingType}
-• Date: ${booking.dateTime}
-• Pickup: ${pickupLocation}
-• Drop: ${dropLocation}${mapInfo}${booking.driverName ? `
+• Date & Time: ${booking.dateTime}
+${pickupInfo}
+• Drop Location: ${dropLocation}${booking.driverName ? `
 
 👨‍✈️ Driver Details:
 • Name: ${booking.driverName}` : ''}${booking.driverMobile ? `
@@ -66,42 +63,41 @@ TAT IFM Services
 
 // Generate driver message with actual booking data
 export const generateDriverMessage = (booking: CarRental): string => {
-  // Debug logging to check what data we're receiving
-  console.log('🔍 Driver Message Debug - Full booking object:', booking);
-  console.log('🔍 Driver Message Debug - Specific fields:', {
-    bookingId: booking.bookingId,
-    companyName: booking.companyName,
-    customerName: booking.customerName,
-    pickupLocation: booking.pickupLocation,
-    dropLocation: booking.dropLocation,
-    pickupLocationMap: booking.pickupLocationMap,
-    hasPickupLocation: !!booking.pickupLocation,
-    pickupLocationLength: booking.pickupLocation?.length || 0,
-    allKeys: Object.keys(booking)
-  });
-
-  // Ensure pickup and drop locations are not empty
-  const pickupLocation = booking.pickupLocation || '[Pickup location not specified]';
+  // Extract pickup location details properly
+  const pickupAddress = booking.pickupLocation || '[Pickup address not specified]';
+  const actualPickupLocation = booking.actualPickupLocation || null;
+  const pickupLocationMap = booking.pickupLocationMap || null;
   const dropLocation = booking.dropLocation || '[Drop location not specified]';
-  const mapInfo = booking.pickupLocationMap ? `\nPickup Map: ${booking.pickupLocationMap}` : '';
+  
+  // Build pickup location section with proper labeling
+  let pickupInfo = `Pickup Address: ${pickupAddress}`;
+  if (actualPickupLocation && actualPickupLocation.trim()) {
+    pickupInfo += `\nActual Pickup Location: ${actualPickupLocation}`;
+  }
+  if (pickupLocationMap && pickupLocationMap.trim()) {
+    pickupInfo += `\nPickup Map Link: ${pickupLocationMap}`;
+  }
   
   return `Greeting from TAT Services ✨
 Please note your Trip Booking details:
 
-Company Name: ${booking.companyName}
+Company Name: ${booking.companyName || 'N/A'}
 Customer Name: ${booking.customerName}
 Phone: +91 ${booking.customerPhone}
-Booking Id: ${booking.bookingId}
+Booking ID: ${booking.bookingId}
 Booking Type: ${booking.bookingType}
 Date & Time: ${booking.dateTime}
-Cab Type: ${booking.vehicleModel || booking.vehicleType}
-Pickup: ${pickupLocation}
-Drop: ${dropLocation}${mapInfo}
+Vehicle Type: ${booking.vehicleModel || booking.vehicleType}
+${pickupInfo}
+Drop Location: ${dropLocation}
 
-Customer Instructions: ${booking.specialRequirements || 'Special Requirements as Customer Instructions'}
+Customer Instructions: ${booking.specialRequirements || 'No special requirements'}
 
 For support / Help
-Call/ WhatsApp: +919886852952`;
+Call/ WhatsApp: +919886852952
+
+TAT Services
+"Delivering Excellence in Every Journey"`;
 };
 
 // Copy message to clipboard with toast notification
