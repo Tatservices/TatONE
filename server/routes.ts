@@ -1573,42 +1573,20 @@ export function registerRoutes(app: express.Application) {
     }
   });
 
-  // Vendor Billing Import
-  app.post("/api/vendor-billing/import", requireAuth, async (req: Request, res: Response) => {
+  // Enhanced vendor billing import with direct FormData handling  
+  app.post("/api/vendor-billing/import", requireAuth, upload.single("file"), async (req: Request, res: Response) => {
     try {
-      const { fileUrl, fileName } = req.body;
-      
-      if (!fileUrl) {
-        return res.status(400).json({ error: "File URL is required" });
+      if (!req.file) {
+        return res.status(400).json({ error: "File is required" });
       }
 
-      console.log(`Vendor billing import: Processing file "${fileName}" from URL: ${fileUrl.substring(0, 100)}...`);
+      console.log(`Vendor billing import: Processing file "${req.file.originalname}" (${req.file.size} bytes)`);
 
-      // Convert the uploaded file URL to an object entity path and get the file
-      const objectPath = objectStorageService.normalizeObjectEntityPath(fileUrl);
-      console.log(`Normalized object path: ${objectPath}`);
-      
-      const fileObject = await objectStorageService.getObjectEntityFile(objectPath);
-      console.log(`Successfully retrieved file object from object storage`);
-      
-      // Read the file content directly from object storage
-      const fileStream = fileObject.createReadStream();
-      const chunks: Buffer[] = [];
-      
-      await new Promise<void>((resolve, reject) => {
-        fileStream.on('data', (chunk) => chunks.push(chunk));
-        fileStream.on('end', () => resolve());
-        fileStream.on('error', (error) => reject(error));
-      });
-      
-      const buffer = Buffer.concat(chunks);
-      console.log(`Successfully read ${buffer.length} bytes from object storage`);
-
-      // Parse the Excel file
-      const workbook = XLSX.read(buffer, { type: 'buffer' });
+      // Parse the Excel file directly from buffer (no object storage needed)
+      const workbook = XLSX.read(req.file.buffer, { type: 'buffer' });
       const sheetName = workbook.SheetNames[0];
       const worksheet = workbook.Sheets[sheetName];
-      const data = XLSX.utils.sheet_to_json(worksheet);
+      const data = XLSX.utils.sheet_to_json(worksheet, { raw: false }); // raw:false = strings for dates
 
       if (!data || data.length === 0) {
         return res.status(400).json({ error: "No data found in the uploaded file" });

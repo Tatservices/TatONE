@@ -1,4 +1,6 @@
 import express, { type Request, Response, NextFunction } from "express";
+import cors from "cors";
+import cookieParser from "cookie-parser";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { db } from "./db";
@@ -162,36 +164,30 @@ process.on('warning', (warning) => {
 
 const app = express();
 
-// CORS configuration
-app.use((req, res, next) => {
-  const origin = req.headers.origin;
-  
-  // Allow requests from Replit domains and localhost
-  const allowedOrigins = [
-    /\.replit\.dev$/,
-    /\.replit\.app$/,
-    /^http:\/\/localhost:\d+$/,
-    /^https:\/\/localhost:\d+$/
-  ];
-  
-  if (origin && allowedOrigins.some(pattern => pattern.test(origin))) {
-    res.setHeader('Access-Control-Allow-Origin', origin);
-  }
-  
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Requested-With');
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  
-  // Handle preflight requests
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
-  }
-  
-  next();
-});
+// Enhanced CORS configuration for production-ready cross-origin requests
+const ORIGINS = [
+  "https://tatifmservices.replit.app",   // prod UI
+  "https://*.spock.replit.dev",          // your preview
+  "https://*.replit.dev",                // dev preview URLs
+  "https://*.replit.app",                // app URLs
+  "http://localhost:5173",               // local dev
+  "http://localhost:3000",               // alternative local
+];
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: false }));
+app.set("trust proxy", 1); // required if behind a proxy/CDN
+
+app.use(cors({
+  origin: (origin, cb) => cb(null, !origin || ORIGINS.some(o =>
+    o.includes("*") ? new RegExp("^" + o.replace(/\./g,"\\.").replace("*",".*") + "$").test(origin) : o === origin
+  )),
+  credentials: true,
+  allowedHeaders: ["Authorization","Content-Type","X-Requested-With"],
+  methods: ["GET","POST","PUT","PATCH","DELETE","OPTIONS"],
+}));
+
+app.use(cookieParser());
+app.use(express.json({ limit: '10mb' })); // Increased limit for file uploads
+app.use(express.urlencoded({ extended: false, limit: '10mb' }));
 
 // Auth middleware
 app.use((req, res, next) => {
@@ -326,8 +322,15 @@ async function startServer() {
     await registerRoutes(app);
     console.log('✓ API routes registered successfully');
 
-    // Add URL decoding middleware for SPA routing before Vite setup
+    // Cache busting and URL decoding middleware for SPA routing before Vite setup
     app.use((req, res, next) => {
+      // Add no-cache headers for index.html to prevent stale UI
+      if (req.path === '/' || req.path === '/index.html') {
+        res.setHeader('Cache-Control', 'no-store, must-revalidate');
+        res.setHeader('Pragma', 'no-cache');
+        res.setHeader('Expires', '0');
+      }
+      
       // Only process non-API routes that have encoding issues
       if (!req.path.startsWith('/api') && (req.originalUrl.includes('%3F') || req.originalUrl.includes('%3D'))) {
         const decodedUrl = req.originalUrl.replace(/%3F/g, '?').replace(/%3D/g, '=');
