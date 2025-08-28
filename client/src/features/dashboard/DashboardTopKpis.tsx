@@ -31,7 +31,7 @@ export function DashboardTopKpis({ dateRange = "week", onDateRangeChange }: Dash
         />
       </div>
       
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         <KpiChip 
           label="System Allocation" 
           value={alloc ? `${alloc.systemRate}%` : "—"} 
@@ -46,11 +46,6 @@ export function DashboardTopKpis({ dateRange = "week", onDateRangeChange }: Dash
           label="Data Status" 
           value={alloc ? "Live" : "Loading"} 
           sub={alloc ? "Real-time metrics" : "Fetching data..."} 
-        />
-        <KpiChip 
-          label="Filter Period" 
-          value={currentDateRange === 'all' ? 'All Time' : currentDateRange.charAt(0).toUpperCase() + currentDateRange.slice(1)} 
-          sub="" 
         />
       </div>
     </div>

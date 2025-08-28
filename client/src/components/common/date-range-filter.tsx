@@ -74,11 +74,6 @@ export function DateRangeFilter({
           ))}
         </SelectContent>
       </Select>
-      {selectedOption && selectedOption.value !== "all" && (
-        <Badge variant="outline" className="text-xs">
-          {selectedOption.label}
-        </Badge>
-      )}
     </div>
   );
 }
