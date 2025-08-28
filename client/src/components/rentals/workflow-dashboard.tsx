@@ -712,6 +712,97 @@ export default function WorkflowDashboard({ onCreateBooking }: WorkflowDashboard
     }
   };
 
+  const handleDownloadTemplate = () => {
+    // Create CSV template with car rental fields from database schema
+    const templateHeaders = [
+      "Booking ID",
+      "Customer Type",
+      "Company Name",
+      "Customer Name", 
+      "Customer Phone",
+      "Customer Email",
+      "Booking Type",
+      "Date & Time",
+      "Pickup Location",
+      "Pickup Location Map",
+      "Drop Location",
+      "Vehicle Type",
+      "AC Option",
+      "Special Requirements",
+      "Priority",
+      "Status",
+      "Driver Name",
+      "Driver Mobile",
+      "Driver License",
+      "Vehicle Reg No",
+      "Vehicle Model",
+      "Vehicle Color",
+      "Actual Pickup Location",
+      "Actual Drop Location",
+      "Odometer Start",
+      "Odometer End",
+      "Customer Rating",
+      "Customer Feedback",
+      "Customer Complaints",
+      "Notes"
+    ];
+
+    // Sample data showing expected format
+    const sampleData = [
+      "280825T123",
+      "B2B",
+      "ABC Corporation", 
+      "John Doe",
+      "9876543210",
+      "john@abc.com",
+      "Hourly – 4hrs/40kms",
+      "2025-08-28 10:00 AM",
+      "Bangalore Airport",
+      "https://maps.google.com/...",
+      "Electronic City",
+      "Sedan",
+      "AC",
+      "VIP customer - priority service",
+      "high",
+      "pending",
+      "Raj Kumar",
+      "9988776655",
+      "KA123456789",
+      "KA-01-AB-1234",
+      "Swift Dzire",
+      "White",
+      "Terminal 1 Gate 5",
+      "Phase 1 Main Gate",
+      "45000",
+      "45085",
+      "5",
+      "Excellent service",
+      "None",
+      "Handle with care"
+    ];
+
+    const csvContent = [
+      templateHeaders.join(","),
+      sampleData.map(field => `"${field}"`).join(",")
+    ].join("\n");
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = window.URL.createObjectURL(blob);
+    
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `car-rental-template-${new Date().toISOString().split('T')[0]}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+
+    toast({
+      title: "Template Downloaded",
+      description: "Car rental template downloaded successfully with sample data",
+    });
+  };
+
   const { data: allBookings = [], isLoading } = useQuery<CarRental[]>({
     queryKey: ["/api/car-rentals"],
   });
@@ -876,6 +967,16 @@ export default function WorkflowDashboard({ onCreateBooking }: WorkflowDashboard
               >
                 <Download className="w-4 h-4 mr-2" />
                 {selectedBookings.length > 0 ? `Export (${selectedBookings.length})` : 'Export All'}
+              </Button>
+              
+              {/* Download Template Button */}
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={handleDownloadTemplate}
+              >
+                <FileSpreadsheet className="w-4 h-4 mr-2" />
+                Download Template
               </Button>
               
               {/* Clear Selection */}
