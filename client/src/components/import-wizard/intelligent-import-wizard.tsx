@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { ObjectUploader } from "../import-wizard/ObjectUploader";
+import { ObjectUploader } from "../ObjectUploader";
 import type { UploadResult } from "@uppy/core";
 import UploadStep from "./steps/upload-step";
 import PreviewStep from "./steps/preview-step";
@@ -144,7 +144,7 @@ export default function IntelligentImportWizard({
           <div>
             <h2 className="text-2xl font-bold">Import {config.displayName}</h2>
             <p className="text-muted-foreground">
-              Step {currentStep + 1} of {WIZARD_STEPS.length}: {currentStepData.title}
+              Step {currentStep + 1} of {WIZARD_STEPS.length}: {currentStepData?.title || 'Processing'}
             </p>
           </div>
           <div className="flex items-center space-x-2">

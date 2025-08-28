@@ -509,7 +509,7 @@ export default function EnquiryForm() {
                               <SelectTrigger className="mt-1" data-testid={`select-category-${index}`}>
                                 <SelectValue placeholder="Select category" />
                               </SelectTrigger>
-                              <SelectContent>
+                              <SelectContent className="z-[9999] max-h-[200px] overflow-y-auto">
                                 {Object.keys(SERVICE_CATEGORIES).map((category) => (
                                   <SelectItem key={category} value={category}>
                                     {category}
@@ -528,7 +528,7 @@ export default function EnquiryForm() {
                               <SelectTrigger className="mt-1" data-testid={`select-subcategory-${index}`}>
                                 <SelectValue placeholder="Select sub category" />
                               </SelectTrigger>
-                              <SelectContent>
+                              <SelectContent className="z-[9999] max-h-[200px] overflow-y-auto">
                                 {serviceCategory.category &&
                                   SERVICE_CATEGORIES[serviceCategory.category as keyof typeof SERVICE_CATEGORIES]?.map((subCategory) => (
                                     <SelectItem key={subCategory} value={subCategory}>
