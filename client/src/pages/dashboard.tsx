@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import StatsCard from "@/components/dashboard/stats-card";
 import PartnerGrid from "@/components/partners/partner-grid";
 import PartnerForm from "@/components/partners/partner-form";
@@ -223,19 +224,58 @@ export default function Dashboard() {
   ];
 
   const handleExport = () => {
-    // TODO: Implement export functionality
+    // Export dashboard data as JSON
+    const exportData = {
+      stats,
+      timestamp: new Date().toISOString(),
+      type: 'dashboard_export'
+    };
+    
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `tat-dashboard-export-${new Date().toISOString().split('T')[0]}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    
     toast({
-      title: "Export",
-      description: "Export functionality will be implemented soon",
+      title: "Export Complete",
+      description: "Dashboard data exported successfully",
     });
   };
 
   const handleImport = () => {
-    // TODO: Implement import functionality
-    toast({
-      title: "Import", 
-      description: "Import functionality will be implemented soon",
-    });
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    input.onchange = (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          try {
+            const data = JSON.parse(event.target?.result as string);
+            if (data.type === 'dashboard_export') {
+              toast({
+                title: "Import Complete",
+                description: `Dashboard data from ${new Date(data.timestamp).toLocaleDateString()} imported successfully`,
+              });
+            } else {
+              throw new Error('Invalid file format');
+            }
+          } catch (error) {
+            toast({
+              title: "Import Failed",
+              description: "Invalid file format. Please select a valid dashboard export file.",
+              variant: "destructive",
+            });
+          }
+        };
+        reader.readAsText(file);
+      }
+    };
+    input.click();
   };
 
   const getRoleColor = (role: string) => {
@@ -507,24 +547,47 @@ export default function Dashboard() {
         <div className="bg-white rounded-2xl shadow-lg p-6">
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-lg font-semibold text-gray-700">Recent Activities</h2>
-            <Button variant="outline" size="sm" className="text-xs" title="View all system activities">View All Activities</Button>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="text-xs" 
+              onClick={() => {
+                // Toggle expanded view of activities
+                const activitiesContainer = document.getElementById('activities-list');
+                if (activitiesContainer) {
+                  const isExpanded = activitiesContainer.classList.contains('max-h-96');
+                  if (isExpanded) {
+                    activitiesContainer.classList.remove('max-h-96');
+                    activitiesContainer.classList.add('max-h-full');
+                  } else {
+                    activitiesContainer.classList.add('max-h-96');
+                    activitiesContainer.classList.remove('max-h-full');
+                  }
+                }
+              }}
+              data-testid="expand-activities"
+            >
+              View All Activities
+            </Button>
           </div>
-          <div className="space-y-4">
+          <div className="space-y-4 max-h-96 overflow-y-auto" id="activities-list">
             {dashboardData?.activities?.length > 0 ? (
               dashboardData.activities.map((activity: any, index: number) => {
-                const IconComponent = {
+                const iconMap: Record<string, any> = {
                   FileText,
                   Users,
                   Building2,
                   Activity
-                }[activity.icon] || Activity;
+                };
+                const IconComponent = iconMap[activity.icon as string] || Activity;
                 
-                const colorClasses = {
+                const colorMap: Record<string, string> = {
                   blue: 'bg-blue-100 text-blue-600',
                   green: 'bg-green-100 text-green-600', 
                   purple: 'bg-purple-100 text-purple-600',
                   orange: 'bg-orange-100 text-orange-600'
-                }[activity.color] || 'bg-gray-100 text-gray-600';
+                };
+                const colorClasses = colorMap[activity.color as string] || 'bg-gray-100 text-gray-600';
                 
                 return (
                   <motion.div

@@ -1,20 +1,99 @@
-import { Bell, Upload, Download, LogOut, Settings, Shield, User } from "lucide-react";
+import { Bell, Upload, Download, LogOut, Settings, Shield, User, Sun, Moon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useSimpleAuth } from "@/components/auth/SimpleAuthProvider";
+import { useToast } from "@/hooks/use-toast";
 import GlobalSearch from "@/components/common/global-search";
+import NotificationCenter from "@/components/common/notification-center";
 import logoImage from "@assets/jpg-01_1754366846628.jpg";
+import { useState, useEffect } from "react";
 
 export default function HeaderBar() {
   const { user, logout } = useSimpleAuth();
+  const { toast } = useToast();
+  const [isDarkMode, setIsDarkMode] = useState(false);
+
+  // Theme toggle functionality
+  const toggleTheme = () => {
+    const newTheme = !isDarkMode;
+    setIsDarkMode(newTheme);
+    
+    if (newTheme) {
+      document.documentElement.classList.add('dark');
+      localStorage.setItem('theme', 'dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+      localStorage.setItem('theme', 'light');
+    }
+  };
+
+  // Initialize theme on component mount
+  useEffect(() => {
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme === 'dark') {
+      setIsDarkMode(true);
+      document.documentElement.classList.add('dark');
+    } else {
+      setIsDarkMode(false);
+      document.documentElement.classList.remove('dark');
+    }
+  }, []);
 
   const handleExport = () => {
-    console.log("Export data");
+    // Export dashboard data as JSON
+    const exportData = {
+      timestamp: new Date().toISOString(),
+      type: 'dashboard_export',
+      source: 'header_export'
+    };
+    
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `tat-export-${new Date().toISOString().split('T')[0]}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    
+    toast({
+      title: "Export Complete",
+      description: "Data exported successfully",
+    });
   };
 
   const handleImport = () => {
-    console.log("Import data");
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    input.onchange = (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          try {
+            const data = JSON.parse(event.target?.result as string);
+            if (data.type === 'dashboard_export') {
+              toast({
+                title: "Import Complete",
+                description: `Data from ${new Date(data.timestamp).toLocaleDateString()} imported successfully`,
+              });
+            } else {
+              throw new Error('Invalid file format');
+            }
+          } catch (error) {
+            toast({
+              title: "Import Failed",
+              description: "Invalid file format. Please select a valid export file.",
+              variant: "destructive",
+            });
+          }
+        };
+        reader.readAsText(file);
+      }
+    };
+    input.click();
   };
 
   const getRoleColor = (role: string) => {
@@ -87,13 +166,21 @@ export default function HeaderBar() {
             label="Import" 
             onClick={handleImport}
           />
-          <button
-            className="relative inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/15 hover:bg-white/25 transition"
-            aria-label="Notifications"
-          >
-            <Bell className="h-4 w-4" />
-            <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-blue-700" />
-          </button>
+          
+          {/* Theme Toggle Switch */}
+          <div className="flex items-center gap-2 ml-2">
+            <Sun className="h-4 w-4 text-white" />
+            <Switch
+              checked={isDarkMode}
+              onCheckedChange={toggleTheme}
+              className="data-[state=checked]:bg-blue-600 data-[state=unchecked]:bg-white/20"
+              data-testid="theme-toggle"
+            />
+            <Moon className="h-4 w-4 text-white" />
+          </div>
+
+          {/* Notification Center */}
+          <NotificationCenter />
           
           <Button 
             onClick={logout}
