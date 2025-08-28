@@ -2,6 +2,41 @@ const API_BASE = import.meta.env.VITE_API_BASE?.replace(/\/$/, "") || "";
 
 let refreshing: Promise<string | null> | null = null;
 
+// Enhanced error tracking for observability
+export interface ApiError extends Error {
+  status?: number;
+  url?: string;
+  timestamp: Date;
+  retryCount?: number;
+}
+
+function createApiError(message: string, status?: number, url?: string, retryCount = 0): ApiError {
+  const error = new Error(message) as ApiError;
+  error.status = status;
+  error.url = url;
+  error.timestamp = new Date();
+  error.retryCount = retryCount;
+  return error;
+}
+
+// Client-side error tracking for observability
+export function trackApiError(error: ApiError) {
+  console.error("🚨 API Error:", {
+    message: error.message,
+    status: error.status,
+    url: error.url,
+    timestamp: error.timestamp.toISOString(),
+    retryCount: error.retryCount,
+    stack: error.stack
+  });
+  
+  // In production, you could send this to an error tracking service
+  if (import.meta.env.PROD) {
+    // Example: Sentry, LogRocket, or custom analytics
+    // errorTracker.captureException(error);
+  }
+}
+
 async function refreshToken() {
   if (!refreshing) {
     refreshing = fetch(`${API_BASE}/api/auth/refresh`, {
@@ -15,9 +50,10 @@ async function refreshToken() {
   return refreshing;
 }
 
-export async function apiFetch(path: string, init: RequestInit = {}) {
+export async function apiFetch(path: string, init: RequestInit = {}, retryCount = 0): Promise<Response> {
   const url = path.startsWith("http") ? path : `${API_BASE}${path}`;
   const token = localStorage.getItem("tat_access_token");
+  const maxRetries = 2;
 
   const headers = new Headers(init.headers);
   headers.set("Accept", "application/json");
@@ -26,19 +62,61 @@ export async function apiFetch(path: string, init: RequestInit = {}) {
   }
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
-  let res = await fetch(url, { ...init, headers, credentials: "include", mode: "cors" });
+  try {
+    let res = await fetch(url, { 
+      ...init, 
+      headers, 
+      credentials: "include", 
+      mode: "cors"
+    });
 
-  // try once to refresh on 401
-  if (res.status === 401) {
-    const newToken = await refreshToken();
-    if (newToken) {
-      localStorage.setItem("tat_access_token", newToken);
-      headers.set("Authorization", `Bearer ${newToken}`);
-      res = await fetch(url, { ...init, headers, credentials: "include", mode: "cors" });
+    // Try once to refresh on 401
+    if (res.status === 401 && retryCount === 0) {
+      const newToken = await refreshToken();
+      if (newToken) {
+        localStorage.setItem("tat_access_token", newToken);
+        headers.set("Authorization", `Bearer ${newToken}`);
+        res = await fetch(url, { ...init, headers, credentials: "include", mode: "cors" });
+      } else {
+        // Clear invalid token and redirect to login
+        localStorage.removeItem("tat_access_token");
+        const error = createApiError(`Unauthorized: ${res.status}`, res.status, url, retryCount);
+        trackApiError(error);
+        throw error;
+      }
     }
+
+    // Handle other HTTP errors
+    if (!res.ok) {
+      const errorText = await res.text().catch(() => 'Unknown error');
+      const error = createApiError(
+        `${res.status}: ${res.statusText} - ${errorText}`, 
+        res.status, 
+        url, 
+        retryCount
+      );
+      trackApiError(error);
+      throw error;
+    }
+
+    return res;
+
+  } catch (error) {
+    // Network errors or timeout - retry if possible
+    if (retryCount < maxRetries && !(error as ApiError).status) {
+      console.warn(`🔄 Retrying API call (${retryCount + 1}/${maxRetries}): ${url}`);
+      await new Promise(resolve => setTimeout(resolve, Math.pow(2, retryCount) * 1000)); // Exponential backoff
+      return apiFetch(path, init, retryCount + 1);
+    }
+
+    // Create and track the error
+    const apiError = error instanceof Error 
+      ? createApiError(error.message, (error as ApiError).status, url, retryCount)
+      : createApiError('Unknown network error', undefined, url, retryCount);
+    
+    trackApiError(apiError);
+    throw apiError;
   }
-  
-  return res;
 }
 
 // Guarded wrapper for mutations with error handling and toasts

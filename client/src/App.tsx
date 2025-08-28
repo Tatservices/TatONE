@@ -9,6 +9,8 @@ import { SimpleAuthProvider, useAuth } from "@/components/auth/SimpleAuthProvide
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { CommandPalette } from "@/components/ui/command-palette";
+import { GlobalErrorBoundary } from "@/components/common/error-boundary";
+import { observability } from "@/lib/observability";
 import Dashboard from "@/pages/dashboard";
 import GSTInvoicePage from "@/pages/gst-invoice";
 import AdminManagement from "@/pages/admin-management";
@@ -177,17 +179,24 @@ function Router() {
 }
 
 function App() {
+  // Initialize observability on app start
+  useEffect(() => {
+    observability.initialize();
+  }, []);
+
   return (
-    <QueryClientProvider client={queryClient}>
-      <SimpleAuthProvider>
-        <ErrorBoundary>
-          <TooltipProvider>
-            <Toaster />
-            <Router />
-          </TooltipProvider>
-        </ErrorBoundary>
-      </SimpleAuthProvider>
-    </QueryClientProvider>
+    <GlobalErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <SimpleAuthProvider>
+          <ErrorBoundary>
+            <TooltipProvider>
+              <Toaster />
+              <Router />
+            </TooltipProvider>
+          </ErrorBoundary>
+        </SimpleAuthProvider>
+      </QueryClientProvider>
+    </GlobalErrorBoundary>
   );
 }
 
