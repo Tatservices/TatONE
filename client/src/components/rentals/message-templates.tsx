@@ -20,7 +20,22 @@ const copyToClipboard = async (text: string): Promise<void> => {
 
 // Generate customer message with actual booking data
 export const generateCustomerMessage = (booking: CarRental): string => {
+  // Debug logging to check what data we're receiving
+  console.log('🔍 Customer Message Debug - Booking data:', {
+    bookingId: booking.bookingId,
+    customerName: booking.customerName,
+    pickupLocation: booking.pickupLocation,
+    dropLocation: booking.dropLocation,
+    pickupLocationMap: booking.pickupLocationMap,
+    hasPickupLocation: !!booking.pickupLocation,
+    pickupLocationLength: booking.pickupLocation?.length || 0
+  });
+
+  // Ensure pickup and drop locations are not empty
+  const pickupLocation = booking.pickupLocation || '[Pickup location not specified]';
+  const dropLocation = booking.dropLocation || '[Drop location not specified]';
   const mapInfo = booking.pickupLocationMap ? `\n• Pickup Map: ${booking.pickupLocationMap}` : '';
+  
   return `TatGO Booking Confirmed
 
 Dear ${booking.customerName},
@@ -32,8 +47,8 @@ Your booking has been CONFIRMED!
 • Service: Car Rentals
 • Service Type: ${booking.bookingType}
 • Date: ${booking.dateTime}
-• Pickup: ${booking.pickupLocation}
-• Drop: ${booking.dropLocation}${mapInfo}${booking.driverName ? `
+• Pickup: ${pickupLocation}
+• Drop: ${dropLocation}${mapInfo}${booking.driverName ? `
 
 👨‍✈️ Driver Details:
 • Name: ${booking.driverName}` : ''}${booking.driverMobile ? `
@@ -49,7 +64,23 @@ TAT IFM Services
 
 // Generate driver message with actual booking data
 export const generateDriverMessage = (booking: CarRental): string => {
+  // Debug logging to check what data we're receiving
+  console.log('🔍 Driver Message Debug - Booking data:', {
+    bookingId: booking.bookingId,
+    companyName: booking.companyName,
+    customerName: booking.customerName,
+    pickupLocation: booking.pickupLocation,
+    dropLocation: booking.dropLocation,
+    pickupLocationMap: booking.pickupLocationMap,
+    hasPickupLocation: !!booking.pickupLocation,
+    pickupLocationLength: booking.pickupLocation?.length || 0
+  });
+
+  // Ensure pickup and drop locations are not empty
+  const pickupLocation = booking.pickupLocation || '[Pickup location not specified]';
+  const dropLocation = booking.dropLocation || '[Drop location not specified]';
   const mapInfo = booking.pickupLocationMap ? `\nPickup Map: ${booking.pickupLocationMap}` : '';
+  
   return `Greeting from TAT Services ✨
 Please note your Trip Booking details:
 
@@ -60,8 +91,8 @@ Booking Id: ${booking.bookingId}
 Booking Type: ${booking.bookingType}
 Date & Time: ${booking.dateTime}
 Cab Type: ${booking.vehicleModel || booking.vehicleType}
-Pickup: ${booking.pickupLocation}
-Drop: ${booking.dropLocation}${mapInfo}
+Pickup: ${pickupLocation}
+Drop: ${dropLocation}${mapInfo}
 
 Customer Instructions: ${booking.specialRequirements || 'Special Requirements as Customer Instructions'}
 
