@@ -674,7 +674,26 @@ export class DatabaseStorage implements IStorage {
       })
       .where(eq(carRentals.id, id))
       .returning();
-    return updated;
+
+    // Automatically generate billing after feedback is received
+    try {
+      const billingRecord = await this.generateBilling(updated.bookingId);
+      // Update status to show billing has been generated
+      const [billingUpdated] = await db
+        .update(carRentals)
+        .set({
+          status: "billing_generated",
+          billingStatus: "generated",
+          updatedAt: sql`now()`,
+        })
+        .where(eq(carRentals.id, id))
+        .returning();
+      return billingUpdated;
+    } catch (error) {
+      console.error("Auto-billing generation failed:", error);
+      // Return the feedback update even if billing fails
+      return updated;
+    }
   }
 
   async generateBilling(id: string, billingData: any): Promise<CarRental> {

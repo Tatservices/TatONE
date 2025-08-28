@@ -125,11 +125,11 @@ export default function RentalForm({ editingRental, onCancel }: RentalFormProps)
     } catch (error) {
       // Fallback to client-side generation
       const date = new Date();
-      const year = date.getFullYear().toString().slice(-2);
-      const month = (date.getMonth() + 1).toString().padStart(2, '0');
       const day = date.getDate().toString().padStart(2, '0');
-      const serial = Math.floor(Math.random() * 999).toString().padStart(3, '0');
-      const bookingId = `${year}${month}${day}H${serial}`;
+      const month = (date.getMonth() + 1).toString().padStart(2, '0');
+      const year = date.getFullYear().toString().slice(-2);
+      const serial = Math.floor(Math.random() * 900) + 100;
+      const bookingId = `${day}${month}${year}T${serial}`;
       setCurrentBookingId(bookingId);
       form.setValue("bookingId", bookingId);
     }

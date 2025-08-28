@@ -20,6 +20,7 @@ const copyToClipboard = async (text: string): Promise<void> => {
 
 // Generate customer message with actual booking data
 export const generateCustomerMessage = (booking: CarRental): string => {
+  const mapInfo = booking.pickupLocationMap ? `\n• Pickup Map: ${booking.pickupLocationMap}` : '';
   return `TatGO Booking Confirmed
 
 Dear ${booking.customerName},
@@ -32,7 +33,7 @@ Your booking has been CONFIRMED!
 • Service Type: ${booking.bookingType}
 • Date: ${booking.dateTime}
 • Pickup: ${booking.pickupLocation}
-• Drop: ${booking.dropLocation}${booking.driverName ? `
+• Drop: ${booking.dropLocation}${mapInfo}${booking.driverName ? `
 
 👨‍✈️ Driver Details:
 • Name: ${booking.driverName}` : ''}${booking.driverMobile ? `
@@ -48,6 +49,7 @@ TAT IFM Services
 
 // Generate driver message with actual booking data
 export const generateDriverMessage = (booking: CarRental): string => {
+  const mapInfo = booking.pickupLocationMap ? `\nPickup Map: ${booking.pickupLocationMap}` : '';
   return `Greeting from TAT Services ✨
 Please note your Trip Booking details:
 
@@ -59,7 +61,7 @@ Booking Type: ${booking.bookingType}
 Date & Time: ${booking.dateTime}
 Cab Type: ${booking.vehicleModel || booking.vehicleType}
 Pickup: ${booking.pickupLocation}
-Drop: ${booking.dropLocation}
+Drop: ${booking.dropLocation}${mapInfo}
 
 Customer Instructions: ${booking.specialRequirements || 'Special Requirements as Customer Instructions'}
 

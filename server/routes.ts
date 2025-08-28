@@ -1321,6 +1321,22 @@ export function registerRoutes(app: express.Application) {
     }
   });
 
+  // Generate booking ID endpoint
+  app.get("/api/car-rentals/generate-booking-id", async (req: Request, res: Response) => {
+    try {
+      const now = new Date();
+      const day = now.getDate().toString().padStart(2, '0');
+      const month = (now.getMonth() + 1).toString().padStart(2, '0');
+      const year = now.getFullYear().toString().slice(-2);
+      const sequence = Math.floor(Math.random() * 900) + 100;
+      const bookingId = `${day}${month}${year}T${sequence}`;
+      res.json({ bookingId });
+    } catch (error) {
+      console.error("Generate booking ID error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   app.post("/api/car-rentals", async (req: Request, res: Response) => {
     try {
       const rental = await storage.createCarRental(req.body);

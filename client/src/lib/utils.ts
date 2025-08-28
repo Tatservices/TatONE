@@ -57,9 +57,12 @@ export function formatDateTime(date: string | Date | null): string {
 }
 
 export function generateBookingId(): string {
-  const prefix = 'CR-';
-  const randomNum = Math.floor(1000000 + Math.random() * 9000000);
-  return prefix + randomNum;
+  const now = new Date();
+  const date = now.getDate().toString().padStart(2, '0');
+  const month = (now.getMonth() + 1).toString().padStart(2, '0');
+  const year = now.getFullYear().toString().slice(-2);
+  const sequence = Math.floor(Math.random() * 900) + 100;
+  return `${date}${month}${year}T${sequence}`;
 }
 
 export function generateClientId(companyName: string): string {
