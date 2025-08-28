@@ -21,14 +21,16 @@ const copyToClipboard = async (text: string): Promise<void> => {
 // Generate customer message with actual booking data
 export const generateCustomerMessage = (booking: CarRental): string => {
   // Debug logging to check what data we're receiving
-  console.log('🔍 Customer Message Debug - Booking data:', {
+  console.log('🔍 Customer Message Debug - Full booking object:', booking);
+  console.log('🔍 Customer Message Debug - Specific fields:', {
     bookingId: booking.bookingId,
     customerName: booking.customerName,
     pickupLocation: booking.pickupLocation,
     dropLocation: booking.dropLocation,
     pickupLocationMap: booking.pickupLocationMap,
     hasPickupLocation: !!booking.pickupLocation,
-    pickupLocationLength: booking.pickupLocation?.length || 0
+    pickupLocationLength: booking.pickupLocation?.length || 0,
+    allKeys: Object.keys(booking)
   });
 
   // Ensure pickup and drop locations are not empty
@@ -65,7 +67,8 @@ TAT IFM Services
 // Generate driver message with actual booking data
 export const generateDriverMessage = (booking: CarRental): string => {
   // Debug logging to check what data we're receiving
-  console.log('🔍 Driver Message Debug - Booking data:', {
+  console.log('🔍 Driver Message Debug - Full booking object:', booking);
+  console.log('🔍 Driver Message Debug - Specific fields:', {
     bookingId: booking.bookingId,
     companyName: booking.companyName,
     customerName: booking.customerName,
@@ -73,7 +76,8 @@ export const generateDriverMessage = (booking: CarRental): string => {
     dropLocation: booking.dropLocation,
     pickupLocationMap: booking.pickupLocationMap,
     hasPickupLocation: !!booking.pickupLocation,
-    pickupLocationLength: booking.pickupLocation?.length || 0
+    pickupLocationLength: booking.pickupLocation?.length || 0,
+    allKeys: Object.keys(booking)
   });
 
   // Ensure pickup and drop locations are not empty
