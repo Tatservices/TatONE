@@ -110,7 +110,14 @@ export default function ClientBilling() {
         console.error("Failed to fetch client billing records");
         return mockBillingData;
       }
-      return response.json();
+      const data = await response.json();
+      // Convert string amounts to numbers to prevent NaN in calculations
+      return data.map((record: any) => ({
+        ...record,
+        amount: parseFloat(record.amount) || 0,
+        subtotal: parseFloat(record.subtotal) || 0,
+        taxAmount: parseFloat(record.taxAmount) || 0,
+      }));
     },
   });
 
