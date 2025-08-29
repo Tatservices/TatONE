@@ -194,6 +194,10 @@ export default function Dashboard() {
     if ((location.includes('/service-tickets') || location.includes('/tickets')) && activeTab === 'dashboard') {
       setActiveTab('tickets');
     }
+    // Reset to dashboard when on dedicated routes to prevent conflicts
+    if (location !== '/' && !location.startsWith('/admin') && activeTab !== 'dashboard') {
+      setActiveTab('dashboard');
+    }
   }, [location]);
 
   const { data: stats, isLoading: statsLoading } = useQuery<DashboardStats>({
