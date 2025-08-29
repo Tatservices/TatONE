@@ -24,6 +24,7 @@ const navigationItems = [
   { path: "/", label: "Dashboard", icon: LayoutDashboard },
   { path: "/enquiries", label: "Client Enquiries", icon: FileText },
   { path: "/partners", label: "Service Partners", icon: Building2 },
+  { path: "/tat-partner", label: "TAT Partners", icon: Shield },
   { path: "/vendor-management", label: "Transport Vendors", icon: Truck },
   { path: "/clients", label: "Active Clients", icon: Users },
   { path: "/service-tickets", label: "Service Tickets", icon: Ticket },
