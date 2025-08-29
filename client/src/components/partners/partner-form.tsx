@@ -21,7 +21,7 @@ const partnerSchema = z.object({
   phone: z.string().min(1, "Phone is required"),
   city: z.string().min(1, "City is required"),
   state: z.string().min(1, "State is required"),
-  pinCode: z.string().optional(),
+  pinCode: z.string().min(1, "PIN Code is required"),
   serviceCategories: z.array(z.object({
     category: z.string(),
     subCategory: z.string(),
@@ -39,10 +39,16 @@ interface PartnerFormProps {
 }
 
 export default function PartnerForm({ initialData, onSuccess }: PartnerFormProps) {
+  // Debug logging
+  console.log("🔍 SERVICE_CATEGORIES:", SERVICE_CATEGORIES);
+  console.log("🔍 initialData:", initialData);
+  console.log("🔍 initialData?.serviceCategories:", initialData?.serviceCategories);
+  
   const initialCategories = initialData?.serviceCategories && Array.isArray(initialData.serviceCategories) && initialData.serviceCategories.length > 0 
     ? initialData.serviceCategories as ServiceCategory[]
     : [{ category: "", subCategory: "" }];
 
+  console.log("🔍 initialCategories:", initialCategories);
   const [serviceCategories, setServiceCategories] = useState<ServiceCategory[]>(initialCategories);
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -282,7 +288,7 @@ export default function PartnerForm({ initialData, onSuccess }: PartnerFormProps
                           <SelectValue placeholder="Select Category" />
                         </SelectTrigger>
                         <SelectContent>
-                          {Object.keys(SERVICE_CATEGORIES).map((category) => (
+                          {SERVICE_CATEGORIES && Object.keys(SERVICE_CATEGORIES).map((category) => (
                             <SelectItem key={category} value={category}>
                               {category}
                             </SelectItem>
