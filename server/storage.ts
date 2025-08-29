@@ -126,6 +126,7 @@ export interface IStorage {
   // Drivers
   getDrivers(): Promise<Driver[]>;
   getDriver(id: string): Promise<Driver | undefined>;
+  getDriversByPartnerId(partnerId: string): Promise<Driver[]>;
   createDriver(driver: InsertDriver): Promise<Driver>;
   updateDriver(id: string, driver: Partial<InsertDriver>): Promise<Driver>;
   deleteDriver(id: string): Promise<void>;
@@ -134,6 +135,7 @@ export interface IStorage {
   // Vehicles
   getVehicles(): Promise<Vehicle[]>;
   getVehicle(id: string): Promise<Vehicle | undefined>;
+  getVehiclesByPartnerId(partnerId: string): Promise<Vehicle[]>;
   createVehicle(vehicle: InsertVehicle): Promise<Vehicle>;
   updateVehicle(id: string, vehicle: Partial<InsertVehicle>): Promise<Vehicle>;
   deleteVehicle(id: string): Promise<void>;
@@ -1115,6 +1117,12 @@ export class DatabaseStorage implements IStorage {
     return driver;
   }
 
+  async getDriversByPartnerId(partnerId: string): Promise<Driver[]> {
+    return await db.select().from(drivers)
+      .where(eq(drivers.vendorId, partnerId))
+      .orderBy(asc(drivers.name));
+  }
+
   async getDriverByLicense(licenseNumber: string): Promise<Driver | undefined> {
     const [driver] = await db.select().from(drivers).where(eq(drivers.licenseNumber, licenseNumber));
     return driver;
@@ -1160,6 +1168,12 @@ export class DatabaseStorage implements IStorage {
   async getVehicle(id: string): Promise<Vehicle | undefined> {
     const [vehicle] = await db.select().from(vehicles).where(eq(vehicles.id, id));
     return vehicle;
+  }
+
+  async getVehiclesByPartnerId(partnerId: string): Promise<Vehicle[]> {
+    return await db.select().from(vehicles)
+      .where(eq(vehicles.vendorId, partnerId))
+      .orderBy(asc(vehicles.registrationNumber));
   }
 
   async getVehicleByRegistration(registrationNumber: string): Promise<Vehicle | undefined> {

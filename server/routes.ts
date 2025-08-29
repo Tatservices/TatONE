@@ -502,6 +502,53 @@ export function registerRoutes(app: express.Application) {
     }
   });
 
+  // Driver and Vehicle management for Service Partners
+  app.get("/api/service-partners/:partnerId/drivers", async (req: Request, res: Response) => {
+    try {
+      const { partnerId } = req.params;
+      const drivers = await storage.getDriversByPartnerId(partnerId);
+      res.json(drivers);
+    } catch (error) {
+      console.error("Get drivers error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.get("/api/service-partners/:partnerId/vehicles", async (req: Request, res: Response) => {
+    try {
+      const { partnerId } = req.params;
+      const vehicles = await storage.getVehiclesByPartnerId(partnerId);
+      res.json(vehicles);
+    } catch (error) {
+      console.error("Get vehicles error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/service-partners/:partnerId/drivers", async (req: Request, res: Response) => {
+    try {
+      const { partnerId } = req.params;
+      const driverData = { ...req.body, vendorId: partnerId };
+      const driver = await storage.createDriver(driverData);
+      res.json(driver);
+    } catch (error) {
+      console.error("Create driver error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/service-partners/:partnerId/vehicles", async (req: Request, res: Response) => {
+    try {
+      const { partnerId } = req.params;
+      const vehicleData = { ...req.body, vendorId: partnerId };
+      const vehicle = await storage.createVehicle(vehicleData);
+      res.json(vehicle);
+    } catch (error) {
+      console.error("Create vehicle error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   // Service Partners CRUD routes
   app.get("/api/service-partners", async (req: Request, res: Response) => {
     try {
