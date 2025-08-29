@@ -705,9 +705,7 @@ export default function ClientBilling() {
                           onClick={async () => {
                             if (confirm(`Are you sure you want to delete invoice ${record.invoiceNumber}?`)) {
                               try {
-                                await apiRequest(`/api/client-billing/${record.id}`, {
-                                  method: 'DELETE'
-                                });
+                                await apiRequest(`/api/client-billing/${record.id}`, 'DELETE');
                                 queryClient.invalidateQueries({ queryKey: ['/api/client-billing'] });
                                 toast({
                                   title: "Invoice Deleted",

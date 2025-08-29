@@ -508,10 +508,10 @@ export default function PartnersPage() {
                   )}
                 </div>
                 
-                {selectedPartner.address && (
+                {(selectedPartner.city || selectedPartner.state) && (
                   <div>
                     <label className="text-sm font-medium text-gray-600">Address</label>
-                    <p className="text-lg">{selectedPartner.address}</p>
+                    <p className="text-lg">{`${selectedPartner.city}, ${selectedPartner.state}`}</p>
                     {selectedPartner.pinCode && (
                       <p className="text-lg">PIN: {selectedPartner.pinCode}</p>
                     )}
@@ -531,10 +531,10 @@ export default function PartnersPage() {
                   </div>
                 </div>
                 
-                {selectedPartner.notes && (
+                {selectedPartner.additionalInfo && (
                   <div>
                     <label className="text-sm font-medium text-gray-600">Notes</label>
-                    <p className="text-lg whitespace-pre-wrap">{selectedPartner.notes}</p>
+                    <p className="text-lg whitespace-pre-wrap">{selectedPartner.additionalInfo}</p>
                   </div>
                 )}
               </div>
