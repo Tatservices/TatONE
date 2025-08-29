@@ -476,7 +476,7 @@ export function registerRoutes(app: express.Application) {
         city: req.body.city || "Bangalore",  
         pinCode: req.body.pinCode || "560001", 
         serviceCategories: req.body.serviceCategories || [],
-        rating: req.body.rating || null,
+        rating: req.body.rating === "" || req.body.rating === undefined ? null : req.body.rating,
         status: req.body.status || "active",
       };
       
@@ -491,7 +491,18 @@ export function registerRoutes(app: express.Application) {
   app.put("/api/service-partners/:id", async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
-      const partner = await storage.updateServicePartner(id, req.body);
+      
+      // Clean up the data before updating
+      const cleanData = {
+        ...req.body,
+        // Convert empty string rating to null for database
+        rating: req.body.rating === "" || req.body.rating === undefined ? null : req.body.rating,
+        // Ensure pinCode is provided
+        pinCode: req.body.pinCode || "560001"
+      };
+      
+      console.log("🔍 Server updating partner with clean data:", cleanData);
+      const partner = await storage.updateServicePartner(id, cleanData);
       res.json(partner);
     } catch (error) {
       console.error("Update service partner error:", error);

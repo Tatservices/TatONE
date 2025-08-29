@@ -28,7 +28,7 @@ const partnerSchema = z.object({
   })).min(1, "At least one service category is required"),
   rateCardReceived: z.boolean().default(false),
   status: z.enum(["active", "inactive", "pending"]).default("active"),
-  rating: z.string().optional(),
+  rating: z.string().optional().transform((val) => val === "" ? undefined : val),
 });
 
 type PartnerFormData = z.infer<typeof partnerSchema>;
@@ -39,16 +39,9 @@ interface PartnerFormProps {
 }
 
 export default function PartnerForm({ initialData, onSuccess }: PartnerFormProps) {
-  // Debug logging
-  console.log("🔍 SERVICE_CATEGORIES:", SERVICE_CATEGORIES);
-  console.log("🔍 initialData:", initialData);
-  console.log("🔍 initialData?.serviceCategories:", initialData?.serviceCategories);
-  
   const initialCategories = initialData?.serviceCategories && Array.isArray(initialData.serviceCategories) && initialData.serviceCategories.length > 0 
     ? initialData.serviceCategories as ServiceCategory[]
     : [{ category: "", subCategory: "" }];
-
-  console.log("🔍 initialCategories:", initialCategories);
   const [serviceCategories, setServiceCategories] = useState<ServiceCategory[]>(initialCategories);
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -65,7 +58,7 @@ export default function PartnerForm({ initialData, onSuccess }: PartnerFormProps
       pinCode: initialData?.pinCode || "",
       rateCardReceived: initialData?.rateCardReceived || false,
       status: (initialData?.status as "active" | "inactive" | "pending") || "active",
-      rating: initialData?.rating?.toString() || "",
+      rating: initialData?.rating?.toString() || undefined,
       serviceCategories: initialCategories,
     },
   });
@@ -153,10 +146,14 @@ export default function PartnerForm({ initialData, onSuccess }: PartnerFormProps
       return;
     }
     
-    savePartnerMutation.mutate({
+    // Clean up data before submission
+    const cleanData = {
       ...data,
       serviceCategories: validCategories,
-    });
+      rating: data.rating === "" ? undefined : data.rating, // Convert empty string to undefined
+    };
+    
+    savePartnerMutation.mutate(cleanData);
   };
 
 
