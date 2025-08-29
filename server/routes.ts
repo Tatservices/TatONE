@@ -201,7 +201,7 @@ export function registerRoutes(app: express.Application) {
         user: updatedUser,
         responseTime
       });
-    } catch (error) {
+    } catch (error: any) {
       const errorTime = Date.now() - startTime;
       console.error(`Profile update error after ${errorTime}ms:`, error);
       res.status(500).json({ 
@@ -225,12 +225,6 @@ export function registerRoutes(app: express.Application) {
         user: {
           id: user.id,
           username: user.username,
-          name: user.name,
-          email: user.email,
-          phone: user.phone,
-          company: user.company,
-          department: user.department,
-          jobTitle: user.jobTitle,
           role: user.role
         }
       });

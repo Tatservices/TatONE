@@ -10,7 +10,8 @@ import {
   Car, 
   BarChart3,
   Shield,
-  Brain
+  Brain,
+  Truck
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useIsAdmin } from "@/lib/admin-utils";
@@ -23,6 +24,7 @@ const navigationItems = [
   { path: "/", label: "Dashboard", icon: LayoutDashboard },
   { path: "/enquiries", label: "Client Enquiries", icon: FileText },
   { path: "/partners", label: "Service Partners", icon: Building2 },
+  { path: "/vendor-management", label: "Transport Vendors", icon: Truck },
   { path: "/clients", label: "Active Clients", icon: Users },
   { path: "/service-tickets", label: "Service Tickets", icon: Ticket },
   { path: "/car-rentals", label: "TatGO Services", icon: Car },

@@ -15,6 +15,7 @@ import Dashboard from "@/pages/dashboard";
 import GSTInvoicePage from "@/pages/gst-invoice";
 import AdminManagement from "@/pages/admin-management";
 import AdminAuditLog from "@/pages/admin-audit-log";
+import VendorManagement from "@/pages/vendor-management";
 import LoginPage from "@/pages/login";
 import PremiumLoginPage from "@/pages/premium-login";
 import DirectAuth from "@/pages/direct-auth";
@@ -28,7 +29,6 @@ import PartnersPage from "@/pages/partners";
 import ClientsPage from "@/pages/clients";
 import BillingPage from "@/pages/billing";
 import CarRentalsManagement from "@/components/rentals/car-rentals-management";
-import VendorManagement from "@/components/rentals/vendor-management";
 import SixSigmaFlow from "@/components/six-sigma/six-sigma-flow";
 import SixSigmaCompact from "@/components/six-sigma/six-sigma-compact";
 import HealthDashboard from "@/features/health/HealthDashboard";
@@ -104,6 +104,12 @@ function Router() {
         <Route path="/admin/audit">
           <ProtectedRoute requirePermission="system_admin">
             <AdminAuditLog />
+          </ProtectedRoute>
+        </Route>
+        
+        <Route path="/vendor-management">
+          <ProtectedRoute>
+            <VendorManagement />
           </ProtectedRoute>
         </Route>
         <Route path="/gst-invoice">

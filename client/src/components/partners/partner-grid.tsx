@@ -170,6 +170,67 @@ export default function PartnerGrid() {
               <Download className="h-4 w-4 mr-2" />
               Export
             </Button>
+            
+            <Button 
+              variant="outline" 
+              className="border-gray-300" 
+              data-testid="button-import-partners"
+              onClick={() => document.getElementById('import-file-input')?.click()}
+              title="Import partners from Excel file"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Import
+            </Button>
+            
+            <input
+              id="import-file-input"
+              type="file"
+              accept=".xlsx,.xls,.csv"
+              style={{ display: 'none' }}
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                
+                try {
+                  const formData = new FormData();
+                  formData.append('file', file);
+                  
+                  const token = localStorage.getItem('tat_access_token');
+                  const response = await fetch('/api/service-partners/import', {
+                    method: 'POST',
+                    headers: {
+                      'Authorization': `Bearer ${token}`
+                    },
+                    body: formData
+                  });
+                  
+                  if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(`Import failed: ${errorText}`);
+                  }
+                  
+                  const result = await response.json();
+                  
+                  toast({
+                    title: "Import Successful",
+                    description: `Imported ${result.imported || 0} service partners successfully`,
+                  });
+                  
+                  // Refresh the partners list
+                  queryClient.invalidateQueries({ queryKey: ["/api/service-partners"] });
+                  
+                } catch (error) {
+                  toast({
+                    title: "Import Failed",
+                    description: error instanceof Error ? error.message : "Failed to import data",
+                    variant: "destructive",
+                  });
+                }
+                
+                // Reset file input
+                e.target.value = '';
+              }}
+            />
           </div>
         </div>
       </div>
