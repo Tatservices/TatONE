@@ -92,7 +92,11 @@ export default function TatPartnerForm({ initialData, onSuccess }: TatPartnerFor
         title: "Success",
         description: `TAT Partner ${isEdit ? 'updated' : 'created'} successfully`,
       });
+      
+      // Force cache refresh
       queryClient.invalidateQueries({ queryKey: ["/api/service-partners"] });
+      queryClient.refetchQueries({ queryKey: ["/api/service-partners"] });
+      queryClient.removeQueries({ queryKey: ["/api/service-partners"] });
       
       if (!isEdit) {
         form.reset();

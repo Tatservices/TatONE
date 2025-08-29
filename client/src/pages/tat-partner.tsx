@@ -36,19 +36,9 @@ export default function TatPartnerPage() {
   const queryClient = useQueryClient();
 
   const { data: partners, isLoading } = useQuery<TatPartner[]>({
-    queryKey: ["/api/service-partners", searchQuery],
-    queryFn: async () => {
-      const url = searchQuery 
-        ? `/api/service-partners?search=${encodeURIComponent(searchQuery)}` 
-        : "/api/service-partners";
-      const response = await fetch(url, {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('tat_access_token')}`,
-        },
-      });
-      if (!response.ok) throw new Error("Failed to fetch partners");
-      return response.json();
-    },
+    queryKey: ["/api/service-partners"],
+    staleTime: 0, // Always fetch fresh data
+    cacheTime: 0, // Don't cache
   });
 
   const deletePartnerMutation = useMutation({
@@ -61,6 +51,8 @@ export default function TatPartnerPage() {
         description: "Partner deleted successfully",
       });
       queryClient.invalidateQueries({ queryKey: ["/api/service-partners"] });
+      queryClient.refetchQueries({ queryKey: ["/api/service-partners"] });
+      queryClient.removeQueries({ queryKey: ["/api/service-partners"] });
     },
     onError: () => {
       toast({
@@ -97,11 +89,13 @@ export default function TatPartnerPage() {
   const handleAddSuccess = () => {
     setIsAddModalOpen(false);
     queryClient.invalidateQueries({ queryKey: ["/api/service-partners"] });
+    queryClient.refetchQueries({ queryKey: ["/api/service-partners"] });
   };
 
   const handleEditSuccess = () => {
     setEditingPartner(null);
     queryClient.invalidateQueries({ queryKey: ["/api/service-partners"] });
+    queryClient.refetchQueries({ queryKey: ["/api/service-partners"] });
   };
 
   if (isLoading) {
@@ -122,13 +116,27 @@ export default function TatPartnerPage() {
           <h1 className="text-3xl font-bold text-gray-900">TAT Partners</h1>
           <p className="text-gray-600">Manage your trusted service partners</p>
         </div>
-        <Button 
-          onClick={() => setIsAddModalOpen(true)}
-          className="bg-blue-600 hover:bg-blue-700 text-white"
-        >
-          <Plus className="h-4 w-4 mr-2" />
-          Add New Partner
-        </Button>
+        <div className="flex gap-2">
+          <Button 
+            onClick={() => {
+              queryClient.invalidateQueries({ queryKey: ["/api/service-partners"] });
+              queryClient.refetchQueries({ queryKey: ["/api/service-partners"] });
+              queryClient.removeQueries({ queryKey: ["/api/service-partners"] });
+              window.location.reload();
+            }}
+            variant="outline"
+            className="text-blue-600 border-blue-600 hover:bg-blue-50"
+          >
+            🔄 Refresh Data
+          </Button>
+          <Button 
+            onClick={() => setIsAddModalOpen(true)}
+            className="bg-blue-600 hover:bg-blue-700 text-white"
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            Add New Partner
+          </Button>
+        </div>
       </div>
 
       {/* Search */}
