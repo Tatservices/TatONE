@@ -16,7 +16,7 @@ import GSTInvoicePage from "@/pages/gst-invoice";
 import AdminManagement from "@/pages/admin-management";
 import AdminAuditLog from "@/pages/admin-audit-log";
 import VendorManagement from "@/pages/vendor-management";
-import TatPartnerPage from "@/pages/tat-partner";
+import FreshPartnersPage from "@/pages/fresh-partners";
 import LoginPage from "@/pages/login";
 import PremiumLoginPage from "@/pages/premium-login";
 import DirectAuth from "@/pages/direct-auth";
@@ -118,11 +118,6 @@ function Router() {
             <GSTInvoicePage />
           </ProtectedRoute>
         </Route>
-        <Route path="/tat-partner">
-          <ProtectedRoute>
-            <TatPartnerPage />
-          </ProtectedRoute>
-        </Route>
         {/* Main Business Module Routes */}
         <Route path="/enquiries">
           <ProtectedRoute>
@@ -132,6 +127,11 @@ function Router() {
         <Route path="/partners">
           <ProtectedRoute>
             <PartnersPage />
+          </ProtectedRoute>
+        </Route>
+        <Route path="/fresh-partners">
+          <ProtectedRoute>
+            <FreshPartnersPage />
           </ProtectedRoute>
         </Route>
         <Route path="/clients">
