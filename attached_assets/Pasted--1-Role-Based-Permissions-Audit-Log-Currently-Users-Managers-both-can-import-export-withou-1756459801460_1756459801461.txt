@@ -1,0 +1,157 @@
+🔒 1. Role-Based Permissions + Audit Log
+
+Currently:
+
+Users & Managers both can import/export without restriction.
+
+Deletion is not locked properly.
+
+No audit trail of who imported/exported data.
+
+✅ What to Implement
+
+Permissions Matrix
+
+User: Import ✅ | Export ❌ | Delete ❌
+
+Manager: Import ✅ | Export ✅ | Delete ❌
+
+Admin: Import ✅ | Export ✅ | Delete ✅
+
+Audit Trail (Master Log)
+
+Create a master_audit_log table in DB:
+
+CREATE TABLE master_audit_log (
+  id SERIAL PRIMARY KEY,
+  user_id INT REFERENCES users(id),
+  role VARCHAR(50),
+  action VARCHAR(50),        -- import/export/delete
+  module VARCHAR(100),       -- booking, vendor, driver, etc.
+  file_name VARCHAR(255),    -- if applicable
+  records_count INT,
+  timestamp TIMESTAMP DEFAULT NOW()
+);
+
+
+Every import/export/delete writes a row here.
+
+Admin Dashboard → Add a "Data Activity Log" page with CSV export.
+
+UI Enforcement
+
+Hide Export buttons for User role.
+
+Disable Delete buttons for User/Manager role.
+
+🚖 2. Booking Management (BM) + Rate Management (RM) Workflow Upgrade
+
+Currently:
+
+Driver/Vehicle assignment is manual, not vendor-aware.
+
+Billing does not fetch rate cards properly.
+
+Vendor data in “Vendor Management” is duplicated, not linked to Service Partners.
+
+✅ What to Implement
+
+Unify Vendor Data
+
+Remove “Add Vendor” in Vendor Management.
+
+Vendor list should only pull from Service Partners where category = Corporate Transportation Services.
+
+If a Service Partner’s category is updated/removed → Auto-update Vendor Management.
+
+Assignment Flow
+
+In Booking Form → Add a toggle:
+
+📌 Assign from Vendor → Dropdowns: Select Vendor → Select Vehicle → Select Driver.
+
+📌 Manual Assign → Show form to enter driver/vehicle details.
+
+Store assignment type: system_vendor OR manual.
+
+Add KPI: vendor_assigned_count / total_assigned vs manual_assigned_count / total_assigned.
+
+Trip Lifecycle (Improve BM)
+
+Start Trip → Actual timestamp auto-captured.
+
+End Trip → Auto timestamp + mandatory KM & HR inputs.
+
+Billing → Pulls directly from RM (Rate Card).
+
+Base rate auto-applied.
+
+Extra Km/Hrs auto-calculated.
+
+Night Allowance auto-applied if trip overlaps 10PM–6AM.
+
+Toll/Parking added as additional receipts.
+
+Invoice → Generated automatically from confirmed bill.
+
+📊 3. Client & Vendor Billing Reconciliation
+
+Currently:
+
+Client Billing and Vendor Billing are just numeric placeholders.
+
+No way to check if invoices reconcile.
+
+✅ What to Implement
+
+Relational Mapping
+
+Booking → Client Invoice (client_billing)
+
+Booking → Vendor Invoice (vendor_billing)
+
+Example DB fields:
+
+ALTER TABLE client_billing ADD COLUMN booking_id INT REFERENCES bookings(id);
+ALTER TABLE vendor_billing ADD COLUMN booking_id INT REFERENCES bookings(id);
+
+
+Reconciliation Dashboard
+
+Show per client:
+
+Total client bill
+
+Total vendor bills linked
+
+Difference (profit/loss margin)
+
+Example:
+
+Client A (5 bookings):
+  Client Bill: ₹20,000
+  Vendor Bill: ₹14,500
+  Profit: ₹5,500
+
+
+Add KPI: % reconciled invoices.
+
+Admin Log
+
+All reconciliations also logged into master_audit_log.
+
+🔑 My Recommendation (Next Steps)
+
+Permissions First → secure Import/Export/Delete with audit trail.
+
+Unify Vendor Data → pull only from Service Partners.
+
+Upgrade BM+RM Workflow → real timestamps, automated billing, vendor/manual toggle.
+
+Billing Reconciliation → link bookings → client billing → vendor billing → reconciliation report.
+
+This will make TatONE enterprise-ready with:
+✔️ Strong governance (audit log)
+✔️ Vendor-linked assignment
+✔️ Automated billing accuracy
+✔️ Reconciliation & profitability tracking

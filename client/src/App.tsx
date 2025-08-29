@@ -14,6 +14,7 @@ import { observability } from "@/lib/observability";
 import Dashboard from "@/pages/dashboard";
 import GSTInvoicePage from "@/pages/gst-invoice";
 import AdminManagement from "@/pages/admin-management";
+import AdminAuditLog from "@/pages/admin-audit-log";
 import LoginPage from "@/pages/login";
 import PremiumLoginPage from "@/pages/premium-login";
 import DirectAuth from "@/pages/direct-auth";
@@ -97,6 +98,12 @@ function Router() {
         <Route path="/admin">
           <ProtectedRoute requirePermission="system_admin">
             <AdminManagement />
+          </ProtectedRoute>
+        </Route>
+        
+        <Route path="/admin/audit">
+          <ProtectedRoute requirePermission="system_admin">
+            <AdminAuditLog />
           </ProtectedRoute>
         </Route>
         <Route path="/gst-invoice">

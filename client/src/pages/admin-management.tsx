@@ -14,7 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Plus, Upload, Download, Edit, Trash2, Key, Users, Shield, FileSpreadsheet, Settings, Building, Phone, Mail, MapPin, DollarSign, Clock, ArrowLeft, Camera, RotateCcw } from "lucide-react";
+import { Plus, Upload, Download, Edit, Trash2, Key, Users, Shield, FileSpreadsheet, Settings, Building, Phone, Mail, MapPin, DollarSign, Clock, ArrowLeft, Camera, RotateCcw, Activity } from "lucide-react";
 import ScreenshotGenerator from "@/components/admin/screenshot-generator";
 import { Link } from "wouter";
 import { apiRequest } from "@/lib/queryClient";

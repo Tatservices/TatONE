@@ -1,0 +1,152 @@
+let’s design your Admin → Audit Log UI using your stack (React + shadcn/ui + TanStack Table).
+This page will give Admins full visibility over imports, exports, deletes, workflow actions, with filters and CSV export.
+
+🔹 1) Backend API (quick reminder)
+
+We already set up /admin/audit in Express:
+
+// server/routes/adminAudit.ts
+r.get("/admin/audit", requireAdmin, async (req, res) => {
+  const { page = 1, size = 50 } = req.query as any;
+
+  const rows = await db.select().from(auditEvents)
+    .orderBy(desc(auditEvents.occurredAt))
+    .limit(Number(size))
+    .offset((Number(page)-1) * Number(size));
+
+  res.json({ rows });
+});
+
+🔹 2) React Page: AdminAuditLog.tsx
+import React, { useEffect, useState } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
+import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
+
+export default function AdminAuditLog() {
+  const [logs, setLogs] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  const fetchLogs = async () => {
+    setLoading(true);
+    const res = await fetch("/api/admin/audit");
+    const data = await res.json();
+    setLogs(data.rows || []);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    fetchLogs();
+  }, []);
+
+  const exportCSV = () => {
+    const csv = [
+      ["Date", "Actor", "Role", "Action", "Module", "Rows", "File", "Message", "IP"],
+      ...logs.map(l => [
+        new Date(l.occurredAt).toLocaleString(),
+        l.actorName,
+        l.actorRole,
+        l.action,
+        l.module,
+        l.rowCount ?? "",
+        l.fileName ?? "",
+        l.message ?? "",
+        l.ip ?? ""
+      ])
+    ].map(r => r.join(",")).join("\n");
+
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `audit-log-${Date.now()}.csv`;
+    a.click();
+  };
+
+  return (
+    <div className="p-6 space-y-4">
+      <h1 className="text-2xl font-bold">Audit Log</h1>
+      
+      {/* Filters */}
+      <div className="flex gap-4 items-center">
+        <Input placeholder="Search by actor or message..." className="max-w-sm" />
+        <Select>
+          <SelectTrigger className="w-[180px]">
+            <SelectValue placeholder="Filter Action" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="IMPORT">Import</SelectItem>
+            <SelectItem value="EXPORT">Export</SelectItem>
+            <SelectItem value="DELETE">Delete</SelectItem>
+            <SelectItem value="ASSIGN_DRIVER">Assign Driver</SelectItem>
+          </SelectContent>
+        </Select>
+        <Button onClick={fetchLogs}>Apply</Button>
+        <Button variant="outline" onClick={exportCSV}>Export CSV</Button>
+      </div>
+
+      {/* Table */}
+      <Card>
+        <CardContent>
+          {loading ? (
+            <p>Loading...</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Actor</TableHead>
+                  <TableHead>Role</TableHead>
+                  <TableHead>Action</TableHead>
+                  <TableHead>Module</TableHead>
+                  <TableHead>Rows</TableHead>
+                  <TableHead>File</TableHead>
+                  <TableHead>Message</TableHead>
+                  <TableHead>IP</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {logs.map((l, i) => (
+                  <TableRow key={i}>
+                    <TableCell>{new Date(l.occurredAt).toLocaleString()}</TableCell>
+                    <TableCell>{l.actorName}</TableCell>
+                    <TableCell>{l.actorRole}</TableCell>
+                    <TableCell>{l.action}</TableCell>
+                    <TableCell>{l.module}</TableCell>
+                    <TableCell>{l.rowCount ?? "-"}</TableCell>
+                    <TableCell>{l.fileName ?? "-"}</TableCell>
+                    <TableCell>{l.message ?? "-"}</TableCell>
+                    <TableCell>{l.ip ?? "-"}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+🔹 3) Features you get
+
+✅ Admin-only view → attach to /admin/audit route in your sidebar
+✅ Filters → by actor, role, action (import/export/delete/etc.)
+✅ CSV export → single button, includes all visible rows
+✅ Full visibility: actor, role, action, module, rows affected, file name, IP, message
+
+🔹 4) Next Improvements
+
+Add date range picker (for compliance audits).
+
+Add “View Payload” modal (to inspect filters/columns used in import/export).
+
+Add pagination (server already supports page & size).
+
+Add SLA/KPI metrics → % imports per role, top exporters, etc.
+
+👉 This page will give Admins complete oversight into imports/exports + user accountability.
+
+Do you want me to also add a KPI dashboard widget (pie chart of Vendor vs Manual Assignments, Imports per Role, etc.) inside Admin so you see trends at a glance?

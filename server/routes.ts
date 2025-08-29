@@ -10,7 +10,10 @@ import multer from "multer";
 import healthRoutes from "./routes/health";
 import analyticsRoutes from "./routes/analytics";
 import sixSigmaRoutes from "./routes/six-sigma";
+import adminAuditRoutes from "./routes/admin-audit";
 import { ObjectStorageService } from "./objectStorage";
+import { requireExportPermission, requireImportPermission, requireDeletePermission } from "./middleware/guards";
+import { audit, auditSuccess, auditError, auditBulkOperation } from "./services/audit";
 
 // Robust date parsing utility
 function parseDate(value: any): string | null {
@@ -52,6 +55,16 @@ function requireAuth(req: express.Request, res: express.Response, next: express.
   next();
 }
 
+// Extended request type with user
+interface AuthenticatedRequest extends express.Request {
+  user?: {
+    id: string;
+    username: string;
+    role: "admin" | "manager" | "user" | "super_admin";
+    permissions: string[];
+  };
+}
+
 export function registerRoutes(app: express.Application) {
   // Configure multer for file uploads
   const upload = multer({ storage: multer.memoryStorage() });
@@ -67,6 +80,9 @@ export function registerRoutes(app: express.Application) {
 
   // Register Six Sigma routes
   app.use("/api/six-sigma", sixSigmaRoutes);
+
+  // Register admin audit routes
+  app.use("/api/admin", adminAuditRoutes);
 
   // Register AI routes
   registerAIRoutes(app);
@@ -391,22 +407,43 @@ export function registerRoutes(app: express.Application) {
     }
   });
 
-  app.delete("/api/enquiries/:id", async (req: Request, res: Response) => {
+  app.delete("/api/enquiries/:id", requireAuth, requireDeletePermission, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { id } = req.params;
       if (!id) {
         return res.status(400).json({ message: "ID parameter is required" });
       }
+      
+      // Get enquiry details for audit log
+      const enquiry = await storage.getEnquiry(id);
+      
       await storage.deleteEnquiry(id);
+      
+      // Audit the deletion
+      await auditSuccess(req, {
+        module: "enquiries",
+        action: "DELETE",
+        entityId: id,
+        message: `Deleted enquiry for ${enquiry?.companyName || 'Unknown Company'}`
+      });
+      
       res.json({ success: true });
     } catch (error) {
       console.error("Delete enquiry error:", error);
+      
+      // Audit the failed deletion
+      await auditError(req, {
+        module: "enquiries",
+        action: "DELETE",
+        entityId: req.params.id,
+      }, error as Error);
+      
       res.status(500).json({ message: "Internal server error" });
     }
   });
 
   // Enquiries Export
-  app.get("/api/enquiries/export", async (req: Request, res: Response) => {
+  app.get("/api/enquiries/export", requireAuth, requireExportPermission, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const enquiries = await storage.getEnquiries();
       
@@ -443,12 +480,30 @@ export function registerRoutes(app: express.Application) {
       const buffer = createExcelTemplate(headers, exportData);
       
       const today = new Date().toISOString().split('T')[0];
+      const fileName = `enquiries-export-${today}.xlsx`;
+      
+      // Audit the export
+      await auditSuccess(req, {
+        module: "enquiries",
+        action: "EXPORT",
+        fileName,
+        rowCount: enquiries.length,
+        message: `Exported ${enquiries.length} enquiry records`
+      });
+      
       res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-      res.setHeader('Content-Disposition', `attachment; filename="enquiries-export-${today}.xlsx"`);
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
       res.setHeader('Content-Length', buffer.length);
       res.send(buffer);
     } catch (error) {
       console.error("Export error:", error);
+      
+      // Audit the failed export
+      await auditError(req, {
+        module: "enquiries",
+        action: "EXPORT"
+      }, error as Error);
+      
       res.status(500).json({ message: "Failed to export data" });
     }
   });
@@ -510,13 +565,34 @@ export function registerRoutes(app: express.Application) {
     }
   });
 
-  app.delete("/api/service-partners/:id", async (req: Request, res: Response) => {
+  app.delete("/api/service-partners/:id", requireAuth, requireDeletePermission, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { id } = req.params;
+      
+      // Get partner details for audit log
+      const partner = await storage.getServicePartner(id);
+      
       await storage.deleteServicePartner(id);
+      
+      // Audit the deletion
+      await auditSuccess(req, {
+        module: "service-partners",
+        action: "DELETE",
+        entityId: id,
+        message: `Deleted service partner: ${partner?.companyName || 'Unknown Company'}`
+      });
+      
       res.json({ success: true });
     } catch (error) {
       console.error("Delete service partner error:", error);
+      
+      // Audit the failed deletion
+      await auditError(req, {
+        module: "service-partners",
+        action: "DELETE",
+        entityId: req.params.id,
+      }, error as Error);
+      
       res.status(500).json({ message: "Internal server error" });
     }
   });
@@ -568,7 +644,7 @@ export function registerRoutes(app: express.Application) {
     }
   });
 
-  app.get("/api/service-partners/export", requireAuth, async (req: Request, res: Response) => {
+  app.get("/api/service-partners/export", requireAuth, requireExportPermission, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const partners = await storage.getServicePartners();
       
@@ -609,18 +685,36 @@ export function registerRoutes(app: express.Application) {
       const buffer = createExcelTemplate(headers, exportData);
       
       const today = new Date().toISOString().split('T')[0];
+      const fileName = `service-partners-export-${today}.xlsx`;
+      
+      // Audit the export
+      await auditSuccess(req, {
+        module: "service-partners",
+        action: "EXPORT",
+        fileName,
+        rowCount: partners.length,
+        message: `Exported ${partners.length} service partner records`
+      });
+      
       res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-      res.setHeader('Content-Disposition', `attachment; filename="service-partners-export-${today}.xlsx"`);
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
       res.setHeader('Content-Length', buffer.length);
       res.send(buffer);
     } catch (error) {
       console.error("Export error:", error);
+      
+      // Audit the failed export
+      await auditError(req, {
+        module: "service-partners",
+        action: "EXPORT"
+      }, error as Error);
+      
       res.status(500).json({ message: "Failed to export data" });
     }
   });
 
   // Service Partners import endpoint
-  app.post("/api/service-partners/import", requireAuth, upload.single('file'), async (req: Request, res: Response) => {
+  app.post("/api/service-partners/import", requireAuth, requireImportPermission, upload.single('file'), async (req: AuthenticatedRequest, res: Response) => {
     try {
       if (!req.file) {
         return res.status(400).json({ message: "No file uploaded" });
@@ -682,9 +776,24 @@ export function registerRoutes(app: express.Application) {
         }
       }
 
+      // Audit the bulk import operation
+      await auditBulkOperation(req, "service-partners", "IMPORT", {
+        success: results.success,
+        errors: (results.errors as string[]).length,
+        total: data.length
+      }, req.file?.originalname);
+
       res.json(results);
     } catch (error) {
       console.error("Service partner import error:", error);
+      
+      // Audit the failed import
+      await auditError(req, {
+        module: "service-partners",
+        action: "IMPORT",
+        fileName: req.file?.originalname
+      }, error as Error);
+      
       res.status(500).json({ message: "Failed to import service partners" });
     }
   });

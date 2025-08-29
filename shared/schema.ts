@@ -55,6 +55,36 @@ export const systemSettings = pgTable("system_settings", {
   updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
 });
 
+// Audit Events Schema - Master audit log for all system activities
+export const auditEvents = pgTable("audit_events", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().default(sql`now()`),
+  
+  // Actor information
+  actorId: varchar("actor_id").notNull(),
+  actorName: varchar("actor_name", { length: 120 }).notNull(),
+  actorRole: varchar("actor_role", { length: 40 }).notNull(), // admin|manager|user
+  
+  // Action and scope
+  action: varchar("action", { length: 40 }).notNull(), // IMPORT|EXPORT|DELETE|GENERATE_INVOICE|ASSIGN_DRIVER...
+  module: varchar("module", { length: 60 }).notNull(), // vendors|vehicles|drivers|bookings|rates|billing...
+  entityId: varchar("entity_id", { length: 64 }), // optional primary key affected
+  
+  // File or query details
+  fileName: varchar("file_name", { length: 255 }),
+  rowCount: integer("row_count"),
+  errorsCount: integer("errors_count").default(0),
+  payloadHash: varchar("payload_hash", { length: 64 }), // sha256 of filters/template
+  
+  // Request context
+  ip: varchar("ip", { length: 64 }),
+  userAgent: varchar("user_agent", { length: 400 }),
+  
+  // Outcome
+  success: boolean("success").default(true).notNull(),
+  message: text("message"), // error or summary note
+});
+
 export const enquiries = pgTable("enquiries", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   clientId: varchar("client_id").unique(),
