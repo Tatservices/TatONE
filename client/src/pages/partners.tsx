@@ -173,29 +173,24 @@ export default function PartnersPage() {
             </p>
           </div>
           
-          <Button 
-            className="bg-blue-600 hover:bg-blue-700 text-white" 
-            data-testid="button-create-partner"
-            onClick={() => setIsCreateDialogOpen(true)}
-            title="Create a new service partner"
-          >
-            <Plus className="h-4 w-4 mr-2" />
-            New Partner
-          </Button>
-
           <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-            <DialogContent 
-              className="sm:max-w-4xl w-[min(92vw,920px)] max-h-[85vh] overflow-y-auto rounded-2xl
-                         border-0 shadow-2xl z-[70] bg-white dark:bg-neutral-900"
-              aria-describedby={undefined}
-            >
+            <DialogTrigger asChild>
+              <Button 
+                className="bg-blue-600 hover:bg-blue-700 text-white" 
+                data-testid="button-add-partner"
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Add Partner
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-4xl max-h-[85vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Add New Service Partner</DialogTitle>
                 <DialogDescription>
                   Register a new service partner with their contact details and service capabilities
                 </DialogDescription>
               </DialogHeader>
-              <PartnerForm />
+              <PartnerForm onSuccess={handleCreateSuccess} />
             </DialogContent>
           </Dialog>
         </div>
@@ -531,10 +526,10 @@ export default function PartnersPage() {
                   </div>
                 </div>
                 
-                {selectedPartner.additionalInfo && (
+                {selectedPartner.vendorId && (
                   <div>
-                    <label className="text-sm font-medium text-gray-600">Notes</label>
-                    <p className="text-lg whitespace-pre-wrap">{selectedPartner.additionalInfo}</p>
+                    <label className="text-sm font-medium text-gray-600">Vendor ID</label>
+                    <p className="text-lg">{selectedPartner.vendorId}</p>
                   </div>
                 )}
               </div>

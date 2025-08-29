@@ -1,0 +1,317 @@
+1) Data model (Drizzle)
+
+Create a single, flexible audit table that records who did what, where, and with which file/filters.
+
+// server/db/schema/audit.ts
+import { pgTable, varchar, text, timestamp, integer, boolean } from "drizzle-orm/pg-core";
+
+export const auditEvents = pgTable("audit_events", {
+  id: varchar("id", { length: 36 }).primaryKey(),           // uuid v4
+  occurredAt: timestamp("occurred_at", { withTimezone: true }).defaultNow().notNull(),
+
+  // actor
+  actorId: varchar("actor_id", { length: 36 }).notNull(),
+  actorName: varchar("actor_name", { length: 120 }).notNull(),
+  actorRole: varchar("actor_role", { length: 40 }).notNull(), // admin|manager|user
+
+  // action & scope
+  action: varchar("action", { length: 40 }).notNull(),        // IMPORT|EXPORT|DELETE|GENERATE_INVOICE ...
+  module: varchar("module", { length: 60 }).notNull(),        // vendors|vehicles|drivers|bookings|rates|billing|...
+  entityId: varchar("entity_id", { length: 64 }),             // optional primary key affected
+
+  // file or query details
+  fileName: varchar("file_name", { length: 255 }),
+  rowCount: integer("row_count"),                              // rows imported/exported
+  errorsCount: integer("errors_count").default(0),
+  payloadHash: varchar("payload_hash", { length: 64 }),       // sha256 of filters/template to make repeats detectable
+
+  // request context
+  ip: varchar("ip", { length: 64 }),
+  userAgent: varchar("user_agent", { length: 400 }),
+
+  // outcome
+  success: boolean("success").default(true).notNull(),
+  message: text("message"),                                    // error or summary note
+});
+
+
+Indexes you should add in a follow-up migration:
+
+(occurred_at DESC)
+
+(module, action, occurred_at DESC)
+
+(actor_id, occurred_at DESC)
+
+2) RBAC guardrails (server-side, required)
+
+Users:
+
+User: IMPORT = allowed, EXPORT = denied, DELETE = denied
+
+Manager: IMPORT = allowed, EXPORT = allowed, DELETE = denied
+
+Admin: all allowed (keep delete here only)
+
+// server/auth/policies.ts
+type Role = "admin" | "manager" | "user";
+export const canImport = (role: Role) => role === "admin" || role === "manager" || role === "user";
+export const canExport = (role: Role) => role === "admin" || role === "manager";
+export const canDelete = (role: Role) => role === "admin";
+
+
+Reusable middleware:
+
+// server/mw/guards.ts
+import { canImport, canExport, canDelete } from "../auth/policies";
+
+export const requireRoleFor = (kind: "import"|"export"|"delete") => (req, res, next) => {
+  const role = req.user.role; // set by your JWT middleware
+  const ok =
+    kind === "import" ? canImport(role) :
+    kind === "export" ? canExport(role) :
+    canDelete(role);
+  if (!ok) return res.status(403).json({ error: "Forbidden" });
+  next();
+};
+
+3) Audit helper (server)
+// server/services/audit.ts
+import crypto from "crypto";
+import { db } from "../db"; // your drizzle instance
+import { auditEvents } from "../db/schema/audit";
+import { eq } from "drizzle-orm";
+
+export type AuditMeta = {
+  module: string;               // e.g., "vendor-billing"
+  action: "IMPORT"|"EXPORT"|"DELETE"|"GENERATE_INVOICE"|"ASSIGN_DRIVER"|string;
+  fileName?: string;
+  rowCount?: number;
+  errorsCount?: number;
+  message?: string;
+  entityId?: string;
+  payload?: unknown;            // filters, columns, etc.
+  success?: boolean;
+};
+
+export async function audit(req: any, meta: AuditMeta) {
+  const payloadHash = meta.payload
+    ? crypto.createHash("sha256").update(JSON.stringify(meta.payload)).digest("hex")
+    : undefined;
+
+  await db.insert(auditEvents).values({
+    id: crypto.randomUUID(),
+    occurredAt: new Date(),
+    actorId: req.user.id,
+    actorName: req.user.name,
+    actorRole: req.user.role,
+    action: meta.action,
+    module: meta.module,
+    entityId: meta.entityId,
+    fileName: meta.fileName,
+    rowCount: meta.rowCount,
+    errorsCount: meta.errorsCount ?? 0,
+    payloadHash,
+    ip: req.ip,
+    userAgent: String(req.headers["user-agent"] || ""),
+    success: meta.success ?? true,
+    message: meta.message
+  });
+}
+
+4) Wire audits into import/export endpoints
+
+Do this once per module (partners, vehicles, drivers, bookings, rate-cards, client billing, vendor billing).
+
+Example: Vendor Billing Import
+
+// server/routes/vendorBilling.ts
+import { Router } from "express";
+import { requireRoleFor } from "../mw/guards";
+import { audit } from "../services/audit";
+
+const r = Router();
+
+r.post("/vendor-billing/import", requireRoleFor("import"), async (req, res) => {
+  try {
+    // parse file -> rows[]
+    const { fileName, rows } = await parseUpload(req); // your existing helper
+    const { inserted, errors } = await upsertVendorBills(rows); // you already do this
+
+    await audit(req, {
+      module: "vendor-billing",
+      action: "IMPORT",
+      fileName,
+      rowCount: rows.length,
+      errorsCount: errors.length,
+      message: `Inserted ${inserted} / ${rows.length}`,
+      payload: { columns: Object.keys(rows[0] || {}) }
+    });
+
+    if (errors.length) return res.status(207).json({ ok: true, inserted, errors }); // multi-status
+    res.json({ ok: true, inserted });
+  } catch (e: any) {
+    await audit(req, {
+      module: "vendor-billing",
+      action: "IMPORT",
+      success: false,
+      message: e.message
+    });
+    res.status(400).json({ error: e.message });
+  }
+});
+
+
+Example: Client Billing Export
+
+r.get("/client-billing/export", requireRoleFor("export"), async (req, res) => {
+  const filters = pick(req.query, ["clientId","status","from","to"]); // sanitize
+  const rows = await fetchClientBills(filters);
+
+  await audit(req, {
+    module: "client-billing",
+    action: "EXPORT",
+    rowCount: rows.length,
+    payload: filters,
+    message: `Exported ${rows.length} rows`
+  });
+
+  // stream csv/xlsx...
+  return streamCsv(res, rows, "client-billing.csv");
+});
+
+
+Protect deletes (admin only)
+
+r.delete("/partners/:id", requireRoleFor("delete"), async (req, res) => {
+  await deletePartner(req.params.id);
+  await audit(req, { module: "partners", action: "DELETE", entityId: req.params.id, message: "Partner deleted" });
+  res.json({ ok: true });
+});
+
+5) Frontend (React) changes
+
+Hide/disable buttons (but keep server checks as the source of truth).
+
+// any toolbar with Import/Export/Delete
+const { role } = useAuth(); // admin|manager|user
+
+<Button onClick={onImport}>Import</Button>
+
+<Button onClick={onExport} disabled={role === "user"} title={role === "user" ? "Managers/Admin only" : ""}>
+  Export
+</Button>
+
+<Button onClick={onDelete} disabled={role !== "admin"} title={role !== "admin" ? "Admin only" : ""}>
+  Delete
+</Button>
+
+
+If you use your unified apiFetch, the server’s 403 will still be shown as a toast.
+
+6) Admin » Audit Log (new page)
+Backend API
+// server/routes/adminAudit.ts
+import { Router } from "express";
+import { auditEvents } from "../db/schema/audit";
+import { and, desc, eq, ilike } from "drizzle-orm";
+import { requireAdmin } from "../mw/requireAdmin";
+
+const r = Router();
+r.get("/admin/audit", requireAdmin, async (req, res) => {
+  const { q, action, module, role, from, to, page = 1, size = 50 } = req.query as any;
+
+  // build where …
+  // (keep simple for brevity)
+  const rows = await db.select().from(auditEvents)
+    .orderBy(desc(auditEvents.occurredAt))
+    .limit(Number(size)).offset((Number(page)-1)*Number(size));
+
+  res.json({ rows });
+});
+
+export default r;
+
+UI sketch
+
+Filters: Date range, Action (IMPORT/EXPORT/DELETE), Module, Role, Search (actor, file).
+
+Table columns: Date/Time, Actor (name + role), Action, Module, File/Rows, Errors, Message, IP.
+
+Export of audit (Admin only) to CSV.
+
+7) Plug into BM/RM workflow
+
+Wherever you carry out workflow actions (assign driver, start trip, end trip, generate bill), add audits too:
+
+await audit(req, {
+  module: "bookings",
+  action: "ASSIGN_DRIVER",
+  entityId: bookingId,
+  payload: { source: "vendor" | "manual", vendorId, vehicleId, driverId },
+  message: `Assignment via ${source}`
+});
+
+
+This immediately enables your KPI:
+
+% assigned from vendor vs manual = count(action='ASSIGN_DRIVER' AND payload.source='vendor') / total assignments.
+
+8) “Vendor Management should mirror Service Partners (transport only)”
+
+Server query for the Vendor tab should not create or edit vendors. Replace Add/Delete with View only and feed it from Service Partners filtered to category = 'Corporate Transportation Services'. If a partner removes that category, they disappear from Vendor tab automatically.
+
+// server/routes/vendorsViewOnly.ts
+r.get("/vendors", requireAuth, async (req, res) => {
+  const rows = await db.query.servicePartners.findMany({
+    where: (p, { eq, ilike }) => ilike(p.categories, '%Corporate Transportation Services%'),
+  });
+  res.json({ rows });
+});
+
+
+Hide the “Add Vendor” button in that tab for all roles.
+
+9) End-to-end checklist to deploy this safely
+
+DB migration: add audit_events + indexes.
+
+Server:
+
+JWT middleware must set req.user = { id, name, role }.
+
+Add requireRoleFor + requireAdmin.
+
+Wrap every import/export/delete route with guards + audit().
+
+Front-end:
+
+Hide Export for users, Delete for non-admin.
+
+Point “Vendor Management” tab to the new view-only endpoint.
+
+Admin:
+
+New page /admin/audit with filters & CSV export.
+
+QA:
+
+Import as user → should work; Export → 403; Delete → 403.
+
+Import/Export as manager → allowed; Delete → 403.
+
+As admin → all allowed.
+
+Verify audit rows populate with actor, role, module, row counts, file name, IP, etc.
+
+Why this design works
+
+Single table = simple analytics across modules.
+
+Server-side enforcement + UI hints = secure and clear.
+
+Hashing filters/files lets you deduplicate and detect repeated exports.
+
+Payload field keeps the schema future-proof (we can log anything per action).
+
+Admin-only audit export meets your governance need.
