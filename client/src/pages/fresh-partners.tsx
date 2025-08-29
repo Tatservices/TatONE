@@ -36,21 +36,30 @@ export default function FreshPartnersPage() {
   // Simple data fetching without complex caching
   const fetchPartners = async () => {
     try {
+      console.log('🔄 Fetching partners...');
       const token = localStorage.getItem('tat_access_token');
+      console.log('📝 Token exists:', !!token);
+      
       const response = await fetch('/api/service-partners', {
         headers: {
           'Authorization': `Bearer ${token}`,
         },
       });
       
+      console.log('📊 Response status:', response.status);
+      
       if (response.ok) {
         const data = await response.json();
+        console.log('✅ Partners data received:', data.length, 'partners');
+        console.log('🔍 First partner:', data[0]);
         setPartners(data);
       } else {
-        throw new Error('Failed to fetch partners');
+        const errorText = await response.text();
+        console.error('❌ Response error:', response.status, errorText);
+        throw new Error(`Failed to fetch partners: ${response.status}`);
       }
     } catch (error) {
-      console.error('Error fetching partners:', error);
+      console.error('💥 Error fetching partners:', error);
       toast({
         title: "Error",
         description: "Failed to load partners",
@@ -126,6 +135,13 @@ export default function FreshPartnersPage() {
       default: return "bg-gray-100 text-gray-800";
     }
   };
+
+  console.log('🎯 Current state:', { 
+    loading, 
+    partnersCount: partners.length, 
+    filteredCount: filteredPartners.length, 
+    searchQuery 
+  });
 
   if (loading) {
     return (
@@ -283,7 +299,10 @@ export default function FreshPartnersPage() {
         
         {filteredPartners.length === 0 && (
           <div className="p-8 text-center text-gray-500">
-            {searchQuery ? "No partners match your search" : "No partners found"}
+            <div>{searchQuery ? "No partners match your search" : "No partners found"}</div>
+            <div className="text-sm mt-2 text-red-500">
+              Debug: Total partners: {partners.length}, Filtered: {filteredPartners.length}
+            </div>
           </div>
         )}
       </div>
