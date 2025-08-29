@@ -15,7 +15,6 @@ import Dashboard from "@/pages/dashboard";
 import GSTInvoicePage from "@/pages/gst-invoice";
 import AdminManagement from "@/pages/admin-management";
 import AdminAuditLog from "@/pages/admin-audit-log";
-import VendorManagement from "@/pages/vendor-management";
 import FreshPartnersPage from "@/pages/fresh-partners";
 import LoginPage from "@/pages/login";
 import PremiumLoginPage from "@/pages/premium-login";
@@ -108,11 +107,7 @@ function Router() {
           </ProtectedRoute>
         </Route>
         
-        <Route path="/vendor-management">
-          <ProtectedRoute>
-            <VendorManagement />
-          </ProtectedRoute>
-        </Route>
+
         <Route path="/gst-invoice">
           <ProtectedRoute requirePermission="view_client_billing">
             <GSTInvoicePage />
@@ -164,11 +159,7 @@ function Router() {
             <CarRentalsManagement />
           </ProtectedRoute>
         </Route>
-        <Route path="/vendor-management">
-          <ProtectedRoute>
-            <VendorManagement />
-          </ProtectedRoute>
-        </Route>
+
         <Route path="/six-sigma">
           <ProtectedRoute>
             <SixSigmaFlow />
