@@ -408,7 +408,7 @@ Email: tatifmservices@gmail.com`;
             </DialogDescription>
           </DialogHeader>
           <PartnerForm 
-            initialData={isEditModalOpen && selectedPartner ? selectedPartner : undefined} 
+            initialData={selectedPartner ?? null} 
             onSuccess={() => {
               closeModalParam();
               setInternalModalOpen(false);

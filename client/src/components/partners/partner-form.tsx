@@ -34,7 +34,7 @@ const partnerSchema = z.object({
 type PartnerFormData = z.infer<typeof partnerSchema>;
 
 interface PartnerFormProps {
-  initialData?: ServicePartner;
+  initialData?: ServicePartner | null;
   onSuccess?: () => void;
 }
 
