@@ -109,6 +109,10 @@ export default function PartnerForm({ initialData, onSuccess }: PartnerFormProps
     const newCategories = [...serviceCategories, { category: "", subCategory: "" }];
     setServiceCategories(newCategories);
     form.setValue("serviceCategories", newCategories);
+    // Force re-render to ensure dropdown loads properly
+    setTimeout(() => {
+      form.trigger("serviceCategories");
+    }, 100);
   };
 
   const removeServiceCategory = (index: number) => {
@@ -270,8 +274,9 @@ export default function PartnerForm({ initialData, onSuccess }: PartnerFormProps
                     <div>
                       <Label className="block text-sm font-medium text-gray-700 mb-2">Service Category</Label>
                       <Select
-                        value={serviceCategory.category}
+                        value={serviceCategory.category || ""}
                         onValueChange={(value) => updateServiceCategory(index, 'category', value)}
+                        key={`category-${index}`}
                       >
                         <SelectTrigger className="tat-form-input">
                           <SelectValue placeholder="Select Category" />
@@ -288,9 +293,10 @@ export default function PartnerForm({ initialData, onSuccess }: PartnerFormProps
                     <div>
                       <Label className="block text-sm font-medium text-gray-700 mb-2">Sub Category</Label>
                       <Select
-                        value={serviceCategory.subCategory}
+                        value={serviceCategory.subCategory || ""}
                         onValueChange={(value) => updateServiceCategory(index, 'subCategory', value)}
                         disabled={!serviceCategory.category}
+                        key={`subcategory-${index}-${serviceCategory.category}`}
                       >
                         <SelectTrigger className="tat-form-input">
                           <SelectValue placeholder="Select Sub Category" />

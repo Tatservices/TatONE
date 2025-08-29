@@ -115,7 +115,11 @@ export default function PartnerGrid() {
             <Button 
               className="bg-blue-600 hover:bg-blue-700 text-white" 
               data-testid="button-add-partner"
-              onClick={() => openModalParam('partner-new')}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                openModalParam('partner-new');
+              }}
               title="Add new service partner"
             >
               <Plus className="h-4 w-4 mr-2" />
@@ -251,7 +255,11 @@ export default function PartnerGrid() {
                           size="sm" 
                           variant="outline"
                           className="h-8 w-8 p-0"
-                          onClick={() => openModalParam('partner-edit', { id: partner.id })}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            openModalParam('partner-edit', { id: partner.id });
+                          }}
                           title="Edit partner information"
                           data-testid={`button-edit-${partner.id}`}
                         >
@@ -260,17 +268,35 @@ export default function PartnerGrid() {
                         <Button 
                           size="sm" 
                           className="h-8 w-8 p-0 bg-green-600 hover:bg-green-700"
-                          onClick={() => {
-                            const message = `Hello ${partner.contactPerson}, this is TAT Services. Please contact us for service coordination.`;
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            const message = `Dear ${partner.contactPerson},
+
+We hope this message finds you well. TAT Integrated Facility Management Services would like to connect with you regarding potential service collaboration opportunities.
+
+Company: ${partner.companyName}
+Contact: ${partner.contactPerson}
+Phone: ${partner.phone}
+
+We specialize in comprehensive facility management solutions and believe there could be valuable synergies between our organizations.
+
+Please feel free to reach out to us at your convenience to discuss how we can work together.
+
+Best regards,
+TAT Integrated Facility Management Services
+Contact: +91 9886852952
+Email: tatifmservices@gmail.com`;
+                            
                             if (navigator.clipboard) {
                               navigator.clipboard.writeText(message);
                             }
                             toast({
-                              title: "Message Ready",
-                              description: `Message for ${partner.contactPerson} (${partner.phone}) copied to clipboard`,
+                              title: "Professional Message Ready",
+                              description: `Business message for ${partner.contactPerson} (${partner.phone}) copied to clipboard`,
                             });
                           }}
-                          title="Send message to partner"
+                          title="Copy professional message template"
                           data-testid={`button-message-${partner.id}`}
                         >
                           <MessageSquare className="h-4 w-4" />
@@ -280,7 +306,9 @@ export default function PartnerGrid() {
                             size="sm"
                             variant="destructive"
                             className="h-8 w-8 p-0"
-                            onClick={() => {
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
                               if (window.confirm(`Are you sure you want to delete ${partner.companyName}? This action cannot be undone.`)) {
                                 deletePartnerMutation.mutate(partner.id);
                               }
