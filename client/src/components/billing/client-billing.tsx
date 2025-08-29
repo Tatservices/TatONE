@@ -1,6 +1,8 @@
 import { useState, useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Search, FileText, Download, Eye, Upload, Filter, TrendingUp, AlertCircle } from "lucide-react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Search, FileText, Download, Eye, Upload, Filter, TrendingUp, AlertCircle, Trash2 } from "lucide-react";
+import { useIsAdmin } from "@/lib/admin-utils";
+import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -33,6 +35,8 @@ export default function ClientBilling() {
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState<any>(null);
   const { toast } = useToast();
+  const isAdmin = useIsAdmin();
+  const queryClient = useQueryClient();
 
   // Mock data - in real app this would come from API
   // Sample invoice template data
@@ -630,7 +634,8 @@ export default function ClientBilling() {
                             ...sampleInvoice,
                             invoiceNumber: record.invoiceNumber,
                             clientName: record.clientName,
-                            total: record.amount,
+                            total: Number(record.amount) || 0,
+                            subtotal: Number(record.amount) || 0,
                             status: record.status
                           }} />
                         </DialogContent>
@@ -639,15 +644,88 @@ export default function ClientBilling() {
                         size="sm" 
                         className="tat-btn-success" 
                         title="Download"
-                        onClick={() => {
-                          toast({
-                            title: "Download Started",
-                            description: `Downloading invoice ${record.invoiceNumber}`,
-                          });
+                        onClick={async () => {
+                          try {
+                            const invoiceData = {
+                              ...sampleInvoice,
+                              invoiceNumber: record.invoiceNumber,
+                              clientName: record.clientName,
+                              total: Number(record.amount) || 0,
+                              subtotal: Number(record.amount) || 0,
+                              status: record.status
+                            };
+                            
+                            // Generate PDF download
+                            const element = document.createElement('div');
+                            element.innerHTML = `
+                              <html>
+                                <head><title>Invoice ${record.invoiceNumber}</title></head>
+                                <body style="font-family: Arial, sans-serif; padding: 20px;">
+                                  <h1>TAT INTEGRATED FACILITY MANAGEMENT</h1>
+                                  <h2>Invoice: ${record.invoiceNumber}</h2>
+                                  <p><strong>Client:</strong> ${record.clientName}</p>
+                                  <p><strong>Amount:</strong> ₹${Number(record.amount).toFixed(2)}</p>
+                                  <p><strong>Service Type:</strong> ${record.serviceType}</p>
+                                  <p><strong>Due Date:</strong> ${record.dueDate}</p>
+                                  <p><strong>Status:</strong> ${record.status}</p>
+                                </body>
+                              </html>
+                            `;
+                            
+                            const blob = new Blob([element.innerHTML], { type: 'text/html' });
+                            const url = window.URL.createObjectURL(blob);
+                            const link = document.createElement('a');
+                            link.href = url;
+                            link.download = `invoice-${record.invoiceNumber}.html`;
+                            document.body.appendChild(link);
+                            link.click();
+                            document.body.removeChild(link);
+                            window.URL.revokeObjectURL(url);
+                            
+                            toast({
+                              title: "Download Successful",
+                              description: `Invoice ${record.invoiceNumber} downloaded`,
+                            });
+                          } catch (error) {
+                            toast({
+                              title: "Download Failed",
+                              description: "Failed to download invoice",
+                              variant: "destructive",
+                            });
+                          }
                         }}
                       >
                         <Download className="h-4 w-4" />
                       </Button>
+                      {isAdmin && (
+                        <Button 
+                          size="sm" 
+                          variant="outline"
+                          title="Delete"
+                          onClick={async () => {
+                            if (confirm(`Are you sure you want to delete invoice ${record.invoiceNumber}?`)) {
+                              try {
+                                await apiRequest(`/api/client-billing/${record.id}`, {
+                                  method: 'DELETE'
+                                });
+                                queryClient.invalidateQueries({ queryKey: ['/api/client-billing'] });
+                                toast({
+                                  title: "Invoice Deleted",
+                                  description: `Invoice ${record.invoiceNumber} has been deleted`,
+                                });
+                              } catch (error) {
+                                toast({
+                                  title: "Delete Failed",
+                                  description: "Failed to delete invoice",
+                                  variant: "destructive",
+                                });
+                              }
+                            }
+                          }}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      )}
                     </td>
                   </tr>
                 ))
